@@ -1,0 +1,3434 @@
+<!doctype html>
+<!--
+Prototype map
+
+Screens:
+  1. Workspace Home / Project Dashboard
+     - Select a project in the left sidebar.
+     - Inspect project memory, sources, decisions, evidence, and artifacts in the right panel.
+     - Start a report-writing task from the central task composer.
+  2. Project Setup Drawer
+     - Opened from "새 프로젝트".
+     - Shows compact setup fields, local-first storage note, and source indexing states.
+  3. Report Workflow Run
+     - Shows the six report-writing workflow steps.
+     - "다음 단계 실행" simulates async progress and advances the run.
+  4. Approval Inbox
+     - Lists proposed memory/workflow approvals.
+     - Approve / project-only / reject actions update badge counts and memory state.
+  5. Artifact Viewer
+     - Switches draft/final report versions.
+     - Shows internal vs external citations and review findings.
+  6. Memory Ledger
+     - Shows Project / User / Organization memory scopes as a ledger.
+     - Separates auto-saved project memory from approval-gated long-term memory.
+  7. Advanced Execution Log Drawer
+     - Collapsed by default.
+     - Shows high-level technical summaries for advanced users.
+
+State:
+  - screen: "home" | "workflow" | "approvals" | "artifact" | "memory"
+  - selectedProjectId: string
+  - taskText: string
+  - taskError: string | null
+  - workflowStep: number
+  - workflowLoading: boolean
+  - approvalStatus: "pending" | "approved" | "project" | "rejected"
+  - contextTab: "memory" | "sources" | "decisions" | "evidence" | "artifacts"
+  - memoryScope: "project" | "user" | "organization"
+  - artifactVersion: "draft" | "final"
+  - setupOpen: boolean
+  - advancedOpen: boolean
+  - rightCollapsed: boolean
+
+Persistence:
+  - screen, selectedProjectId, taskText, workflowStep, approvalStatus,
+    contextTab, memoryScope, artifactVersion, and rightCollapsed are stored in localStorage.
+-->
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI 업무 워크스페이스 Prototype 3</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F4F2EE;
+      --surface: #FFFEFB;
+      --surface-subtle: #EFEEE9;
+      --surface-muted: #E4E2DC;
+      --chrome: #EDEBE6;
+      --sidebar-bg: #F7F5F1;
+      --inspector-bg: #F3F4F2;
+      --border: #D8D5CC;
+      --border-strong: #BEB8AA;
+      --text: #1F2328;
+      --text-secondary: #5E6570;
+      --text-muted: #838A94;
+      --accent: #335C81;
+      --accent-strong: #244864;
+      --accent-soft: #E2EDF5;
+      --success: #277150;
+      --success-soft: #E1F0E8;
+      --warning: #A66516;
+      --warning-soft: #F7EBD3;
+      --danger: #AE3F35;
+      --danger-soft: #F5E2DF;
+      --purple: #6C5C9B;
+      --purple-soft: #E9E5F3;
+      --teal: #2D6F6A;
+      --teal-soft: #DDEDEB;
+      --shadow: 0 18px 42px rgba(45, 48, 52, 0.13);
+      --radius: 7px;
+      --topbar: 52px;
+      --sidebar: 260px;
+      --context: 360px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", "Apple SD Gothic Neo", sans-serif;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+    }
+
+    button,
+    .clickable {
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    [tabindex]:focus-visible {
+      outline: 2px solid rgba(37, 99, 235, 0.72);
+      outline-offset: 2px;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: var(--topbar) minmax(0, 1fr);
+      height: 100vh;
+      min-width: 1000px;
+    }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(380px, 1fr) auto;
+      align-items: center;
+      min-width: 0;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      z-index: 40;
+    }
+
+    .workspace-mark {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      height: 100%;
+      padding: 0 16px;
+      border-right: 1px solid var(--border);
+    }
+
+    .app-icon {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 7px;
+      background: #20242A;
+      color: #FFFFFF;
+    }
+
+    .workspace-text {
+      min-width: 0;
+    }
+
+    .workspace-title {
+      overflow: hidden;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .workspace-meta {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      padding: 0 16px;
+    }
+
+    .search {
+      position: relative;
+      width: min(480px, 48vw);
+      min-width: 240px;
+      flex: 0 1 auto;
+    }
+
+    .search svg {
+      position: absolute;
+      top: 50%;
+      left: 12px;
+      width: 16px;
+      height: 16px;
+      color: var(--text-muted);
+      transform: translateY(-50%);
+    }
+
+    .search input {
+      width: 100%;
+      height: 34px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      color: var(--text);
+      padding: 0 12px 0 36px;
+    }
+
+    .search input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .topbar-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 16px;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar) minmax(480px, 1fr) var(--context);
+      min-height: 0;
+    }
+
+    .sidebar {
+      display: flex;
+      min-height: 0;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: #FBFCFD;
+    }
+
+    .sidebar-top {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .new-project {
+      width: 100%;
+      height: 36px;
+      justify-content: center;
+    }
+
+    .sidebar-scroll {
+      min-height: 0;
+      overflow: auto;
+      padding: 12px;
+    }
+
+    .nav-section + .nav-section {
+      margin-top: 22px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 4px 8px;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .project-list,
+    .filter-list,
+    .mini-list,
+    .approval-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .project-item {
+      display: grid;
+      grid-template-columns: 10px minmax(0, 1fr) auto;
+      gap: 9px;
+      align-items: center;
+      width: 100%;
+      min-height: 64px;
+      padding: 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      background: transparent;
+      color: inherit;
+      text-align: left;
+    }
+
+    .project-item:hover {
+      background: var(--surface-subtle);
+    }
+
+    .project-item.is-selected {
+      border-color: #C8D8FF;
+      background: var(--accent-soft);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--text-muted);
+    }
+
+    .status-dot.active {
+      background: var(--accent);
+    }
+
+    .status-dot.waiting {
+      background: var(--warning);
+    }
+
+    .status-dot.done {
+      background: var(--success);
+    }
+
+    .project-name {
+      overflow: hidden;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-sub {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      min-width: 0;
+      margin-top: 3px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .project-sub span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-count {
+      min-width: 24px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .filter-button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .filter-button:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .main {
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(246, 247, 248, 0) 160px),
+        var(--bg);
+    }
+
+    .main-inner {
+      width: min(920px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 20px 0 28px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.is-active {
+      display: block;
+    }
+
+    .project-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 16px;
+    }
+
+    .crumb {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      margin-top: 4px;
+    }
+
+    .page-title {
+      overflow: hidden;
+      margin: 0;
+      font-size: 23px;
+      font-weight: 760;
+      letter-spacing: 0;
+      line-height: 1.18;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .project-description {
+      max-width: 720px;
+      margin: 8px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .header-actions,
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 34px;
+      max-width: 100%;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .button:hover {
+      border-color: var(--border-strong);
+      background: #FAFBFC;
+    }
+
+    .button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .button.primary:hover {
+      background: var(--accent-strong);
+    }
+
+    .button.ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--text-secondary);
+    }
+
+    .button.ghost:hover {
+      border-color: var(--border);
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .button.danger {
+      border-color: #F3BDB7;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .button.success {
+      border-color: #B7DBC7;
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .icon-button {
+      display: inline-grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--text-secondary);
+    }
+
+    .icon-button:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    svg.icon {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 22px;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge.accent {
+      border-color: #C8D8FF;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+    }
+
+    .badge.success {
+      border-color: #B7DBC7;
+      background: var(--success-soft);
+      color: var(--success);
+    }
+
+    .badge.warning {
+      border-color: #F1D39A;
+      background: var(--warning-soft);
+      color: var(--warning);
+    }
+
+    .badge.danger {
+      border-color: #F3BDB7;
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .badge.purple {
+      border-color: #D7CDF7;
+      background: var(--purple-soft);
+      color: var(--purple);
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .panel + .panel,
+    .section + .section {
+      margin-top: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 48px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 760;
+    }
+
+    .panel-subtitle {
+      margin: 2px 0 0;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .panel-body {
+      padding: 14px;
+    }
+
+    .task-composer {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .composer-input-wrap {
+      min-width: 0;
+    }
+
+    .composer-label {
+      display: block;
+      margin-bottom: 7px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .task-input {
+      width: 100%;
+      min-height: 86px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #FBFCFD;
+      color: var(--text);
+      padding: 12px;
+    }
+
+    .task-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .task-input.has-error {
+      border-color: #E7A39C;
+      background: #FFF8F7;
+    }
+
+    .input-error {
+      min-height: 18px;
+      margin-top: 6px;
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .composer-side {
+      display: flex;
+      width: 156px;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .local-note {
+      display: flex;
+      gap: 7px;
+      align-items: flex-start;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      min-height: 28px;
+      padding: 4px 9px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #FBFCFD;
+    }
+
+    .metric-label {
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .metric-value {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .metric-value span {
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .session-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+
+    .session-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      min-height: 78px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #FBFCFD;
+    }
+
+    .session-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .session-title {
+      overflow: hidden;
+      margin: 0;
+      font-size: 14px;
+      font-weight: 760;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .session-meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      min-width: 0;
+      margin-top: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .progress-line {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(18px, 1fr));
+      gap: 4px;
+      width: 190px;
+    }
+
+    .progress-segment {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+    }
+
+    .progress-segment.is-complete {
+      background: var(--success);
+    }
+
+    .progress-segment.is-current {
+      background: var(--accent);
+    }
+
+    .dense-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .dense-table th,
+    .dense-table td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .dense-table th {
+      color: var(--text-muted);
+      font-weight: 760;
+    }
+
+    .dense-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .context-panel {
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      background: #FBFCFD;
+    }
+
+    .context-panel.is-collapsed {
+      display: none;
+    }
+
+    .context-head {
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .context-title-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .context-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .context-summary {
+      margin: 6px 0 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
+      margin-top: 12px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-subtle);
+    }
+
+    .segment {
+      height: 30px;
+      min-width: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 760;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .segment.is-active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 1px 2px rgba(32, 36, 42, 0.08);
+    }
+
+    .context-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 14px;
+    }
+
+    .context-section + .context-section {
+      margin-top: 16px;
+    }
+
+    .context-section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 8px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .context-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: start;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .context-row:last-child {
+      border-bottom: 0;
+    }
+
+    .row-title {
+      overflow: hidden;
+      margin: 0;
+      font-size: 13px;
+      font-weight: 750;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row-text {
+      margin: 4px 0 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .row-kicker {
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .workflow-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .step-row {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: start;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #FBFCFD;
+    }
+
+    .step-row.is-current {
+      border-color: #C8D8FF;
+      background: var(--accent-soft);
+    }
+
+    .step-row.is-blocked {
+      border-color: #F1D39A;
+      background: #FFFBF0;
+    }
+
+    .step-index {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .step-row.is-complete .step-index {
+      background: var(--success);
+      color: #FFFFFF;
+    }
+
+    .step-row.is-current .step-index {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .step-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .step-meta {
+      margin-top: 4px;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .step-output {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .run-status {
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .loading-bar {
+      position: relative;
+      overflow: hidden;
+      height: 6px;
+      margin-top: 12px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+    }
+
+    .loading-bar::after {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -38%;
+      width: 38%;
+      border-radius: inherit;
+      background: var(--accent);
+      animation: loading 1.15s ease-in-out infinite;
+      content: "";
+    }
+
+    @keyframes loading {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(365%); }
+    }
+
+    .approval-layout {
+      display: grid;
+      grid-template-columns: 290px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .approval-item {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: inherit;
+      text-align: left;
+    }
+
+    .approval-item.is-selected {
+      border-color: #C8D8FF;
+      background: var(--accent-soft);
+    }
+
+    .approval-detail {
+      min-height: 420px;
+    }
+
+    .quote-box {
+      margin: 12px 0;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #FBFCFD;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .reason-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 0;
+      margin: 10px 0 0;
+      list-style: none;
+    }
+
+    .reason-list li {
+      display: flex;
+      gap: 8px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .artifact-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 292px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .memory-layout {
+      display: grid;
+      grid-template-columns: 238px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .scope-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .scope-button {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      color: inherit;
+      text-align: left;
+    }
+
+    .scope-button:hover {
+      border-color: var(--border-strong);
+      background: #FAFBFC;
+    }
+
+    .scope-button.is-active {
+      border-color: #C8D8FF;
+      background: var(--accent-soft);
+    }
+
+    .scope-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-top: 6px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .memory-entry {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .memory-entry:last-child {
+      border-bottom: 0;
+    }
+
+    .memory-entry-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .memory-entry-copy {
+      margin: 6px 0 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .memory-meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .provenance-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .provenance-table th,
+    .provenance-table td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .provenance-table th {
+      width: 138px;
+      color: var(--text-muted);
+      font-weight: 800;
+    }
+
+    .document {
+      min-height: 680px;
+      padding: 28px 34px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      box-shadow: 0 1px 0 rgba(32, 36, 42, 0.04);
+    }
+
+    .document h2 {
+      margin: 0 0 8px;
+      font-size: 24px;
+      line-height: 1.25;
+    }
+
+    .document h3 {
+      margin: 26px 0 8px;
+      font-size: 16px;
+    }
+
+    .document p {
+      margin: 8px 0;
+      color: var(--text-secondary);
+    }
+
+    .document ul {
+      margin: 8px 0 0;
+      padding-left: 20px;
+      color: var(--text-secondary);
+    }
+
+    .report-table {
+      width: 100%;
+      margin-top: 14px;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .report-table th,
+    .report-table td {
+      padding: 10px;
+      border: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .report-table th {
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .citation {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 21px;
+      height: 21px;
+      margin-left: 3px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 11px;
+      font-weight: 800;
+      vertical-align: text-bottom;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      display: none;
+      background: rgba(32, 36, 42, 0.18);
+      z-index: 80;
+    }
+
+    .drawer-backdrop.is-open {
+      display: block;
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      display: flex;
+      width: min(560px, calc(100vw - 72px));
+      height: 100vh;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: -20px 0 40px rgba(32, 36, 42, 0.16);
+      transform: translateX(110%);
+      transition: transform 180ms ease;
+      z-index: 90;
+    }
+
+    .drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 58px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-body {
+      min-height: 0;
+      overflow: auto;
+      padding: 16px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field {
+      min-width: 0;
+    }
+
+    .field.full {
+      grid-column: 1 / -1;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .field input,
+    .field textarea,
+    .field select {
+      width: 100%;
+      min-height: 36px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: #FBFCFD;
+      color: var(--text);
+      padding: 8px 10px;
+    }
+
+    .field textarea {
+      min-height: 84px;
+      resize: vertical;
+    }
+
+    .drop-zone {
+      display: grid;
+      min-height: 112px;
+      place-items: center;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      text-align: center;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: none;
+      min-width: 260px;
+      max-width: 360px;
+      padding: 12px 14px;
+      border: 1px solid #B7DBC7;
+      border-radius: var(--radius);
+      background: #F4FBF7;
+      box-shadow: var(--shadow);
+      color: var(--success);
+      font-size: 13px;
+      font-weight: 750;
+      z-index: 120;
+    }
+
+    .toast.is-visible {
+      display: block;
+    }
+
+    .empty-state {
+      padding: 22px;
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+      background: #FBFCFD;
+      text-align: center;
+    }
+
+    .empty-state h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+
+    .empty-state p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    /* Prototype 3 design system: macOS workbench chrome with dense inspector surfaces. */
+    body {
+      background: var(--chrome);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    .button,
+    .icon-button,
+    .project-item,
+    .filter-button,
+    .segment,
+    .chip,
+    .approval-item,
+    .scope-button {
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 120ms ease;
+    }
+
+    button:active,
+    .button:active,
+    .icon-button:active,
+    .project-item:active {
+      transform: translateY(1px);
+    }
+
+    .topbar {
+      grid-template-columns: var(--sidebar) minmax(420px, 1fr) auto;
+      background: color-mix(in srgb, var(--chrome) 88%, #ffffff 12%);
+      box-shadow: inset 0 -1px 0 rgba(31, 35, 40, 0.04);
+    }
+
+    .workspace-mark {
+      gap: 9px;
+      padding: 0 13px;
+      background: color-mix(in srgb, var(--sidebar-bg) 92%, #ffffff 8%);
+    }
+
+    .traffic-lights {
+      display: flex;
+      gap: 6px;
+      flex: 0 0 auto;
+      align-items: center;
+      margin-right: 3px;
+    }
+
+    .traffic-lights span {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      box-shadow: inset 0 0 0 1px rgba(31, 35, 40, 0.14);
+    }
+
+    .traffic-lights .close {
+      background: #FF5F57;
+    }
+
+    .traffic-lights .minimize {
+      background: #FFBD2E;
+    }
+
+    .traffic-lights .zoom {
+      background: #28C840;
+    }
+
+    .app-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #4A5562, #2B3138);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    }
+
+    .workspace-title {
+      font-size: 13px;
+      font-weight: 760;
+    }
+
+    .workspace-meta {
+      font-size: 11px;
+    }
+
+    .search {
+      width: min(520px, 48vw);
+    }
+
+    .search input {
+      height: 32px;
+      border-color: #CBC7BD;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 1px 2px rgba(31, 35, 40, 0.05);
+    }
+
+    .topbar-actions {
+      gap: 6px;
+      padding-right: 12px;
+    }
+
+    .shell {
+      background: var(--bg);
+    }
+
+    .sidebar {
+      background: var(--sidebar-bg);
+    }
+
+    .sidebar-top {
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.26);
+    }
+
+    .new-project {
+      height: 34px;
+      border-color: #C5BFB2;
+      background: #313942;
+      color: #FFFFFF;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(31, 35, 40, 0.16);
+    }
+
+    .new-project:hover {
+      background: #252C34;
+    }
+
+    .sidebar-scroll {
+      padding: 10px;
+    }
+
+    .nav-section + .nav-section {
+      margin-top: 18px;
+    }
+
+    .section-label {
+      margin-bottom: 7px;
+      color: #747B84;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .project-list,
+    .filter-list,
+    .approval-list {
+      gap: 4px;
+    }
+
+    .project-item {
+      min-height: 58px;
+      padding: 9px 10px;
+      border-radius: 6px;
+    }
+
+    .project-item:hover,
+    .filter-button:hover {
+      background: rgba(255, 255, 255, 0.58);
+    }
+
+    .project-item.is-selected {
+      border-color: #AFC0CE;
+      background: linear-gradient(180deg, #E9F1F6, #DEE9F1);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.56);
+    }
+
+    .project-count {
+      background: rgba(255, 255, 255, 0.72);
+      box-shadow: inset 0 0 0 1px rgba(31, 35, 40, 0.04);
+    }
+
+    .main {
+      background: var(--bg);
+    }
+
+    .main-inner {
+      width: min(940px, calc(100% - 36px));
+      padding: 18px 0 24px;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 780;
+    }
+
+    .project-description {
+      margin-top: 7px;
+      color: #4F5864;
+    }
+
+    .button {
+      height: 33px;
+      border-color: #CFC9BD;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #FFFFFF, #F4F2EC);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      color: #242A31;
+      font-weight: 730;
+    }
+
+    .button:hover {
+      border-color: #B9B2A5;
+      background: linear-gradient(180deg, #FFFFFF, #EBE8E1);
+    }
+
+    .button.primary {
+      border-color: var(--accent-strong);
+      background: linear-gradient(180deg, #3C6D99, var(--accent));
+      color: #FFFFFF;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(31, 35, 40, 0.18);
+    }
+
+    .button.primary:hover {
+      background: linear-gradient(180deg, #345F86, var(--accent-strong));
+    }
+
+    .button.ghost {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .icon-button {
+      width: 33px;
+      height: 33px;
+      border-color: #CFC9BD;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #FFFFFF, #F4F2EC);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    }
+
+    .badge {
+      min-height: 21px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.58);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .badge.accent {
+      border-color: #AFC0CE;
+    }
+
+    .panel {
+      border-color: #D4CEC2;
+      border-radius: 7px;
+      background: var(--surface);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 2px rgba(31, 35, 40, 0.04);
+    }
+
+    .panel + .panel,
+    .section + .section {
+      margin-top: 13px;
+    }
+
+    .panel-header {
+      min-height: 44px;
+      padding: 10px 13px;
+      background: rgba(247, 245, 241, 0.66);
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .panel-subtitle {
+      color: #7A8089;
+      font-size: 11px;
+    }
+
+    .panel-body {
+      padding: 13px;
+    }
+
+    .task-composer {
+      gap: 10px;
+      padding: 13px;
+    }
+
+    .composer-label {
+      color: #59616B;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .task-input,
+    .field input,
+    .field textarea,
+    .field select {
+      border-color: #CFC9BD;
+      background: #FFFDF9;
+      box-shadow: inset 0 1px 2px rgba(31, 35, 40, 0.05);
+    }
+
+    .task-input {
+      min-height: 84px;
+      border-radius: 7px;
+    }
+
+    .chip {
+      min-height: 26px;
+      border-color: #D1CABD;
+      border-radius: 6px;
+      background: #FAF8F2;
+      color: #565E68;
+      font-size: 11px;
+      font-weight: 750;
+    }
+
+    .chip:hover {
+      background: #FFFFFF;
+    }
+
+    .metric {
+      padding: 11px;
+      border-color: #D7D1C6;
+      border-radius: 7px;
+      background: #FBFAF6;
+    }
+
+    .metric-value {
+      font-size: 21px;
+    }
+
+    .session-card,
+    .step-row,
+    .run-status,
+    .approval-item,
+    .scope-button,
+    .quote-box,
+    .document,
+    .memory-entry {
+      background: #FFFDF9;
+    }
+
+    .session-card {
+      min-height: 72px;
+      padding: 11px;
+      border-color: #D7D1C6;
+    }
+
+    .progress-segment {
+      height: 4px;
+    }
+
+    .dense-table th,
+    .dense-table td {
+      padding: 8px 7px;
+    }
+
+    .context-panel {
+      background: var(--inspector-bg);
+    }
+
+    .context-head {
+      padding: 13px;
+      background: rgba(255, 255, 255, 0.42);
+    }
+
+    .context-body {
+      padding: 13px;
+    }
+
+    .segmented {
+      gap: 2px;
+      padding: 2px;
+      border-color: #D1CABD;
+      border-radius: 7px;
+      background: #E6E4DE;
+    }
+
+    .segment {
+      height: 29px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .segment.is-active {
+      box-shadow: 0 1px 2px rgba(31, 35, 40, 0.14);
+    }
+
+    .context-section-title {
+      color: #555E68;
+      font-size: 11px;
+    }
+
+    .context-row {
+      padding: 9px 0;
+    }
+
+    .row-title {
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .row-text {
+      color: #59636F;
+      font-size: 12px;
+    }
+
+    .row-kicker {
+      color: #7D8490;
+      font-size: 11px;
+    }
+
+    .step-row {
+      border-color: #D7D1C6;
+    }
+
+    .step-row.is-current {
+      border-color: #AFC0CE;
+      background: #EEF5F8;
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .step-index {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+    }
+
+    .approval-item.is-selected,
+    .scope-button.is-active {
+      border-color: #AFC0CE;
+      background: #EEF5F8;
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .document {
+      padding: 26px 32px;
+      border-color: #D4CEC2;
+      box-shadow: 0 12px 28px rgba(31, 35, 40, 0.08);
+    }
+
+    .drawer {
+      background: #FFFEFB;
+      box-shadow: -18px 0 44px rgba(31, 35, 40, 0.18);
+    }
+
+    .drawer-head {
+      min-height: 54px;
+      background: var(--chrome);
+    }
+
+    .toast {
+      border-color: #B9D5C5;
+      background: #F2FAF5;
+      box-shadow: 0 12px 30px rgba(31, 35, 40, 0.16);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1280px) {
+      :root {
+        --sidebar: 260px;
+      }
+
+      .shell {
+        grid-template-columns: var(--sidebar) minmax(480px, 1fr);
+      }
+
+      .context-panel {
+        position: fixed;
+        top: var(--topbar);
+        right: 0;
+        bottom: 0;
+        width: min(var(--context), calc(100vw - 320px));
+        box-shadow: -16px 0 32px rgba(32, 36, 42, 0.12);
+        transform: translateX(110%);
+        transition: transform 180ms ease;
+        z-index: 50;
+      }
+
+      .context-panel:not(.is-collapsed) {
+        transform: translateX(0);
+      }
+
+      .context-panel.is-collapsed {
+        display: flex;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      :root {
+        --sidebar: 84px;
+      }
+
+      .topbar {
+        grid-template-columns: var(--sidebar) minmax(360px, 1fr) auto;
+      }
+
+      .workspace-text,
+      .sidebar .section-label span,
+      .sidebar .project-copy,
+      .sidebar .filter-copy,
+      .sidebar .project-count {
+        display: none;
+      }
+
+      .sidebar-top {
+        padding: 10px;
+      }
+
+      .new-project {
+        width: 44px;
+        padding: 0;
+      }
+
+      .new-project .button-text {
+        display: none;
+      }
+
+      .project-item {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        min-height: 46px;
+      }
+
+      .status-dot {
+        width: 10px;
+        height: 10px;
+      }
+
+      .filter-button {
+        justify-content: center;
+      }
+
+      .main-inner {
+        width: min(860px, calc(100% - 28px));
+      }
+
+      .workflow-layout,
+      .approval-layout,
+      .artifact-layout,
+      .memory-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="workspace-mark">
+        <div class="traffic-lights" aria-hidden="true">
+          <span class="close"></span>
+          <span class="minimize"></span>
+          <span class="zoom"></span>
+        </div>
+        <div class="app-icon" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 5h14v14H5z"></path>
+            <path d="M9 9h6v6H9z"></path>
+          </svg>
+        </div>
+        <div class="workspace-text">
+          <div class="workspace-title">개인 업무 워크스페이스</div>
+          <div class="workspace-meta">Local-first · Seoul laptop</div>
+        </div>
+      </div>
+      <div class="topbar-center">
+        <label class="search" aria-label="전역 검색">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="m21 21-4.35-4.35"></path>
+            <circle cx="11" cy="11" r="7"></circle>
+          </svg>
+          <input id="globalSearch" placeholder="프로젝트, source, artifact 검색" />
+        </label>
+        <div class="topbar-status">
+          <span class="badge accent" id="topProjectBadge">Project-first</span>
+          <span class="badge" id="advancedBadge">Advanced off</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button class="button" id="approvalTopButton" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 7h18s-3 0-3-7"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <span id="approvalBadgeText">승인 2</span>
+        </button>
+        <button class="icon-button" id="toggleContext" type="button" title="우측 맥락 패널 토글" aria-label="우측 맥락 패널 토글">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 5h18"></path>
+            <path d="M3 12h18"></path>
+            <path d="M3 19h18"></path>
+          </svg>
+        </button>
+        <button class="icon-button" id="openAdvancedTop" type="button" title="고급 실행 로그" aria-label="고급 실행 로그">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+          </svg>
+        </button>
+        <button class="icon-button" type="button" title="설정" aria-label="설정">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.65 1.65 0 0 0 15 19.4a1.65 1.65 0 0 0-1 .6 1.65 1.65 0 0 0-.33 1.82V22a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 8 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-.6-1 1.65 1.65 0 0 0-1.82-.33H2a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 8a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-.6 1.65 1.65 0 0 0 .33-1.82V2a2 2 0 1 1 4 0v.09A1.65 1.65 0 0 0 16 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.33.14.67 0 1Z"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="sidebar" aria-label="프로젝트 탐색">
+        <div class="sidebar-top">
+          <button class="button primary new-project" id="openSetup" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14"></path>
+              <path d="M5 12h14"></path>
+            </svg>
+            <span class="button-text">새 프로젝트</span>
+          </button>
+        </div>
+        <div class="sidebar-scroll">
+          <section class="nav-section">
+            <div class="section-label">
+              <span>프로젝트</span>
+              <span id="projectCountLabel">4</span>
+            </div>
+            <ul class="project-list" id="projectList"></ul>
+          </section>
+
+          <section class="nav-section">
+            <div class="section-label">
+              <span>상태 필터</span>
+            </div>
+            <ul class="filter-list">
+              <li><button class="filter-button" type="button"><span class="filter-copy">진행 중</span><span class="badge">2</span></button></li>
+              <li><button class="filter-button" type="button"><span class="filter-copy">사용자 답변 대기</span><span class="badge warning">1</span></button></li>
+              <li><button class="filter-button" type="button"><span class="filter-copy">승인 대기</span><span class="badge accent" id="filterApprovalCount">2</span></button></li>
+              <li><button class="filter-button" type="button"><span class="filter-copy">완료</span><span class="badge success">6</span></button></li>
+            </ul>
+          </section>
+
+          <section class="nav-section">
+            <div class="section-label">
+              <span>최근</span>
+            </div>
+            <div class="context-row">
+              <div class="project-copy">
+                <p class="row-title">임원 보고서 초안 작성</p>
+                <p class="row-text">12분 전 · 벤더 비교 보고서</p>
+              </div>
+            </div>
+            <div class="context-row">
+              <div class="project-copy">
+                <p class="row-title">기존 계약 조건 요약</p>
+                <p class="row-text">어제 · 계약 검토</p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <main class="main" id="main" tabindex="-1">
+        <div class="main-inner">
+          <section class="view is-active" id="homeView" aria-label="워크스페이스 홈"></section>
+          <section class="view" id="workflowView" aria-label="보고서 workflow 실행"></section>
+          <section class="view" id="approvalView" aria-label="승인 대기함"></section>
+          <section class="view" id="artifactView" aria-label="Artifact Viewer"></section>
+          <section class="view" id="memoryView" aria-label="Memory Ledger"></section>
+        </div>
+      </main>
+
+      <aside class="context-panel" id="contextPanel" aria-label="프로젝트 맥락"></aside>
+    </div>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+  <aside class="drawer" id="setupDrawer" aria-label="새 프로젝트 설정" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h2 class="panel-title">새 업무 프로젝트</h2>
+        <p class="panel-subtitle">파일, 목표, 기본 workflow를 한 번에 설정합니다.</p>
+      </div>
+      <button class="icon-button" id="closeSetup" type="button" aria-label="닫기">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="field-grid">
+        <div class="field full">
+          <label for="projectName">프로젝트 이름</label>
+          <input id="projectName" value="시장 조사 보고서" />
+        </div>
+        <div class="field full">
+          <label for="projectGoal">업무 목표</label>
+          <textarea id="projectGoal">2026년 하반기 신규 시장 진입 검토를 위한 내부 보고서 작성</textarea>
+        </div>
+        <div class="field">
+          <label for="projectType">프로젝트 유형</label>
+          <select id="projectType">
+            <option>보고서 작성</option>
+            <option>자료 정리</option>
+            <option>회의록 기반 action item</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="workflowSelect">기본 workflow</label>
+          <select id="workflowSelect">
+            <option>보고서 작성 v1</option>
+            <option>자료 정리 v1</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label>초기 파일</label>
+          <div class="drop-zone">
+            <div>
+              <strong>파일을 끌어오거나 선택</strong>
+              <div style="margin-top: 6px; font-size: 12px;">이 프로젝트의 파일과 작업 이력은 기본적으로 이 기기에 저장됩니다.</div>
+            </div>
+          </div>
+          <div class="chips">
+            <span class="chip">시장 개요.pdf · indexed</span>
+            <span class="chip">경쟁사 메모.md · indexing</span>
+            <span class="chip">예산 가정.xlsx · pending</span>
+          </div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top: 14px;">
+        <div class="panel-body">
+          <div class="context-row">
+            <div>
+              <p class="row-title">웹 검색 허용</p>
+              <p class="row-text">로컬 자료로 부족한 최신 시장 정보만 보조 근거로 사용합니다.</p>
+            </div>
+            <span class="badge accent">허용</span>
+          </div>
+          <div class="context-row">
+            <div>
+              <p class="row-title">Memory 정책</p>
+              <p class="row-text">Project memory는 자동 저장, User memory는 승인 후 저장합니다.</p>
+            </div>
+            <span class="badge warning">승인 필요</span>
+          </div>
+        </div>
+      </div>
+      <div class="row-actions" style="margin-top: 16px;">
+        <button class="button ghost" id="cancelSetup" type="button">취소</button>
+        <button class="button primary" id="createProject" type="button">프로젝트 만들기</button>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="drawer" id="advancedDrawer" aria-label="고급 실행 로그" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <h2 class="panel-title">Advanced Execution Log</h2>
+        <p class="panel-subtitle">권한 있는 사용자에게만 보이는 실행 요약입니다.</p>
+      </div>
+      <button class="icon-button" id="closeAdvanced" type="button" aria-label="닫기">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="advancedBody"></div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = "apex-ai-workspace-prototype-state-v3";
+
+    const icons = {
+      check: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"></path></svg>',
+      play: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 5 11 7-11 7Z"></path></svg>',
+      file: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path><path d="M14 2v6h6"></path></svg>',
+      lock: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>',
+      layers: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 2 9 5-9 5-9-5Z"></path><path d="m3 12 9 5 9-5"></path><path d="m3 17 9 5 9-5"></path></svg>',
+      arrow: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>'
+    };
+
+    const projects = [
+      {
+        id: "vendor",
+        title: "벤더 비교 보고서",
+        status: "active",
+        statusLabel: "진행 중",
+        updated: "12분 전",
+        waiting: 2,
+        goal: "2026년 하반기 도입 후보 선정을 위한 임원 의사결정 보고서 작성",
+        background: "요구사항 문서, 회의록, 견적서, 기존 계약 조건을 근거로 벤더 A/B/C를 비교합니다.",
+        current: "내부 자료 분석과 초안 작성은 완료되었고, 장기 memory 저장 승인과 workflow 개선 제안이 대기 중입니다.",
+        metrics: { sources: 5, memories: 8, artifacts: 4 },
+        decisions: [
+          ["보고서 독자", "CFO, COO, 구매 담당 임원"],
+          ["평가 기준", "총소유비용, 연동 난이도, 보안 요구 충족, 계약 유연성"],
+          ["제외 범위", "해외 지사 rollout은 이번 보고서 범위에서 제외"]
+        ]
+      },
+      {
+        id: "market",
+        title: "신규 시장 진출 검토",
+        status: "waiting",
+        statusLabel: "사용자 답변 대기",
+        updated: "1시간 전",
+        waiting: 1,
+        goal: "신규 시장 진입 여부를 판단하기 위한 내부 검토 문서 작성",
+        background: "시장 규모와 경쟁 환경에 대한 외부 근거가 더 필요합니다.",
+        current: "사용자가 우선 검토할 지역을 선택해야 합니다.",
+        metrics: { sources: 3, memories: 4, artifacts: 1 },
+        decisions: [
+          ["미정", "우선 지역 선택 대기"],
+          ["초기 산출물", "시장 규모 1페이지 요약"]
+        ]
+      },
+      {
+        id: "ai",
+        title: "사내 AI 도입 검토",
+        status: "active",
+        statusLabel: "진행 중",
+        updated: "오늘",
+        waiting: 0,
+        goal: "부서별 AI 도입 후보와 리스크를 정리합니다.",
+        background: "보안 정책과 업무별 사용 사례를 연결해야 합니다.",
+        current: "정책 파일 indexing 중입니다.",
+        metrics: { sources: 7, memories: 6, artifacts: 2 },
+        decisions: [
+          ["우선 부서", "기획, 운영, 고객지원"],
+          ["민감 정보", "고객 식별자는 masking 필요"]
+        ]
+      },
+      {
+        id: "quarterly",
+        title: "분기 회고 보고서",
+        status: "done",
+        statusLabel: "완료",
+        updated: "3일 전",
+        waiting: 0,
+        goal: "분기 성과와 다음 분기 개선 항목을 정리합니다.",
+        background: "완료 보고서와 리뷰 findings가 보관되어 있습니다.",
+        current: "완료됨. 다음 회고 template에 일부 개선 사항이 반영되었습니다.",
+        metrics: { sources: 4, memories: 5, artifacts: 3 },
+        decisions: [
+          ["최종 형식", "임원용 3페이지 요약"],
+          ["다음 액션", "KPI 정의를 다음 분기 초 확정"]
+        ]
+      }
+    ];
+
+    const sources = [
+      { title: "요구사항 문서.pdf", type: "Local file", trust: "internal", status: "indexed", used: "업무 지시 정리", detail: "필수 보안/연동 요구사항 18개 추출" },
+      { title: "1차 회의록.md", type: "Local file", trust: "internal", status: "indexed", used: "내부 자료 분석", detail: "임원 보고서 독자와 완료 기준 확인" },
+      { title: "벤더 A 견적서.xlsx", type: "Local file", trust: "internal", status: "indexed", used: "비교표 작성", detail: "3년 TCO와 라이선스 조건 확인" },
+      { title: "벤더 B 견적서.xlsx", type: "Local file", trust: "internal", status: "indexed", used: "비교표 작성", detail: "구축비와 유지보수 조건 확인" },
+      { title: "기존 계약 조건.docx", type: "Local file", trust: "internal", status: "indexed", used: "리뷰", detail: "해지/갱신 조건 비교 기준 제공" },
+      { title: "공식 클라우드 가격표", type: "Web page", trust: "external", status: "captured", used: "보조 웹 리서치", detail: "2026-05-18 기준 공개 가격표" }
+    ];
+
+    const workflowSteps = [
+      {
+        name: "업무 지시 정리",
+        role: "Briefing agent",
+        summary: "보고서 목적, 독자, 완료 기준을 정리했습니다.",
+        output: ["report_brief", "acceptance_criteria"],
+        refs: "회의록 1개, 요구사항 문서 1개"
+      },
+      {
+        name: "내부 자료 분석",
+        role: "Source analysis agent",
+        summary: "4개 파일 분석 · 3개 근거 부족 항목 발견",
+        output: ["source_summary", "evidence_map"],
+        refs: "로컬 파일 4개"
+      },
+      {
+        name: "보조 웹 리서치",
+        role: "Research agent",
+        summary: "공개 가격표와 공식 보안 인증 페이지를 보조 근거로 캡처했습니다.",
+        output: ["external_evidence", "citations"],
+        refs: "웹 근거 2개"
+      },
+      {
+        name: "초안 작성",
+        role: "Writing agent",
+        summary: "임원 보고서 초안과 벤더 비교표를 생성했습니다.",
+        output: ["draft_report", "comparison_table"],
+        refs: "내부 근거 9개, 외부 근거 2개"
+      },
+      {
+        name: "리뷰",
+        role: "Review agent",
+        summary: "완료 기준 대비 누락, 근거 부족, 표현 리스크를 검토했습니다.",
+        output: ["review_findings", "revision_plan"],
+        refs: "완료 기준 5개"
+      },
+      {
+        name: "최종 보고",
+        role: "Reporting agent",
+        summary: "최종 artifact, project memory 업데이트, user memory 후보를 정리했습니다.",
+        output: ["final_report", "completion_report"],
+        refs: "artifact 4개, memory 후보 2개"
+      }
+    ];
+
+    const memoryEntries = [
+      { scope: "Project", title: "보고서 목적", content: "벤더 A/B/C 중 2026년 하반기 도입 후보를 선정하기 위한 임원 의사결정 보고서를 작성한다.", status: "auto_saved", confidence: "high" },
+      { scope: "Project", title: "완료 기준", content: "총소유비용, 보안 요구, 기존 계약 조건, rollout 난이도를 1페이지 요약과 상세 비교표로 제시한다.", status: "auto_saved", confidence: "high" },
+      { scope: "Project", title: "자료 제약", content: "벤더 C의 유지보수 조건은 최신 견적이 없어 외부 공개 자료와 비교하지 않는다.", status: "auto_saved", confidence: "medium" }
+    ];
+
+    const ledgerEntries = {
+      project: [
+        { kind: "goal", title: "보고서 목적", content: "벤더 A/B/C 중 2026년 하반기 도입 후보를 선정하기 위한 임원 의사결정 보고서를 작성한다.", status: "auto_saved", confidence: "high", source: "TaskSession: 임원용 벤더 비교 보고서 초안 작성", refs: "1차 회의록.md, 요구사항 문서.pdf" },
+        { kind: "constraint", title: "완료 기준", content: "총소유비용, 보안 요구, 기존 계약 조건, rollout 난이도를 1페이지 요약과 상세 비교표로 제시한다.", status: "auto_saved", confidence: "high", source: "AgentStepRun: 업무 지시 정리", refs: "report_brief v1" },
+        { kind: "decision", title: "평가 기준", content: "평가 기준은 총소유비용, 연동 난이도, 보안 요구 충족, 계약 유연성으로 둔다.", status: "auto_saved", confidence: "high", source: "DecisionRecord: 평가 기준", refs: "요구사항 문서.pdf" },
+        { kind: "risk", title: "자료 제약", content: "벤더 C의 유지보수 조건은 최신 견적이 없어 외부 공개 자료와 비교하지 않는다.", status: "auto_saved", confidence: "medium", source: "AgentStepRun: 내부 자료 분석", refs: "source_summary v1" }
+      ],
+      user: [
+        { kind: "style_preference", title: "임원 보고서 구조 선호", content: "사용자는 임원 보고서 첫 페이지에 5줄 요약과 의사결정 요청사항을 먼저 배치하는 것을 선호합니다.", status: "proposed", confidence: "medium", source: "ApprovalItem: 보고서 선호 저장", refs: "review_findings v1, user feedback event" },
+        { kind: "source_preference", title: "공식 출처 우선", content: "시장 가격과 보안 인증은 벤더 블로그보다 공식 가격표와 인증 페이지를 우선 사용한다.", status: "approved", confidence: "high", source: "UserMemory: 이전 보고서 리뷰", refs: "분기 회고 보고서 final_report" }
+      ],
+      organization: [
+        { kind: "template", title: "조직 공식 템플릿", content: "MVP에서는 조직 지식 저장소가 placeholder이며, 승인된 조직 템플릿 연결 가능성만 표시한다.", status: "proposed", confidence: "low", source: "OrganizationKnowledge placeholder", refs: "없음" }
+      ]
+    };
+
+    const initialState = {
+      screen: "home",
+      selectedProjectId: "vendor",
+      taskText: "첨부된 자료를 기반으로 임원용 벤더 비교 보고서 초안을 작성해줘. 부족한 시장 가격 정보만 웹으로 보완해줘.",
+      taskError: null,
+      workflowStep: 2,
+      workflowLoading: false,
+      approvalStatus: "pending",
+      contextTab: "memory",
+      memoryScope: "project",
+      artifactVersion: "draft",
+      setupOpen: false,
+      advancedOpen: false,
+      rightCollapsed: false,
+      toast: ""
+    };
+
+    let state = loadState();
+    let workflowTimer = null;
+    let toastTimer = null;
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+        const narrowViewport = window.matchMedia
+          ? window.matchMedia("(max-width: 1280px)").matches
+          : window.innerWidth <= 1280;
+        const responsiveDefault = narrowViewport
+          ? { rightCollapsed: true }
+          : {};
+        return { ...initialState, ...saved, ...responsiveDefault, workflowLoading: false, setupOpen: false, advancedOpen: false, taskError: null };
+      } catch {
+        return { ...initialState, rightCollapsed: window.innerWidth <= 1280 };
+      }
+    }
+
+    function persist() {
+      const persisted = {
+        screen: state.screen,
+        selectedProjectId: state.selectedProjectId,
+        taskText: state.taskText,
+        workflowStep: state.workflowStep,
+        approvalStatus: state.approvalStatus,
+        contextTab: state.contextTab,
+        memoryScope: state.memoryScope,
+        artifactVersion: state.artifactVersion,
+        rightCollapsed: state.rightCollapsed
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(persisted));
+    }
+
+    function setState(patch, options = {}) {
+      state = { ...state, ...patch };
+      persist();
+      render();
+      if (options.focusMain) {
+        document.getElementById("main").focus();
+      }
+    }
+
+    function selectedProject() {
+      return projects.find((project) => project.id === state.selectedProjectId) || projects[0];
+    }
+
+    function approvalPendingCount() {
+      return state.approvalStatus === "pending" ? 2 : 1;
+    }
+
+    function approvalLabel() {
+      if (state.approvalStatus === "approved") return "승인됨";
+      if (state.approvalStatus === "project") return "프로젝트에만 저장";
+      if (state.approvalStatus === "rejected") return "거부됨";
+      return "승인 대기";
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function badgeClass(status) {
+      if (status === "active") return "accent";
+      if (status === "waiting") return "warning";
+      if (status === "done") return "success";
+      return "";
+    }
+
+    function stepStatus(index) {
+      if (index < state.workflowStep) return "complete";
+      if (index === state.workflowStep && state.workflowStep < workflowSteps.length) return "current";
+      return "pending";
+    }
+
+    function stepBadge(index) {
+      const status = stepStatus(index);
+      if (status === "complete") return '<span class="badge success">완료</span>';
+      if (status === "current") return state.workflowLoading ? '<span class="badge accent">실행 중</span>' : '<span class="badge accent">현재 단계</span>';
+      return '<span class="badge">대기</span>';
+    }
+
+    function render() {
+      renderSidebar();
+      renderTopbar();
+      renderViews();
+      renderContext();
+      renderDrawers();
+      bindDynamicEvents();
+    }
+
+    function renderSidebar() {
+      const list = document.getElementById("projectList");
+      list.innerHTML = projects.map((project) => `
+        <li>
+          <button class="project-item ${project.id === state.selectedProjectId ? "is-selected" : ""}" data-project="${project.id}" type="button" title="${escapeHtml(project.title)}">
+            <span class="status-dot ${project.status === "active" ? "active" : project.status === "waiting" ? "waiting" : "done"}"></span>
+            <span class="project-copy">
+              <span class="project-name">${escapeHtml(project.title)}</span>
+              <span class="project-sub">
+                <span>${project.statusLabel}</span>
+                <span>·</span>
+                <span>${project.updated}</span>
+              </span>
+            </span>
+            <span class="project-count">${project.id === "vendor" ? approvalPendingCount() : project.waiting}</span>
+          </button>
+        </li>
+      `).join("");
+      document.getElementById("projectCountLabel").textContent = String(projects.length);
+      document.getElementById("filterApprovalCount").textContent = String(approvalPendingCount());
+    }
+
+    function renderTopbar() {
+      const project = selectedProject();
+      document.getElementById("topProjectBadge").textContent = project.title;
+      document.getElementById("approvalBadgeText").textContent = `승인 ${approvalPendingCount()}`;
+      document.getElementById("advancedBadge").textContent = state.advancedOpen ? "Advanced on" : "Advanced off";
+      document.getElementById("contextPanel").classList.toggle("is-collapsed", state.rightCollapsed);
+    }
+
+    function renderViews() {
+      const activeMap = {
+        home: "homeView",
+        workflow: "workflowView",
+        approvals: "approvalView",
+        artifact: "artifactView",
+        memory: "memoryView"
+      };
+      Object.values(activeMap).forEach((id) => document.getElementById(id).classList.remove("is-active"));
+      document.getElementById(activeMap[state.screen] || "homeView").classList.add("is-active");
+      document.getElementById("homeView").innerHTML = homeTemplate();
+      document.getElementById("workflowView").innerHTML = workflowTemplate();
+      document.getElementById("approvalView").innerHTML = approvalTemplate();
+      document.getElementById("artifactView").innerHTML = artifactTemplate();
+      document.getElementById("memoryView").innerHTML = memoryTemplate();
+    }
+
+    function homeTemplate() {
+      const project = selectedProject();
+      const isVendor = project.id === "vendor";
+      return `
+        <div class="project-header">
+          <div>
+            <div class="crumb">Workspace <span>/</span> Projects <span>/</span> ${escapeHtml(project.title)}</div>
+            <div class="title-row">
+              <h1 class="page-title">${escapeHtml(project.title)}</h1>
+              <span class="badge ${badgeClass(project.status)}">${project.statusLabel}</span>
+              ${project.id === "vendor" ? `<span class="badge warning">${approvalPendingCount()}개 승인 대기</span>` : ""}
+            </div>
+            <p class="project-description">${escapeHtml(project.current)}</p>
+          </div>
+          <div class="header-actions">
+            <button class="button" data-nav="approvals" type="button">${icons.lock}<span>승인 대기함</span></button>
+            <button class="button" data-nav="memory" type="button">${icons.layers}<span>Memory</span></button>
+            <button class="button" data-nav="artifact" type="button">${icons.file}<span>Artifact</span></button>
+          </div>
+        </div>
+
+        <section class="panel section">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">새 작업 시작</h2>
+              <p class="panel-subtitle">채팅방이 아니라 이 프로젝트 안의 Task Session으로 실행됩니다.</p>
+            </div>
+            <span class="badge accent">보고서 작성 v1</span>
+          </div>
+          <div class="task-composer">
+            <div class="composer-input-wrap">
+              <label class="composer-label" for="taskInput">요청</label>
+              <textarea class="task-input ${state.taskError ? "has-error" : ""}" id="taskInput" placeholder="이 프로젝트의 자료를 바탕으로 수행할 업무를 입력하세요.">${escapeHtml(state.taskText)}</textarea>
+              <div class="input-error" id="taskError">${state.taskError ? escapeHtml(state.taskError) : ""}</div>
+              <div class="chips">
+                <button class="chip" data-chip="임원용 벤더 비교 보고서 초안을 작성해줘." type="button">보고서 작성</button>
+                <button class="chip" data-chip="첨부 파일에서 요구사항과 제약 조건만 정리해줘." type="button">자료 정리</button>
+                <button class="chip" data-chip="기존 보고서를 완료 기준 기준으로 리뷰해줘." type="button">보고서 리뷰</button>
+              </div>
+            </div>
+            <div class="composer-side">
+              <div class="local-note">
+                ${icons.lock}
+                <span>로컬 파일이 1차 맥락입니다. 웹은 부족한 정보만 보완합니다.</span>
+              </div>
+              <button class="button primary" id="startTask" type="button">${icons.play}<span>작업 실행</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">프로젝트 현황</h2>
+              <p class="panel-subtitle">sources, memory, artifact가 같은 프로젝트 경계 안에 묶입니다.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="summary-grid">
+              <div class="metric">
+                <div class="metric-label">Indexed sources</div>
+                <div class="metric-value">${project.metrics.sources}<span>개</span></div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Project memory</div>
+                <div class="metric-value">${project.metrics.memories}<span>개</span></div>
+              </div>
+              <div class="metric">
+                <div class="metric-label">Artifacts</div>
+                <div class="metric-value">${project.metrics.artifacts}<span>개</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">진행 중 Task Sessions</h2>
+              <p class="panel-subtitle">각 session은 agent 실행 단위와 산출물을 남깁니다.</p>
+            </div>
+            <button class="button ghost" data-nav="workflow" type="button">전체 보기</button>
+          </div>
+          <div class="panel-body">
+            ${isVendor ? `
+              <ul class="session-list">
+                <li class="session-card">
+                  <div>
+                    <h3 class="session-title">임원용 벤더 비교 보고서 초안 작성</h3>
+                    <div class="session-meta">
+                      <span class="badge accent">${state.workflowStep >= workflowSteps.length ? "완료" : workflowSteps[Math.min(state.workflowStep, workflowSteps.length - 1)].name}</span>
+                      <span>4개 파일 분석 · artifact 3개 생성</span>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="progress-line" aria-label="workflow progress">
+                      ${workflowSteps.map((_, index) => `<span class="progress-segment ${index < state.workflowStep ? "is-complete" : index === state.workflowStep ? "is-current" : ""}"></span>`).join("")}
+                    </div>
+                    <button class="button" style="margin-top: 10px;" data-nav="workflow" type="button">실행 보기</button>
+                  </div>
+                </li>
+                <li class="session-card">
+                  <div>
+                    <h3 class="session-title">기존 계약 조건과 견적서 차이 요약</h3>
+                    <div class="session-meta">
+                      <span class="badge success">완료</span>
+                      <span>comparison_table · 2시간 전</span>
+                    </div>
+                  </div>
+                  <button class="button" data-nav="artifact" type="button">결과 보기</button>
+                </li>
+              </ul>
+            ` : `
+              <div class="empty-state">
+                <h3>${escapeHtml(project.statusLabel)}</h3>
+                <p>${escapeHtml(project.current)}</p>
+              </div>
+            `}
+          </div>
+        </section>
+
+        <section class="panel section">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">승인 대기 항목</h2>
+              <p class="panel-subtitle">장기 memory와 workflow 변경은 영향 범위를 확인한 뒤 저장합니다.</p>
+            </div>
+            <button class="button" data-nav="approvals" type="button">검토</button>
+          </div>
+          <div class="panel-body">
+            <table class="dense-table">
+              <thead>
+                <tr><th>유형</th><th>제안</th><th>위험도</th><th>상태</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>User memory</td>
+                  <td>임원 보고서는 첫 페이지에 5줄 요약과 의사결정 요청사항을 먼저 배치</td>
+                  <td><span class="badge warning">medium</span></td>
+                  <td><span class="badge ${state.approvalStatus === "pending" ? "accent" : "success"}">${approvalLabel()}</span></td>
+                </tr>
+                <tr>
+                  <td>Workflow change</td>
+                  <td>리뷰 단계에 첫 페이지 의사결정 요약 확인 기준 추가</td>
+                  <td><span class="badge">low</span></td>
+                  <td><span class="badge accent">승인 대기</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function workflowTemplate() {
+      const currentStep = Math.min(state.workflowStep, workflowSteps.length - 1);
+      const isComplete = state.workflowStep >= workflowSteps.length;
+      const active = workflowSteps[currentStep];
+      return `
+        <div class="project-header">
+          <div>
+            <div class="crumb">벤더 비교 보고서 <span>/</span> Task Session <span>/</span> Report Workflow Run</div>
+            <div class="title-row">
+              <h1 class="page-title">임원용 벤더 비교 보고서 초안 작성</h1>
+              <span class="badge accent">보고서 작성 v1</span>
+              <span class="badge ${isComplete ? "success" : "accent"}">${isComplete ? "completed" : "running"}</span>
+            </div>
+            <p class="project-description">대화 로그가 아니라 업무 단계별 실행 상태, 사용 자료, 생성 output을 확인하는 화면입니다.</p>
+          </div>
+          <div class="header-actions">
+            <button class="button ghost" data-nav="home" type="button">Dashboard</button>
+            <button class="button" id="openAdvancedFromWorkflow" type="button">${icons.lock}<span>상세 로그</span></button>
+          </div>
+        </div>
+
+        <div class="workflow-layout">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Workflow progress</h2>
+                <p class="panel-subtitle">agent 이름보다 사용자가 이해하는 업무 단계가 먼저 보입니다.</p>
+              </div>
+              <span class="badge">${Math.min(state.workflowStep, workflowSteps.length)} / ${workflowSteps.length}</span>
+            </div>
+            <div class="panel-body">
+              <div class="timeline">
+                ${workflowSteps.map((step, index) => {
+                  const status = stepStatus(index);
+                  return `
+                    <article class="step-row is-${status}">
+                      <div class="step-index">${status === "complete" ? "✓" : index + 1}</div>
+                      <div>
+                        <h3 class="step-title">${step.name}</h3>
+                        <div class="step-meta">${step.summary}</div>
+                        <div class="step-meta">Role: ${step.role} · Inputs: ${step.refs}</div>
+                        <div class="step-output">
+                          ${step.output.map((item) => `<span class="chip">${item}</span>`).join("")}
+                        </div>
+                      </div>
+                      ${stepBadge(index)}
+                    </article>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </section>
+
+          <aside class="side-stack">
+            <section class="run-status">
+              <h2 class="panel-title">${isComplete ? "완료 보고 준비됨" : active.name}</h2>
+              <p class="row-text">${isComplete ? "최종 보고서와 완료 보고, memory 업데이트 후보가 생성되었습니다." : active.summary}</p>
+              ${state.workflowLoading ? `
+                <div class="loading-bar" aria-label="실행 중"></div>
+                <p class="row-text">현재 단계의 output을 생성하고 있습니다.</p>
+              ` : ""}
+              <div class="row-actions" style="margin-top: 14px;">
+                ${isComplete ? `
+                  <button class="button primary" data-nav="artifact" type="button">${icons.file}<span>최종 보고서 보기</span></button>
+                  <button class="button" data-nav="approvals" type="button">Memory 검토</button>
+                ` : `
+                  <button class="button primary" id="advanceWorkflow" type="button" ${state.workflowLoading ? "disabled" : ""}>${icons.play}<span>다음 단계 실행</span></button>
+                `}
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">사용 자료</h2>
+                  <p class="panel-subtitle">내부 자료와 외부 근거를 분리합니다.</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="context-row">
+                  <div>
+                    <p class="row-title">로컬 파일</p>
+                    <p class="row-text">요구사항 문서, 회의록, 견적서 2개, 계약 조건</p>
+                  </div>
+                  <span class="badge success">internal</span>
+                </div>
+                <div class="context-row">
+                  <div>
+                    <p class="row-title">웹 근거</p>
+                    <p class="row-text">공식 가격표, 보안 인증 페이지</p>
+                  </div>
+                  <span class="badge purple">external</span>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      `;
+    }
+
+    function approvalTemplate() {
+      return `
+        <div class="project-header">
+          <div>
+            <div class="crumb">Workspace <span>/</span> Approval Inbox</div>
+            <div class="title-row">
+              <h1 class="page-title">승인 대기함</h1>
+              <span class="badge accent">${approvalPendingCount()}개 처리 필요</span>
+            </div>
+            <p class="project-description">저장될 내용, 근거, 영향 범위를 확인하고 승인하거나 좁은 범위로 저장합니다.</p>
+          </div>
+          <div class="header-actions">
+            <button class="button ghost" data-nav="home" type="button">Dashboard</button>
+            <button class="button" data-nav="memory" type="button">Memory Ledger</button>
+            <button class="button" data-nav="artifact" type="button">Artifact</button>
+          </div>
+        </div>
+
+        <div class="approval-layout">
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">목록</h2>
+                <p class="panel-subtitle">risk와 영향 범위 기준</p>
+              </div>
+            </div>
+            <div class="panel-body">
+              <ul class="approval-list">
+                <li>
+                  <button class="approval-item is-selected" type="button">
+                    <div class="row-kicker">User memory · medium risk</div>
+                    <p class="row-title">보고서 선호 저장</p>
+                    <p class="row-text">${approvalLabel()}</p>
+                  </button>
+                </li>
+                <li>
+                  <button class="approval-item" type="button">
+                    <div class="row-kicker">Workflow change · low risk</div>
+                    <p class="row-title">리뷰 기준 추가</p>
+                    <p class="row-text">승인 대기</p>
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <section class="panel approval-detail">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">사용자 메모리로 저장할까요?</h2>
+                <p class="panel-subtitle">프로젝트 밖의 다음 보고서 작성에도 영향을 줍니다.</p>
+              </div>
+              <span class="badge ${state.approvalStatus === "pending" ? "warning" : "success"}">${approvalLabel()}</span>
+            </div>
+            <div class="panel-body">
+              <div class="quote-box">"사용자는 임원 보고서 첫 페이지에 5줄 요약과 의사결정 요청사항을 먼저 배치하는 것을 선호합니다."</div>
+              <div class="context-section">
+                <h3 class="context-section-title">근거</h3>
+                <ul class="reason-list">
+                  <li>${icons.file}<span>벤더 비교 보고서 리뷰 단계에서 사용자가 동일한 수정 요청을 제공했습니다.</span></li>
+                  <li>${icons.layers}<span>현재 project memory에는 보고서 독자와 완료 기준이 자동 저장되어 있습니다.</span></li>
+                  <li>${icons.lock}<span>User memory는 여러 프로젝트에 영향을 주므로 승인 후 저장됩니다.</span></li>
+                </ul>
+              </div>
+              <div class="context-section">
+                <h3 class="context-section-title">영향 범위</h3>
+                <table class="dense-table">
+                  <tbody>
+                    <tr><th>저장 위치</th><td>User Memory</td></tr>
+                    <tr><th>다음 사용</th><td>보고서 작성 workflow의 지시 정리와 리뷰 단계</td></tr>
+                    <tr><th>Source refs</th><td>review_findings v1, user feedback event</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="row-actions" style="margin-top: 18px; justify-content: flex-start;">
+                <button class="button success" data-approval-action="approved" type="button">${icons.check}<span>승인</span></button>
+                <button class="button" data-approval-action="project" type="button">이번 프로젝트에만 저장</button>
+                <button class="button danger" data-approval-action="rejected" type="button">거부</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function artifactTemplate() {
+      const final = state.artifactVersion === "final";
+      return `
+        <div class="project-header">
+          <div>
+            <div class="crumb">벤더 비교 보고서 <span>/</span> Artifacts <span>/</span> ${final ? "final_report" : "draft_report"}</div>
+            <div class="title-row">
+              <h1 class="page-title">임원용 벤더 비교 보고서</h1>
+              <span class="badge ${final ? "success" : "accent"}">${final ? "final v2" : "draft v1"}</span>
+            </div>
+            <p class="project-description">보고서 본문과 시스템 metadata를 분리하고, 내부 자료와 외부 근거를 badge로 구분합니다.</p>
+          </div>
+          <div class="header-actions">
+            <button class="button ghost" data-nav="home" type="button">Dashboard</button>
+            <button class="button" data-nav="workflow" type="button">Workflow</button>
+            <button class="button" data-nav="memory" type="button">Memory</button>
+          </div>
+        </div>
+
+        <div class="artifact-layout">
+          <article class="document">
+            <div class="row-actions" style="justify-content: flex-start; margin-bottom: 18px;">
+              <button class="button ${!final ? "primary" : ""}" data-artifact-version="draft" type="button">Draft</button>
+              <button class="button ${final ? "primary" : ""}" data-artifact-version="final" type="button">Final</button>
+            </div>
+            <h2>${final ? "최종 권고: 벤더 B 우선 협상" : "초안: 벤더 A/B/C 비교"}</h2>
+            <p>${final ? "벤더 B는 총소유비용과 기존 계약 조건 적합성에서 가장 안정적이며, 보안 요구 충족 여부는 계약 전 확인 조건으로 남겨둡니다." : "현재 초안은 로컬 첨부 파일을 기반으로 작성되었고, 외부 가격 근거는 보조 자료로만 사용했습니다."}<span class="citation">1</span></p>
+
+            <h3>5줄 요약</h3>
+            <ul>
+              <li>벤더 B는 3년 총소유비용 기준으로 가장 예측 가능성이 높습니다.<span class="citation">2</span></li>
+              <li>벤더 A는 기능 적합도가 높지만 연동 비용 변동폭이 큽니다.</li>
+              <li>벤더 C는 유지보수 조건이 최신 견적에서 확인되지 않았습니다.</li>
+              <li>보안 인증과 데이터 처리 조건은 계약 전 체크리스트로 분리해야 합니다.<span class="citation">3</span></li>
+              <li>${final ? "우선 협상은 벤더 B로 진행하고, 보안 조건 미충족 시 벤더 A를 대안으로 둡니다." : "리뷰 단계에서 의사결정 요청사항을 첫 페이지에 더 명확히 배치해야 합니다."}</li>
+            </ul>
+
+            <h3>비교표</h3>
+            <table class="report-table">
+              <thead>
+                <tr><th>항목</th><th>벤더 A</th><th>벤더 B</th><th>벤더 C</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>3년 TCO</td><td>높음</td><td>중간</td><td>낮음</td></tr>
+                <tr><td>보안 요구</td><td>대부분 충족</td><td>추가 확인 필요</td><td>근거 부족</td></tr>
+                <tr><td>기존 계약 적합성</td><td>갱신 조건 불리</td><td>변경 폭 작음</td><td>확인 필요</td></tr>
+                <tr><td>도입 리스크</td><td>연동 비용</td><td>보안 체크리스트</td><td>유지보수 조건</td></tr>
+              </tbody>
+            </table>
+
+            <h3>의사결정 요청</h3>
+            <p>${final ? "벤더 B와 우선 협상을 시작하되, 보안 인증과 데이터 처리 조건을 계약 전 필수 확인 항목으로 승인해 주세요." : "우선 협상 대상과 보안 확인 조건을 별도 의사결정 항목으로 분리하는 수정이 필요합니다."}</p>
+          </article>
+
+          <aside class="side-stack">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Source map</h2>
+                  <p class="panel-subtitle">내부 자료와 외부 근거 구분</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="context-row">
+                  <div>
+                    <p class="row-title">1. 요구사항 문서.pdf</p>
+                    <p class="row-text">완료 기준, 필수 보안 요구</p>
+                  </div>
+                  <span class="badge success">internal</span>
+                </div>
+                <div class="context-row">
+                  <div>
+                    <p class="row-title">2. 벤더 B 견적서.xlsx</p>
+                    <p class="row-text">3년 TCO, 유지보수 조건</p>
+                  </div>
+                  <span class="badge success">internal</span>
+                </div>
+                <div class="context-row">
+                  <div>
+                    <p class="row-title">3. 공식 보안 인증 페이지</p>
+                    <p class="row-text">2026-05-18 캡처</p>
+                  </div>
+                  <span class="badge purple">external</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Review findings</h2>
+                  <p class="panel-subtitle">완료 기준 대비 검토</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <div class="context-row">
+                  <div>
+                    <p class="row-title">의사결정 요청 명확도</p>
+                    <p class="row-text">${final ? "반영됨" : "첫 페이지에서 더 분명히 제시 필요"}</p>
+                  </div>
+                  <span class="badge ${final ? "success" : "warning"}">${final ? "resolved" : "open"}</span>
+                </div>
+                <div class="context-row">
+                  <div>
+                    <p class="row-title">외부 근거 구분</p>
+                    <p class="row-text">본문 인용 badge로 표시됨</p>
+                  </div>
+                  <span class="badge success">ok</span>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      `;
+    }
+
+    function memoryTemplate() {
+      const project = selectedProject();
+      const scopes = [
+        ["project", "Project", `${project.metrics.memories}개`, "현재 프로젝트 안에서 자동 저장되는 업무 맥락"],
+        ["user", "User", state.approvalStatus === "approved" ? "2개" : "1개 대기", "다른 프로젝트에도 영향을 주므로 승인 후 사용"],
+        ["organization", "Organization", "placeholder", "MVP 이후 조직 지식 저장소와 연결"]
+      ];
+      const statusClass = (status) => {
+        if (status === "auto_saved" || status === "approved") return "success";
+        if (status === "rejected") return "danger";
+        if (status === "project_only") return "accent";
+        return "warning";
+      };
+      const scopeLabels = {
+        project: ["Project memory", "낮은 위험의 프로젝트 목표, 결정, 제약은 자동 저장되며 현재 프로젝트 retrieval에 바로 사용됩니다."],
+        user: ["User memory", "개인 선호와 반복 업무 방식은 승인된 항목만 다음 프로젝트에서 retrieval 대상이 됩니다."],
+        organization: ["Organization knowledge", "공식 템플릿, 회사 용어, 정책은 향후 조직 workspace와 권한 모델이 도입된 뒤 관리됩니다."]
+      };
+      const entries = (ledgerEntries[state.memoryScope] || ledgerEntries.project).map((entry, index) => {
+        if (state.memoryScope !== "user" || index !== 0) return entry;
+        if (state.approvalStatus === "approved") return { ...entry, status: "approved" };
+        if (state.approvalStatus === "project") return { ...entry, status: "project_only", content: `${entry.content} 현재 프로젝트 메모리로만 좁혀 저장되었습니다.` };
+        if (state.approvalStatus === "rejected") return { ...entry, status: "rejected" };
+        return entry;
+      });
+      const [scopeTitle, scopeCopy] = scopeLabels[state.memoryScope] || scopeLabels.project;
+      return `
+        <div class="project-header">
+          <div>
+            <div class="crumb">벤더 비교 보고서 <span>/</span> Memory Ledger</div>
+            <div class="title-row">
+              <h1 class="page-title">Memory Ledger</h1>
+              <span class="badge success">source-linked</span>
+              <span class="badge ${state.memoryScope === "user" ? "warning" : "accent"}">${scopeTitle}</span>
+            </div>
+            <p class="project-description">메모리는 단순 노트가 아니라 scope, 승인 상태, confidence, source refs를 가진 업무 지식 이력으로 관리됩니다.</p>
+          </div>
+          <div class="header-actions">
+            <button class="button ghost" data-nav="home" type="button">Dashboard</button>
+            <button class="button" data-nav="approvals" type="button">승인 대기함</button>
+          </div>
+        </div>
+
+        <div class="memory-layout">
+          <aside class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Scope</h2>
+                <p class="panel-subtitle">저장 범위와 승인 정책</p>
+              </div>
+            </div>
+            <div class="panel-body">
+              <ul class="scope-list">
+                ${scopes.map(([id, label, count, copy]) => `
+                  <li>
+                    <button class="scope-button ${state.memoryScope === id ? "is-active" : ""}" data-memory-scope="${id}" type="button">
+                      <p class="row-title">${label}</p>
+                      <p class="row-text">${copy}</p>
+                      <span class="scope-meta"><span>${count}</span><span>${id === "project" ? "auto" : id === "user" ? "approval" : "future"}</span></span>
+                    </button>
+                  </li>
+                `).join("")}
+              </ul>
+            </div>
+          </aside>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">${scopeTitle}</h2>
+                <p class="panel-subtitle">${scopeCopy}</p>
+              </div>
+              <span class="badge">${entries.length} entries</span>
+            </div>
+            <div>
+              ${entries.map((entry) => `
+                <article class="memory-entry">
+                  <div>
+                    <div class="row-kicker">${entry.kind} · confidence ${entry.confidence}</div>
+                    <h3 class="memory-entry-title">${entry.title}</h3>
+                    <p class="memory-entry-copy">${entry.content}</p>
+                    <div class="memory-meta-line">
+                      <span class="badge ${statusClass(entry.status)}">${entry.status}</span>
+                      <span class="chip">${entry.source}</span>
+                      <span class="chip">${entry.refs}</span>
+                    </div>
+                  </div>
+                  <span class="badge ${state.memoryScope === "organization" ? "purple" : state.memoryScope === "user" ? "warning" : "success"}">${state.memoryScope}</span>
+                </article>
+              `).join("")}
+            </div>
+          </section>
+        </div>
+
+        <section class="panel section">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Provenance policy</h2>
+              <p class="panel-subtitle">모든 memory entry는 생성 세션과 근거 자료를 가져야 합니다.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            <table class="provenance-table">
+              <tbody>
+                <tr><th>Retrieval order</th><td>Project memory → Decision records → Artifacts → Source chunks → Approved user memory → Organization knowledge</td></tr>
+                <tr><th>Auto-save</th><td>Project scope의 목표, 완료 기준, 주요 결정, 내부 자료 제약</td></tr>
+                <tr><th>Approval required</th><td>User memory, organization knowledge, workflow template 변경, 민감 파일 접근</td></tr>
+                <tr><th>External evidence</th><td>웹 근거는 external source로 분리하고 citation 없이 최종 보고서 근거로 사용하지 않습니다.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderContext() {
+      const project = selectedProject();
+      const tabs = [
+        ["memory", "메모리"],
+        ["sources", "자료"],
+        ["decisions", "결정"],
+        ["evidence", "근거"],
+        ["artifacts", "산출물"]
+      ];
+      const panel = document.getElementById("contextPanel");
+      panel.innerHTML = `
+        <div class="context-head">
+          <div class="context-title-row">
+            <div>
+              <h2 class="context-title">${escapeHtml(project.title)}</h2>
+              <p class="context-summary">${escapeHtml(project.goal)}</p>
+            </div>
+            <button class="icon-button" id="collapseContext" type="button" aria-label="우측 패널 접기">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+            </button>
+          </div>
+          <div class="segmented">
+            ${tabs.map(([id, label]) => `<button class="segment ${state.contextTab === id ? "is-active" : ""}" data-context-tab="${id}" type="button">${label}</button>`).join("")}
+          </div>
+        </div>
+        <div class="context-body">${contextTabTemplate(project)}</div>
+      `;
+    }
+
+    function contextTabTemplate(project) {
+      if (state.contextTab === "sources") {
+        return `
+          <section class="context-section">
+            <h3 class="context-section-title">Attached local files <span class="badge success">internal</span></h3>
+            ${sources.filter((source) => source.trust === "internal").map((source) => sourceRow(source)).join("")}
+          </section>
+          <section class="context-section">
+            <h3 class="context-section-title">External evidence <span class="badge purple">external</span></h3>
+            ${sources.filter((source) => source.trust === "external").map((source) => sourceRow(source)).join("")}
+          </section>
+        `;
+      }
+      if (state.contextTab === "decisions") {
+        return `
+          <section class="context-section">
+            <h3 class="context-section-title">Key decisions</h3>
+            ${project.decisions.map(([title, content]) => `
+              <div class="context-row">
+                <div>
+                  <p class="row-title">${escapeHtml(title)}</p>
+                  <p class="row-text">${escapeHtml(content)}</p>
+                </div>
+              </div>
+            `).join("")}
+          </section>
+        `;
+      }
+      if (state.contextTab === "evidence") {
+        return `
+          <section class="context-section">
+            <h3 class="context-section-title">Evidence split</h3>
+            <div class="context-row">
+              <div>
+                <p class="row-title">내부 자료 기반 근거</p>
+                <p class="row-text">요구사항, 회의록, 견적서, 계약 조건에서 추출한 11개 근거</p>
+              </div>
+              <span class="badge success">primary</span>
+            </div>
+            <div class="context-row">
+              <div>
+                <p class="row-title">웹 기반 보조 근거</p>
+                <p class="row-text">공식 가격표와 인증 상태 확인. 장기 memory에는 자동 저장하지 않음.</p>
+              </div>
+              <span class="badge purple">supporting</span>
+            </div>
+          </section>
+        `;
+      }
+      if (state.contextTab === "artifacts") {
+        return `
+          <section class="context-section">
+            <h3 class="context-section-title">Artifacts</h3>
+            ${[
+              ["report_brief", "보고서 목적과 완료 기준"],
+              ["source_summary", "내부 자료 분석 요약"],
+              ["draft_report", "임원 보고서 초안"],
+              ["final_report", "최종 보고서"]
+            ].map(([type, title]) => `
+              <div class="context-row">
+                <div>
+                  <p class="row-title">${title}</p>
+                  <p class="row-text">${type} · v1</p>
+                </div>
+                <button class="button ghost" data-nav="artifact" type="button">열기</button>
+              </div>
+            `).join("")}
+          </section>
+        `;
+      }
+      return `
+        <section class="context-section">
+          <h3 class="context-section-title">Project memory <span class="badge success">auto-saved</span></h3>
+          ${memoryEntries.map((memory) => `
+            <div class="context-row">
+              <div>
+                <p class="row-title">${memory.title}</p>
+                <p class="row-text">${memory.content}</p>
+                <p class="row-kicker">${memory.status} · confidence ${memory.confidence}</p>
+              </div>
+            </div>
+          `).join("")}
+        </section>
+        <section class="context-section">
+          <h3 class="context-section-title">User memory proposal <button class="button ghost" data-nav="memory" type="button">Ledger</button></h3>
+          <div class="context-row">
+            <div>
+              <p class="row-title">임원 보고서 구조 선호</p>
+              <p class="row-text">첫 페이지에 5줄 요약과 의사결정 요청사항을 먼저 배치.</p>
+            </div>
+            <span class="badge ${state.approvalStatus === "pending" ? "warning" : "success"}">${approvalLabel()}</span>
+          </div>
+        </section>
+      `;
+    }
+
+    function sourceRow(source) {
+      const badge = source.trust === "internal" ? "success" : "purple";
+      return `
+        <div class="context-row">
+          <div>
+            <p class="row-title">${escapeHtml(source.title)}</p>
+            <p class="row-text">${escapeHtml(source.detail)}</p>
+            <p class="row-kicker">${source.type} · ${source.status} · used in ${source.used}</p>
+          </div>
+          <span class="badge ${badge}">${source.trust}</span>
+        </div>
+      `;
+    }
+
+    function renderDrawers() {
+      document.getElementById("drawerBackdrop").classList.toggle("is-open", state.setupOpen || state.advancedOpen);
+      document.getElementById("setupDrawer").classList.toggle("is-open", state.setupOpen);
+      document.getElementById("setupDrawer").setAttribute("aria-hidden", String(!state.setupOpen));
+      document.getElementById("advancedDrawer").classList.toggle("is-open", state.advancedOpen);
+      document.getElementById("advancedDrawer").setAttribute("aria-hidden", String(!state.advancedOpen));
+      document.getElementById("advancedBody").innerHTML = advancedLogTemplate();
+      const toast = document.getElementById("toast");
+      toast.textContent = state.toast || "";
+      toast.classList.toggle("is-visible", Boolean(state.toast));
+    }
+
+    function advancedLogTemplate() {
+      return `
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Run snapshot</h2>
+              <p class="panel-subtitle">workflow_template_id=report_writing · version=1</p>
+            </div>
+            <span class="badge accent">advanced</span>
+          </div>
+          <div class="panel-body">
+            <table class="dense-table">
+              <tbody>
+                <tr><th>Current step</th><td>${state.workflowStep >= workflowSteps.length ? "completed" : workflowSteps[state.workflowStep].name}</td></tr>
+                <tr><th>Input refs</th><td>sources:local_file:5, memory:project:8, user_input:1</td></tr>
+                <tr><th>Output refs</th><td>artifact:${state.artifactVersion}_report, approval:memory_save</td></tr>
+                <tr><th>Permission</th><td>web_search: allowed for missing external evidence only</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Tool call summary</h2>
+              <p class="panel-subtitle">raw payload는 기본적으로 접힌 상태로 둡니다.</p>
+            </div>
+          </div>
+          <div class="panel-body">
+            ${[
+              ["file_index.read", "요구사항 문서.pdf, 회의록.md, 견적서.xlsx"],
+              ["retrieval.search", "project memory + local sources"],
+              ["web.search", "official vendor pricing, security certification"],
+              ["artifact.write", "draft_report.md, review_findings.json"]
+            ].map(([name, detail]) => `
+              <div class="context-row">
+                <div>
+                  <p class="row-title" style="font-family: var(--mono);">${name}</p>
+                  <p class="row-text">${detail}</p>
+                </div>
+                <span class="badge success">ok</span>
+              </div>
+            `).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function bindDynamicEvents() {
+      document.querySelectorAll("[data-project]").forEach((button) => {
+        button.addEventListener("click", () => {
+          setState({ selectedProjectId: button.dataset.project, screen: "home", contextTab: "memory" }, { focusMain: true });
+        });
+      });
+
+      document.querySelectorAll("[data-nav]").forEach((button) => {
+        button.addEventListener("click", () => {
+          setState({ screen: button.dataset.nav }, { focusMain: true });
+        });
+      });
+
+      document.querySelectorAll("[data-chip]").forEach((button) => {
+        button.addEventListener("click", () => {
+          setState({ taskText: button.dataset.chip, taskError: null });
+        });
+      });
+
+      document.querySelectorAll("[data-context-tab]").forEach((button) => {
+        button.addEventListener("click", () => setState({ contextTab: button.dataset.contextTab }));
+      });
+
+      document.querySelectorAll("[data-memory-scope]").forEach((button) => {
+        button.addEventListener("click", () => setState({ memoryScope: button.dataset.memoryScope }));
+      });
+
+      document.querySelectorAll("[data-approval-action]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const value = button.dataset.approvalAction;
+          const message = value === "approved"
+            ? "User memory로 저장했습니다."
+            : value === "project"
+              ? "이번 프로젝트 memory로만 저장했습니다."
+              : "제안을 거부했습니다.";
+          showToast(message);
+          setState({ approvalStatus: value });
+        });
+      });
+
+      document.querySelectorAll("[data-artifact-version]").forEach((button) => {
+        button.addEventListener("click", () => setState({ artifactVersion: button.dataset.artifactVersion }));
+      });
+
+      const taskInput = document.getElementById("taskInput");
+      if (taskInput) {
+        taskInput.addEventListener("input", (event) => {
+          state.taskText = event.target.value;
+          state.taskError = null;
+          persist();
+          const error = document.getElementById("taskError");
+          if (error) error.textContent = "";
+          taskInput.classList.remove("has-error");
+        });
+      }
+
+      const startTask = document.getElementById("startTask");
+      if (startTask) {
+        startTask.addEventListener("click", () => {
+          const value = document.getElementById("taskInput").value.trim();
+          if (!value) {
+            setState({ taskError: "작업 요청을 입력해야 Task Session을 만들 수 있습니다." });
+            return;
+          }
+          showToast("보고서 작성 Task Session을 시작했습니다.");
+          setState({ taskText: value, screen: "workflow", workflowLoading: true, workflowStep: 0 }, { focusMain: true });
+          clearTimeout(workflowTimer);
+          workflowTimer = setTimeout(() => {
+            setState({ workflowLoading: false, workflowStep: 1 });
+          }, 700);
+        });
+      }
+
+      const advanceWorkflow = document.getElementById("advanceWorkflow");
+      if (advanceWorkflow) {
+        advanceWorkflow.addEventListener("click", () => {
+          if (state.workflowLoading) return;
+          setState({ workflowLoading: true });
+          clearTimeout(workflowTimer);
+          workflowTimer = setTimeout(() => {
+            const next = Math.min(state.workflowStep + 1, workflowSteps.length);
+            showToast(next >= workflowSteps.length ? "Workflow가 완료되었습니다." : `${workflowSteps[next].name} 단계로 이동했습니다.`);
+            setState({ workflowLoading: false, workflowStep: next });
+          }, 850);
+        });
+      }
+
+      const collapseContext = document.getElementById("collapseContext");
+      if (collapseContext) {
+        collapseContext.addEventListener("click", () => setState({ rightCollapsed: true }));
+      }
+
+      const openAdvancedFromWorkflow = document.getElementById("openAdvancedFromWorkflow");
+      if (openAdvancedFromWorkflow) {
+        openAdvancedFromWorkflow.addEventListener("click", () => setState({ advancedOpen: true }));
+      }
+    }
+
+    function showToast(message) {
+      clearTimeout(toastTimer);
+      state.toast = message;
+      renderDrawers();
+      toastTimer = setTimeout(() => {
+        state.toast = "";
+        renderDrawers();
+      }, 2200);
+    }
+
+    document.getElementById("approvalTopButton").addEventListener("click", () => setState({ screen: "approvals" }, { focusMain: true }));
+    document.getElementById("openSetup").addEventListener("click", () => setState({ setupOpen: true }));
+    document.getElementById("closeSetup").addEventListener("click", () => setState({ setupOpen: false }));
+    document.getElementById("cancelSetup").addEventListener("click", () => setState({ setupOpen: false }));
+    document.getElementById("createProject").addEventListener("click", () => {
+      showToast("새 프로젝트 초안이 생성되었습니다. 데모에서는 기존 목록을 유지합니다.");
+      setState({ setupOpen: false });
+    });
+    document.getElementById("openAdvancedTop").addEventListener("click", () => setState({ advancedOpen: true }));
+    document.getElementById("closeAdvanced").addEventListener("click", () => setState({ advancedOpen: false }));
+    document.getElementById("drawerBackdrop").addEventListener("click", () => setState({ setupOpen: false, advancedOpen: false }));
+    document.getElementById("toggleContext").addEventListener("click", () => setState({ rightCollapsed: !state.rightCollapsed }));
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && (state.setupOpen || state.advancedOpen)) {
+        setState({ setupOpen: false, advancedOpen: false });
+      }
+      if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+        const activeInput = document.activeElement && document.activeElement.id === "taskInput";
+        if (activeInput) {
+          const button = document.getElementById("startTask");
+          if (button) button.click();
+        }
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
