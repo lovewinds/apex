@@ -2,21 +2,22 @@
 
 ## 1. 제품 정의
 
-이 앱은 개인 프로젝트 단위로 자료, 태스크 흐름, 에이전트 구성, 실행 이력, 산출물을 관리하는 Electron 기반 AI 개인 프로젝트 워크스페이스다.
+이 앱은 개인 프로젝트 단위로 자료, Phase·Task 흐름, Agent 구성, 실행 이력, 산출물을 관리하는 Electron 기반 AI 개인 프로젝트 워크스페이스다.
 
-제품의 핵심은 채팅창이 아니라 개인 프로젝트다. 사용자는 도서 출판, 소설 쓰기, 개인 코딩 프로젝트 같은 장기 프로젝트를 만들고, 프로젝트 유형 템플릿에서 시작해 태스크 흐름과 참여 에이전트를 조정한다. 앱은 각 프로젝트의 구조화된 자료를 바탕으로 에이전트를 실행하고, 실행 결과를 프로젝트 지식과 산출물로 축적한다.
+제품의 핵심은 채팅창이 아니라 개인 프로젝트다. 사용자는 도서 출판, 소설 쓰기, 개인 코딩 프로젝트 같은 장기 프로젝트를 만들고, 프로젝트 유형 템플릿에서 시작해 Phase와 Task 구성을 조정한다. 시스템(Container Loop)은 각 Phase/Task 안에서 필요한 하위 Task 후보와 Agent 구성을 제안하고, 사용자는 이를 승인/수정/거부한다. 각 Task는 Execution Loop으로 실행되어 Result(자료 변경 + 작업 요약)를 남긴다.
 
 MVP는 다음 가치를 end-to-end로 보여주는 데 집중한다.
 
 - 프로젝트 유형 템플릿으로 빠르게 시작할 수 있다.
 - 도서 출판, 소설 쓰기, 개인 코딩 프로젝트가 같은 제품 구조 안에서 동등하게 표현된다.
-- 사용자는 캔버스에서 태스크 흐름과 태스크별 에이전트 배정을 이해하고 수정할 수 있다.
-- 태스크 실행 결과가 구조화된 프로젝트 자료와 메모리에 반영된다.
+- 사용자는 캔버스에서 Phase 단위 흐름과 Task 단위 실행을 함께 본다.
+- Container Loop이 Task·Agent 구성을 제안하고 사용자가 승인한다.
+- Task Execution 결과(Result)가 구조화된 프로젝트 자료와 메모리에 반영된다.
 - 로컬 파일 변경 가능성을 전제로 자료 인덱싱과 충돌 상태를 관리한다.
 
 MVP의 대표 제품 문장은 다음과 같다.
 
-> 템플릿으로 개인 프로젝트를 시작하고, 캔버스에서 태스크와 에이전트를 조율하며, 실행 결과를 프로젝트 지식으로 누적하는 local-first AI 개인 프로젝트 워크스페이스.
+> 템플릿으로 개인 프로젝트를 시작하고, Phase + Task 캔버스에서 흐름을 조율하며, 시스템이 제안하는 Agent 구성을 사용자가 승인해 실행하고, 그 결과를 프로젝트 지식으로 누적하는 local-first AI 개인 프로젝트 워크스페이스.
 
 ## 2. MVP 범위
 
@@ -28,23 +29,29 @@ MVP에 포함할 기능:
 - 프로젝트 유형 템플릿 선택
 - 도서 출판, 소설 쓰기, 개인 코딩 프로젝트의 starter template 제공
 - 템플릿 기반 초기 자료 구조 생성
-- 템플릿 기반 초기 태스크 흐름 생성
-- 템플릿 기반 기본 에이전트 집합 생성
-- 태스크 캔버스 조회
-- 태스크 추가, 삭제, 이름/설명 수정
-- 태스크 순서 또는 단순 연결 변경
-- 태스크별 에이전트 배정과 해제
-- 태스크 상세 조회
-- 태스크 상세의 세부 단계 목록 조회
-- 태스크 실행 세션 생성
-- 에이전트 실행 상태 표시
-- 태스크 결과 산출물 생성 및 조회
-- 프로젝트 자료 업데이트
-- 프로젝트 메모리 자동 업데이트
+- 템플릿 기반 초기 Phase 구성 생성
+- 템플릿 기반 Phase별 초기 Task 일부 생성
+- 템플릿 기반 기본 Agent 구성 (System Catalog에서 default로 복사)
+- 캔버스에서 Phase + Task 2단계 조회
+- Phase 추가, 삭제, 이름·설명·순서 수정
+- Task 추가, 삭제, 이름·설명·순서 수정
+- Task 간 단순 의존성 표시
+- Task 재귀 (자식 Task 생성, 데이터 모델 무제한 / UI 기본 2단계)
+- Task별 Agent Instance 배정/해제
+- Agent Instance delta 편집 (지침 추가, 도구 교체 — 사용자 친화 항목만)
+- **Container Loop "제안 → 승인" UX** (Project / Phase / Task 컨테이너에서 하위 구조 제안, 사용자 승인 후 확정)
+- Task 상세 조회 (목표, 입력/출력 자료, Agent 실행 흐름, 실행 이력, Result)
+- Task Execution 생성 및 실행 상태 표시
+- Task Execution 결과 산출물(Result) 생성·확정·조회
+- Result의 작업 요약 + 자료 변경 changelog 표시
+- (선택) Result의 명시적 결정 텍스트 기록
+- 프로젝트 자료 자동 업데이트 (Result 반영)
+- 프로젝트 메모리 자동 업데이트 후보 추출 (Result 기반)
 - 사용자 전역 메모리 후보 승인
 - 로컬 파일 기반 자료 저장
 - 외부 파일 변경 감지
 - 편집 중 충돌 가능 상태 표시
+- Phase 수동 완료 처리
 - 완료 보고
 
 ### 2.2 Excluded
@@ -57,12 +64,13 @@ MVP에서 제외할 기능:
 - 조직 공통 지식 저장소
 - 전문 출판 편집 시스템 전체 대체
 - IDE 전체 대체
-- 사용자가 직접 에이전트 내부 system prompt를 세밀하게 편집하는 기능
-- 사용자가 직접 tool permission, MCP, retry policy를 조정하는 기능
+- 사용자가 직접 Agent 내부 system prompt, tool permission, retry policy를 세밀하게 편집하는 기능 (Agent Instance의 가벼운 delta — 지침 추가, 도구 교체 — 만 허용)
+- 사용자가 System Agent Catalog의 새 원본을 직접 생성하는 기능 (P2)
 - 완전한 agent marketplace
 - 에이전트 생성 페이지의 완성형 UX
-- 복잡한 노드 기반 workflow builder
-- 임의 DAG 전체 편집
+- 사용자가 임의 DAG를 자유롭게 그리는 워크플로우 빌더 (Task 내부 DAG는 Container Loop이 생성, 사용자는 조회/대안 요청만)
+- Container Loop 산출물을 사용자 승인 없이 자동 확정하는 기능
+- 자동 연쇄 실행 (한 Task의 Result가 다음 Task 실행을 자동 트리거)
 - 외부 시스템에 대한 자동 write action
 - 로컬 Markdown 파일 직접 편집을 주요 UX로 제공하는 기능
 - Git, GitHub, 배포 시스템과의 깊은 통합
@@ -75,17 +83,18 @@ MVP는 기능 수보다 제품 구조 검증을 우선한다.
 반드시 검증해야 하는 질문:
 
 - 템플릿에서 시작하는 방식이 빈 프로젝트보다 빠른가.
-- 사용자가 캔버스에서 프로젝트 흐름을 이해할 수 있는가.
-- 사용자가 태스크별 에이전트 배정을 직관적으로 수정할 수 있는가.
-- 구조화된 자료가 에이전트 실행 품질과 재사용성에 기여하는가.
-- 태스크 실행 후 프로젝트 자료와 메모리가 자연스럽게 갱신되는가.
+- 사용자가 캔버스에서 Phase 단위 흐름과 Task 단위 실행을 자연스럽게 함께 이해하는가.
+- Container Loop의 "제안 → 승인" UX가 사용자에게 통제권과 효율을 동시에 주는가.
+- 사용자가 Task별 Agent 배정과 Agent Instance delta를 직관적으로 다루는가.
+- 구조화된 자료가 Agent 실행 품질과 재사용성에 기여하는가.
+- Task Execution 후 Result가 자연스럽게 프로젝트 자료와 메모리에 반영되는가.
 - 외부 파일 변경이 발생해도 사용자가 상태를 이해할 수 있는가.
 
 ## 3. MVP 대표 프로젝트 유형
 
 MVP는 세 가지 starter template을 제공한다.
 
-세 템플릿은 기능 깊이가 아니라 공통 제품 구조를 검증하기 위한 대표 유형이다.
+세 템플릿은 기능 깊이가 아니라 공통 제품 구조를 검증하기 위한 대표 유형이다. 각 템플릿은 Phase 구성과 Phase별 초기 Task, 초기 Agent를 함께 제공한다.
 
 ### 3.1 도서 출판 프로젝트
 
@@ -105,22 +114,32 @@ MVP는 세 가지 starter template을 제공한다.
 - 퇴고 이력
 - 출판 준비 체크리스트
 
-기본 에이전트:
+기본 Phase 구성:
+
+```txt
+Phase: 기획 정리
+  -> Phase: 전체 구성 설계
+  -> Phase: 챕터 초안 작성
+  -> Phase: 비평
+  -> Phase: 퇴고
+  -> Phase: 출판 준비
+```
+
+Phase별 초기 Task 예 (Container Loop 시작점):
+
+- 기획 정리: "주제 선정", "독자/기획 의도 정리"
+- 챕터 초안 작성: "1장 초안 작성" (사용자가 챕터 수에 따라 추가)
+- 비평: "초안 검토"
+- 퇴고: "수정안 반영"
+
+기본 Agent (System Catalog에서):
 
 - 글 작성 에이전트
 - 비평 에이전트
 - 퇴고 에이전트
-
-기본 태스크 흐름:
-
-```txt
-기획 정리
-  -> 전체 구성 설계
-  -> 챕터 초안 작성
-  -> 비평
-  -> 퇴고
-  -> 출판 준비
-```
+- 조사 에이전트
+- 인터뷰 에이전트
+- 검증 에이전트
 
 대표 산출물:
 
@@ -149,23 +168,25 @@ MVP는 세 가지 starter template을 제공한다.
 - 플롯 수정 메모
 - 문체와 표현 가이드
 
-기본 에이전트:
+기본 Phase 구성:
+
+```txt
+Phase: 작품 기획 정리
+  -> Phase: 세계관과 인물 설정
+  -> Phase: 플롯 설계
+  -> Phase: 장면 초안 작성
+  -> Phase: 플롯/캐릭터 점검
+  -> Phase: 문체 퇴고
+```
+
+기본 Agent:
 
 - 플롯 설계 에이전트
 - 장면 작성 에이전트
 - 캐릭터 점검 에이전트
 - 문체 퇴고 에이전트
-
-기본 태스크 흐름:
-
-```txt
-작품 기획 정리
-  -> 세계관과 인물 설정
-  -> 플롯 설계
-  -> 장면 초안 작성
-  -> 플롯/캐릭터 점검
-  -> 문체 퇴고
-```
+- 조사 에이전트
+- 인터뷰 에이전트
 
 대표 산출물:
 
@@ -194,22 +215,24 @@ MVP는 세 가지 starter template을 제공한다.
 - 버그와 디버깅 기록
 - 릴리스 메모
 
-기본 에이전트:
+기본 Phase 구성:
+
+```txt
+Phase: 요구사항 정리
+  -> Phase: 기술 설계
+  -> Phase: 마일스톤 구현
+  -> Phase: 코드 리뷰
+  -> Phase: 디버깅
+  -> Phase: 릴리스 정리
+```
+
+기본 Agent:
 
 - 코딩 에이전트
 - 리뷰 에이전트
 - 디버깅 에이전트
-
-기본 태스크 흐름:
-
-```txt
-요구사항 정리
-  -> 기술 설계
-  -> 마일스톤 구현
-  -> 코드 리뷰
-  -> 디버깅
-  -> 릴리스 정리
-```
+- 조사 에이전트
+- 검증 에이전트
 
 대표 산출물:
 
@@ -225,7 +248,7 @@ MVP는 세 가지 starter template을 제공한다.
 
 MVP 첫 화면은 프로젝트 중심 구조로 한다.
 
-좌측은 프로젝트 전환, 중앙은 현재 프로젝트의 태스크 캔버스와 실행 상태, 우측은 선택한 태스크 또는 프로젝트 맥락을 보여준다.
+좌측은 프로젝트 전환, 중앙은 현재 프로젝트의 Phase + Task 캔버스와 실행 상태, 우측은 선택한 Task 또는 프로젝트 맥락을 보여준다.
 
 ```txt
 ┌───────────────────────────────────────────────────────────────┐
@@ -235,9 +258,11 @@ MVP 첫 화면은 프로젝트 중심 구조로 한다.
 │ Left Sidebar   │ Main Workspace                 │ Right Panel  │
 │                │                               │              │
 │ 프로젝트 목록   │ Project Home / Task Canvas     │ 프로젝트 맥락 │
-│ 템플릿 필터     │                               │ 태스크 상세   │
-│ 상태 필터       │ 진행 중 태스크                 │ 참여 에이전트 │
-│                │ 승인 대기 항목                 │ 자료/산출물   │
+│ 템플릿 필터     │ (Phase + Task 2단계)           │ Task 상세    │
+│ 상태 필터       │                               │ Agent 구성    │
+│                │ 진행 중 Task                   │ Result/이력   │
+│                │ Container Loop 제안 대기       │              │
+│                │ 승인 대기 항목                 │              │
 │                │ 최근 산출물                    │              │
 └────────────────┴───────────────────────────────┴──────────────┘
 ```
@@ -247,11 +272,12 @@ MVP 첫 화면은 프로젝트 중심 구조로 한다.
 - 새 프로젝트 생성
 - 기존 프로젝트 전환
 - 프로젝트 템플릿 확인
-- 현재 프로젝트의 태스크 흐름 확인
-- 진행 중인 태스크 확인
+- 현재 프로젝트의 Phase 흐름 확인
+- 진행 중인 Task 확인
+- Container Loop 제안 검토 대기 항목 확인
 - 사용자 응답 또는 승인 대기 항목 확인
-- 최근 산출물 확인
-- 선택한 태스크의 에이전트 배정 확인
+- 최근 산출물(Result) 확인
+- 선택한 Task의 Agent Instance 구성 확인
 
 ## 5. 화면별 역할
 
@@ -263,7 +289,7 @@ Top Bar는 workspace와 전역 상태를 보여준다.
 
 - 현재 workspace 이름
 - 전역 검색
-- 승인 대기 알림
+- 승인 대기 알림 (Container Loop 제안 / Result 확정 / User Memory 등)
 - 파일 동기화 상태
 - 설정
 
@@ -286,12 +312,13 @@ Top Bar의 목적은 사용자가 현재 작업 공간과 처리해야 할 전�
   - 기타
 - 상태 필터
   - 진행 중
+  - Container Loop 제안 대기
   - 사용자 답변 대기
   - 승인 대기
   - 완료
   - 보관됨
 
-세션 목록은 좌측의 1차 탐색 단위가 아니다. 세션은 태스크 또는 프로젝트 내부에서 조회한다.
+Task Execution 목록은 좌측의 1차 탐색 단위가 아니다. Execution 이력은 Task 또는 프로젝트 내부에서 조회한다.
 
 ### 5.3 Project Creation
 
@@ -305,8 +332,8 @@ Top Bar의 목적은 사용자가 현재 작업 공간과 처리해야 할 전�
 3. 프로젝트 유형 템플릿을 선택한다.
 4. 간단한 목표와 설명을 입력한다.
 5. 선택적으로 초기 자료를 첨부한다.
-6. 앱이 기본 자료 구조, 태스크 흐름, 에이전트 집합을 생성한다.
-7. 사용자는 생성된 태스크 캔버스를 확인한다.
+6. 앱이 기본 자료 구조, Phase 구성, Phase별 초기 Task, 기본 Agent 구성을 생성한다.
+7. 사용자는 생성된 캔버스에서 Phase와 Task를 확인한다.
 ```
 
 템플릿 선택 화면에서 보여줄 정보:
@@ -314,8 +341,9 @@ Top Bar의 목적은 사용자가 현재 작업 공간과 처리해야 할 전�
 - 템플릿 이름
 - 적합한 사용 사례
 - 기본 자료 구조 요약
-- 기본 태스크 흐름 요약
-- 기본 에이전트 목록
+- 기본 Phase 구성 요약
+- Phase별 초기 Task 예
+- 기본 Agent 목록
 
 ### 5.4 Project Home
 
@@ -325,107 +353,144 @@ Project Home은 현재 프로젝트의 상태 요약 화면이다.
 
 - 프로젝트 목표
 - 프로젝트 유형
-- 현재 단계
-- 진행 중 태스크
-- 사용자 응답 대기 태스크
+- 현재 Phase
+- 진행 중 Task
+- Container Loop 제안 대기 항목
+- 사용자 응답 대기 Task
 - 승인 대기 항목
 - 최근 업데이트된 자료
-- 최근 산출물
-- 다음 추천 태스크
+- 최근 산출물 (Result)
+- 다음 추천 Task / Phase
 
 Project Home은 사용자가 프로젝트에 다시 들어왔을 때 "지금 무엇을 해야 하는지"를 빠르게 파악하는 화면이다.
 
 ### 5.5 Task Flow Canvas
 
-Task Flow Canvas는 프로젝트의 작업 흐름을 그래프 형태로 보여준다.
+Task Flow Canvas는 프로젝트의 작업 흐름을 **Phase + Task 2단계**로 보여준다.
 
 요소:
 
-- 태스크 노드
-- 태스크 간 연결
-- 태스크 상태
-- 태스크별 참여 에이전트
-- 주요 입력 자료
-- 주요 출력 자료
-- 승인 대기 표시
+- **Phase 노드** (1차 시각 단위) — Phase 이름, 상태, 펼침/접힘
+- Phase 안의 **Task 노드** — Task 이름, 상태, 참여 Agent Instance chip, 주요 입력/출력, 승인 표시
+- Phase 간 연결 (선형)
+- 같은 Phase 안 Task 간 단순 의존성 표시
+- 재귀 자식 Task는 Task 노드의 carded child count로 표시, 클릭 시 진입
 - 충돌 또는 재인덱싱 필요 표시
+- Container Loop 제안 대기 표시 (Phase / Task 양쪽 가능)
 
 MVP에서 지원할 편집:
 
-- 태스크 추가
-- 태스크 삭제
-- 태스크 이름 수정
-- 태스크 설명 수정
-- 태스크 순서 변경
-- 단순 연결 변경
-- 태스크별 에이전트 배정
-- 태스크별 입력/출력 자료 연결 확인
+- Phase 추가 / 삭제 / 이름·설명 수정 / 순서 변경
+- Task 추가 / 삭제 / 이름·설명 수정 / 순서 변경
+- Task 간 단순 의존성 표시
+- Task별 Agent Instance 배정 (Container Loop 제안 활용 가능)
+- Task별 입력/출력 자료 연결 확인
+- Task 재귀 자식 진입 (별도 화면 또는 inline expand)
 
 MVP에서 제한할 편집:
 
 - 복잡한 조건 분기
 - 반복 실행 루프
-- 병렬 실행 정책
-- agent 내부 prompt 편집
-- tool permission 편집
+- 병렬 실행 정책의 명시적 편집
+- Agent 내부 prompt 편집
+- tool permission의 세밀한 편집
 - 임의 코드 실행 설정
+- 사용자가 Task 내부 DAG를 캔버스에서 직접 그리는 기능 (DAG는 Task 상세에서만 시각화)
 
 ### 5.6 Task Detail
 
-Task Detail은 선택한 태스크의 세부 실행 화면이다.
+Task Detail은 선택한 Task의 세부 실행 화면이다.
 
 요소:
 
-- 태스크 목표
-- 태스크 설명
+- Task 목표 / 설명
 - 현재 상태
 - 입력 자료
 - 출력 자료
-- 참여 에이전트
-- 세부 단계 목록
-- 실행 세션 목록
-- 최근 결과
+- 참여 Agent Instance (각각의 원본 + delta 표시)
+- **Agent 실행 흐름 (DAG, 친화적 시각화)** — Task 안 Agent들의 실행 순서/병렬 관계
+- 재귀 자식 Task 목록 (있을 때, 클릭 시 자식 Task Detail로 진입)
+- Task Execution 이력
+- 최근 Result (산출물 + changelog + 결정)
 - 승인 대기 항목
-- 업데이트될 프로젝트 자료
 
-세부 단계는 MVP에서 linear한 목록으로 표현한다.
+Agent 실행 흐름은 MVP에서 친화적 다이어그램으로 표현한다. 기본은 선형, 병렬이나 분기가 있을 때만 분기 표시. 사용자에게 "DAG"라는 용어는 노출하지 않는다.
 
 예:
 
 ```txt
-Task: 1장 초안 작성
+Task: 주제 선정을 위한 인터뷰
+Status: ready
+Agents:
+  - 인터뷰 에이전트 (System.Interview@v0.1)
+  - 조사 에이전트 (System.Search@v0.2 + delta: 출처 지침 추가)
+  - 검증 에이전트 (System.Verify@v0.1)
 
-Steps:
-1. 전체 도서 구성 확인
-2. 1장 세부 내용 확인
-3. 글 작성 에이전트 초안 작성
-4. 비평 에이전트 검토
-5. 퇴고 에이전트 수정안 제안
-6. 챕터 자료 업데이트
+Agent 실행 흐름:
+  인터뷰 → 조사 → 검증 → (결과 정리)
+
+Inputs:
+  - 프로젝트 목표
+  - 기획 의도
+
+Outputs:
+  - 주제 후보 정리 메모
+  - 결정: 최종 주제
 ```
 
-### 5.7 Agent Assignment Panel
+### 5.7 Agent Assignment & Instance Panel
 
-Agent Assignment Panel은 태스크에 참여할 에이전트를 배정하는 UI다.
+Agent Assignment Panel은 Task에 참여할 Agent Instance를 배정하고, 각 Instance의 delta를 확인/편집하는 UI다.
 
 요소:
 
-- 현재 배정된 에이전트
-- 프로젝트에서 사용 가능한 에이전트 목록
-- 템플릿 기본 에이전트 표시
-- 에이전트 역할 요약
-- 에이전트 추가/제거
-- 실행 순서 표시
+- 현재 배정된 Agent Instance 목록
+  - 원본 (System.X@vN)
+  - 적용된 delta (add / replace / remove)
+- System Agent Catalog에서 추가 가능한 Agent 목록
+- Agent 역할 요약
+- Container Loop 제안의 흔적 (이 Agent가 시스템 제안으로 배정되었는지)
+- 실행 순서 표시 (DAG 기반)
+- 자식 Task로 자동 상속될 항목 표시
 
-MVP에서는 프로젝트 안에 이미 존재하는 에이전트를 태스크에 배정하는 기능에 집중한다.
+MVP에서는 다음 동작에 집중한다.
 
-필요한 에이전트가 없을 때:
+- 원본을 선택해 새 Agent Instance 추가
+- 기존 Instance에 가벼운 delta 편집 (지침 추가, 도구 교체)
+- Instance 제거
+- 부모 Task에서 자동 상속된 Instance 확인 (자식 Task 화면에서)
 
-- "새 에이전트 만들기" 진입점을 표시할 수 있다.
-- MVP에서는 완성형 생성 플로우 대신 placeholder 또는 후속 기능 안내 수준으로 둔다.
-- 내부 데이터 모델은 향후 에이전트 생성 페이지와 연결될 수 있어야 한다.
+원본 버전 알림이 있을 때:
 
-### 5.8 Knowledge View
+- "이 에이전트의 새 버전(v0.3)이 있습니다. 비교 후 적용할 수 있습니다."
+- 사용자가 명시적으로 적용해야 반영. 자동 follow X.
+
+새 원본 생성(카탈로그 등록)은 P2로 분리한다. UI에는 placeholder만 둔다.
+
+### 5.8 Container Loop Proposal Review
+
+Container Loop이 산출한 제안을 사용자가 검토/승인하는 화면이다.
+
+대상:
+
+- Project 자유 시작 시 — Phase 후보 제안
+- Phase 정의 시 — Phase 안의 Task 후보 + Agent 구성 + 실행 흐름 제안
+- Task 정의 시 (컨테이너 모드) — 자식 Task 후보 + Agent 구성 + 실행 흐름 제안
+
+요소:
+
+- 제안 컨텍스트 (어떤 의도/입력으로부터 만들어졌는지)
+- 제안된 하위 노드 목록 (Phase / Task)
+- 각 노드의 제안된 Agent Instance(원본 + delta 후보)
+- 제안된 실행 흐름(DAG, 친화적 표현)
+- 사용자 액션
+  - 그대로 받기
+  - 항목별 수정 (이름·설명·Agent·delta·순서·자식 추가/제거)
+  - 거부 (다시 제안 요청 또는 사용자가 직접 작성)
+
+제안은 사용자 승인 전에는 데이터로 확정되지 않는다 (proposal 상태로 별도 보관).
+
+### 5.9 Knowledge View
 
 Knowledge View는 프로젝트의 구조화된 자료를 보여준다.
 
@@ -434,36 +499,59 @@ Knowledge View는 프로젝트의 구조화된 자료를 보여준다.
 - 프로젝트 자료 트리
 - 자료 유형별 필터
 - 최근 업데이트 자료
-- 태스크와 연결된 자료
+- Task / Result와 연결된 자료
 - 산출물과 연결된 원본 자료
 - 외부 변경 감지 상태
 - 재인덱싱 상태
 
+각 자료에는 최근 갱신을 만든 Task Execution과 Result 참조가 함께 표시된다.
+
 MVP에서 사용자는 앱 내부에서 자료를 조회하고 필요한 범위에서 수정한다. 로컬 파일을 직접 열어 편집하는 UX는 주요 흐름으로 제공하지 않는다.
 
-### 5.9 Execution Session
+### 5.10 Task Execution View
 
-Execution Session은 태스크 안에서 에이전트가 실행되는 단위다.
+Task Execution View는 Task 안에서 Agent들이 실행되는 1회 인스턴스를 보여준다.
 
 요소:
 
 - 실행 목표
-- 현재 실행 단계
-- 참여 에이전트
-- 사용한 입력 자료
+- 현재 실행 단계 (DAG의 어느 노드)
+- 진행 중 Agent
+- 사용한 입력 자료 (버전/시각 포함)
 - 생성 중인 산출물
 - 사용자 확인 요청
 - 완료 보고
 - 실행 로그 요약
 
-일반 사용자에게는 agent loop, tool call 같은 내부 용어를 전면 노출하지 않는다. 필요한 경우 고급 로그로 분리한다.
+> 이전 문서의 "Execution Session" 용어는 "Task Execution"으로 정정한다. 채팅 뉘앙스를 가진 "Session"은 제품 모델과 거리가 멀다.
 
-### 5.10 Approval Inbox
+일반 사용자에게는 agent loop, tool call, DAG, MCP 같은 내부 용어를 전면 노출하지 않는다. 필요한 경우 고급 로그로 분리한다.
+
+### 5.11 Result View
+
+Result View는 Task Execution의 최종 산출 Result를 보여주는 화면이다.
+
+요소:
+
+- 작업 요약 (사람이 읽을 한두 단락)
+- 자료 변경 목록 (changelog 형태)
+  - target (자료/파일)
+  - operation (create / update / append / delete)
+  - diff 또는 내용 요약
+- 신규 산출물 목록
+- (선택) 명시적 결정 텍스트
+- 반영 대상 자료 (Project Knowledge)
+- 메모리 후보 (Project Memory / User Memory 후보)
+- 사용자 액션 (Result 확정 → Task 완료)
+
+### 5.12 Approval Inbox
 
 Approval Inbox는 사용자의 명시적 확인이 필요한 항목을 모은다.
 
 대상:
 
+- **Container Loop 제안 검토** (Phase / Task / Agent 구성)
+- **Result 확정** (Task 완료를 위한 사용자 확인)
 - 사용자 답변 요청
 - 사용자 전역 메모리 저장 승인
 - 프로젝트 자료 덮어쓰기 승인
@@ -473,9 +561,11 @@ Approval Inbox는 사용자의 명시적 확인이 필요한 항목을 모은다
 
 MVP에서는 다음 항목을 우선한다.
 
+- Container Loop 제안 검토
+- Result 확정
 - 사용자 전역 메모리 저장 승인
 - 편집 중 외부 파일 변경 충돌 처리
-- 태스크 결과를 주요 자료에 반영하는 승인
+- 위험 파일 쓰기 승인
 
 ## 6. 정보 구조
 
@@ -490,48 +580,73 @@ Workspace
     - 반복 프로젝트 방식
     - 승인된 개인 규칙
 
+  System Agent Catalog (전역, versioned, 불변)
+    - 글 작성 에이전트 v0.x
+    - 비평 에이전트 v0.x
+    - 퇴고 에이전트 v0.x
+    - 조사 에이전트 v0.x
+    - 인터뷰 에이전트 v0.x
+    - 검증 에이전트 v0.x
+    - 리뷰 에이전트 v0.x
+    - 디버깅 에이전트 v0.x
+    - 플롯 / 캐릭터 / 문체 에이전트 v0.x
+    - 코딩 에이전트 v0.x
+
   Project Type Templates
     Book Publishing Template
       - knowledge schema
-      - task flow
-      - default agent set
+      - phase structure
+      - phase별 초기 task
+      - default agent picks (from catalog)
       - artifact types
 
     Novel Writing Template
-      - knowledge schema
-      - task flow
-      - default agent set
-      - artifact types
+      - (동일 구조)
 
     Coding Project Template
-      - knowledge schema
-      - task flow
-      - default agent set
-      - artifact types
-
-  Agent Library
-    - writing agent
-    - critique agent
-    - revision agent
-    - plot agent
-    - coding agent
-    - review agent
-    - debugging agent
+      - (동일 구조)
 
   Projects
     Project
       - project metadata
       - selected template
       - project-local template copy
-      - project-local agent set
+      - (선택) project default agent layer
       - knowledge schema instance
-      - task flow
-      - tasks
-      - task sessions
+      - phases: [ Phase ]
       - artifacts
       - project memory
       - approvals
       - file sync state
+
+      Phase
+        - name, goal, status
+        - tasks: [ Task ]   (선형 순서)
+
+      Task
+        - name, goal, depends_on
+        - agent_instances: [ Agent Instance ]
+        - dag                              # 내부 Agent 실행 흐름
+        - children: [ Task ]?              # 재귀 (옵션)
+        - state
+        - executions: [ Task Execution ]   # 0..N
+        - result?                          # 완료 시 채워짐
+
+      Agent Instance
+        - base: { catalog_id, version }
+        - delta: { add, replace, remove }
+
+      Task Execution
+        - started_at, finished_at
+        - used_agent_instances
+        - used_input_versions
+        - log_ref, result_ref
+
+      Result
+        - summary
+        - changes: [ { target, operation, diff_or_content_ref } ]
+        - new_artifacts
+        - decision?
 ```
 
 핵심 원칙:
@@ -539,7 +654,9 @@ Workspace
 - 템플릿은 시작점이고, 실제 프로젝트는 템플릿의 local copy를 가진다.
 - 프로젝트별 수정은 원본 템플릿을 즉시 변경하지 않는다.
 - 프로젝트에서 검증된 개선은 향후 template improvement proposal로 승격될 수 있다.
-- 에이전트는 전역 라이브러리에 존재할 수 있지만, 태스크 배정은 프로젝트 local context에서 관리한다.
+- Agent는 System Catalog에 versioned 원본으로 존재하고, Task에 배정되는 것은 Agent Instance (원본 + delta) 다.
+- Agent Instance의 원본 버전은 잠겨 있으며, 원본 갱신은 알림으로만 표시된다.
+- 자식 Task는 부모 Task의 Agent Instance를 자동 상속, 추가 delta 가능.
 
 ## 7. Template and Customization Policy
 
@@ -549,10 +666,10 @@ Workspace
 
 - knowledge schema
 - initial knowledge files
-- task flow
-- default tasks
-- default agent set
-- default task-agent assignments
+- phase structure
+- phase별 초기 task (일부)
+- default agent picks (System Catalog에서 어떤 원본을 default로 가져올지)
+- default agent instances (각 task별 초기 Agent Instance — 보통 원본 그대로, delta는 비어 있음)
 - artifact type definitions
 - memory policy
 
@@ -562,24 +679,30 @@ Workspace
 
 MVP에서 일반 사용자가 수정할 수 있는 항목:
 
-- 태스크 이름
-- 태스크 설명
-- 태스크 추가
-- 태스크 삭제
-- 태스크 순서
-- 태스크 간 단순 연결
-- 태스크별 참여 에이전트
-- 태스크별 입력/출력 자료 연결 확인
+- Phase 이름·설명·순서·추가·삭제
+- Task 이름·설명·순서·추가·삭제
+- Task 간 단순 의존성
+- Task 재귀 자식 추가
+- Task별 참여 Agent Instance 배정
+- Agent Instance delta (지침 추가, 도구 교체)
+- Task별 입력/출력 자료 연결 확인
+
+Container Loop이 제안을 만들 때 사용자는 다음을 선택할 수 있다.
+
+- 그대로 받기
+- 항목별 수정
+- 거부
 
 MVP 이후로 미루는 항목:
 
-- 에이전트 내부 프롬프트 편집
-- 에이전트 tool permission 편집
-- 에이전트 생성 플로우
+- Agent 원본 (System Catalog) 신규 등록
+- Agent 내부 system prompt 직접 편집
+- tool permission 세밀 편집
 - 세부 실행 조건 편집
 - retry policy
 - output schema 직접 편집
 - 템플릿 버전 배포 관리
+- 사용자가 Task 내부 DAG를 자유롭게 그리는 builder
 
 ### 7.3 Template Improvement
 
@@ -602,14 +725,15 @@ MVP에서는 프로젝트 local customization이 우선이며, 템플릿 자체 
 
 ### 8.1 Task State
 
-태스크는 다음 상태를 가진다.
+Task는 다음 상태를 가진다.
 
 ```txt
 not_started
+proposal_pending     # Container Loop 제안 검토 대기
 ready
 running
 waiting_user_input
-waiting_approval
+waiting_approval     # Result 확정 또는 자료 반영 승인 대기
 blocked
 completed
 archived
@@ -618,38 +742,58 @@ archived
 상태 설명:
 
 - `not_started`: 아직 실행 조건이 준비되지 않음
+- `proposal_pending`: Container Loop이 만든 Task 정의/Agent 구성이 사용자 승인 대기 중
 - `ready`: 실행 가능
-- `running`: 에이전트 실행 중
+- `running`: Execution Loop 동작 중
 - `waiting_user_input`: 사용자의 답변이 필요함
-- `waiting_approval`: 저장, 덮어쓰기, 메모리 반영 등 승인 필요
+- `waiting_approval`: Result 확정 또는 자료 반영 승인 대기
 - `blocked`: 필요한 자료나 결정이 없어 진행 불가
-- `completed`: 완료됨
+- `completed`: Result 확정 완료
 - `archived`: 현재 흐름에서 제외됨
 
-### 8.2 Task Session Lifecycle
+### 8.2 Container Loop Lifecycle
+
+Container Loop은 Project / Phase / Task 컨테이너에서 동작한다.
 
 ```txt
-1. 사용자가 태스크를 선택한다.
-2. 앱이 입력 자료와 참여 에이전트를 확인한다.
-3. 부족한 자료나 질문이 있으면 사용자에게 요청한다.
-4. task session이 생성된다.
-5. 에이전트가 세부 단계를 실행한다.
-6. 산출물 후보가 생성된다.
-7. 필요한 경우 사용자가 반영 여부를 승인한다.
-8. 프로젝트 자료와 메모리가 업데이트된다.
-9. 완료 보고가 생성된다.
+1. 사용자가 컨테이너(Project/Phase/Task)의 의도/목표를 명시한다.
+2. Container Loop이 입력 의도 + 부모 컨텍스트를 받아 다음을 산출한다:
+   - 하위 노드 후보 (Phase / Task)
+   - 각 Task의 Agent Instance 후보 (원본 + 제안 delta)
+   - 각 Task의 Agent 실행 흐름 (DAG)
+3. 산출물은 proposal 상태로 보관된다.
+4. 사용자가 Approval Inbox 또는 Container Loop Proposal Review에서 검토한다.
+5. 사용자는 그대로 받기 / 항목 수정 / 거부 중 선택.
+6. 승인된 항목만 실제 Phase·Task·Agent Instance로 확정된다.
 ```
 
-### 8.3 Execution Visibility
+### 8.3 Task Execution Lifecycle
+
+Execution Loop은 확정된 Task에서 동작한다.
+
+```txt
+1. 사용자가 Task를 실행 시작한다.
+2. 앱이 입력 자료, Agent Instance, DAG를 확인한다.
+3. 부족한 자료나 질문이 있으면 사용자에게 요청한다.
+4. Task Execution 인스턴스가 생성된다.
+5. DAG에 따라 Agent들이 실행된다.
+6. 산출물 후보(Result 후보)가 생성된다.
+7. 사용자가 Result를 검토하고 확정한다 (필요한 경우 항목별 승인).
+8. 프로젝트 자료와 메모리가 업데이트된다.
+9. Task가 completed 상태로 전환된다.
+```
+
+### 8.4 Execution Visibility
 
 일반 사용자에게 보여줄 정보:
 
-- 현재 단계
-- 어떤 에이전트가 작업 중인지
+- 현재 DAG의 어느 단계
+- 어떤 Agent가 작업 중인지
 - 어떤 자료를 사용 중인지
 - 어떤 산출물이 생성되는지
 - 사용자 확인이 필요한 항목
 - 완료 후 업데이트된 자료
+- Result의 작업 요약 + 자료 변경 changelog + (선택) 결정
 
 고급 로그로 분리할 정보:
 
@@ -658,6 +802,15 @@ archived
 - retry detail
 - internal planner state
 - embedding/search debug data
+- DAG raw structure
+
+### 8.5 Phase Completion
+
+Phase 완료는 **사용자 수동 확정**이다.
+
+- 하위 Task가 모두 completed여도 Phase는 자동 닫히지 않는다.
+- 사용자가 "이 Phase 마무리" 액션을 트리거하면 Phase가 done 상태로 전환된다.
+- Phase 완료 시 사용자는 선택적으로 Phase 단위 결과 요약 메모를 남길 수 있다 (P1, MVP에서는 단순 확정 버튼).
 
 ## 9. Knowledge and Storage Policy
 
@@ -668,8 +821,8 @@ MVP의 기본 원칙은 local-first다.
 권장 저장 방식:
 
 - Markdown: 사람이 읽을 수 있는 프로젝트 지식과 산출물
-- JSON: 프로젝트 설정, workflow, agent 구성, schema version
-- SQLite 또는 index store: 검색 인덱스, 세션 이력, 참조 관계, 임베딩, 상태 조회용 캐시
+- JSON: 프로젝트 설정, Phase / Task / Agent Instance, schema version
+- SQLite 또는 index store: 검색 인덱스, Task Execution 이력, 참조 관계, 임베딩, 상태 조회용 캐시
 
 앱은 Markdown 파일을 직접 수정 가능한 공식 UX로 강조하지 않는다. 하지만 파일은 로컬에 존재하므로 사용자가 외부에서 수정할 수 있다는 전제로 설계한다.
 
@@ -680,8 +833,9 @@ MVP의 기본 원칙은 local-first다.
 ```txt
 my-project/
   project.json
-  workflow.json
-  agents.json
+  phases.json
+  tasks.json
+  agent-instances.json
 
   knowledge/
     overview.md
@@ -690,8 +844,8 @@ my-project/
     tasks/
     artifacts/
 
-  sessions/
-    session-id.json
+  executions/
+    <execution-id>.json
 
   index/
     search.db
@@ -746,8 +900,8 @@ knowledge/
 - 앱에서 편집 중이지 않은 파일이 외부에서 바뀌면 자동 재인덱싱한다.
 - 앱에서 편집 중인 자료가 외부에서 바뀌면 충돌 가능 상태를 표시한다.
 - 충돌 가능 상태에서는 사용자 확인 전까지 자동 덮어쓰기를 하지 않는다.
-- task session은 실행 시점에 사용한 입력 자료의 수정 시각 또는 버전을 기록한다.
-- 에이전트 실행 도중 입력 자료가 바뀐 경우 실행 결과에 경고를 남길 수 있다.
+- Task Execution은 실행 시점에 사용한 입력 자료의 수정 시각 또는 버전을 기록한다.
+- Agent 실행 도중 입력 자료가 바뀐 경우 실행 결과에 경고를 남길 수 있다.
 
 MVP에서 필요한 UI 상태:
 
@@ -767,15 +921,15 @@ Project Memory는 프로젝트 내부에만 영향을 준다.
 
 - 프로젝트 목표
 - 현재 상태
-- 주요 결정 사항
-- 태스크 진행 상황
+- 주요 결정 사항 (Result의 명시적 결정 텍스트 포함)
+- Phase / Task 진행 상황
 - 선택한 템플릿
 - 프로젝트별 용어
 - 사용자가 명시한 제약
-- 완료된 태스크 요약
+- 완료된 Task 요약 (Result 작업 요약)
 - 산출물 요약
 
-자동 저장 시에도 출처, 생성 세션, 생성 시점, 관련 자료를 기록해야 한다.
+자동 저장 시에도 출처(어떤 Task Execution / Result로부터 추출되었는지), 생성 시점, 관련 자료를 기록해야 한다.
 
 ### 10.2 User Memory
 
@@ -788,7 +942,7 @@ User Memory는 여러 프로젝트에 영향을 준다.
 - 선호하는 코딩 스타일
 - 반복적으로 사용하는 리뷰 기준
 - 프로젝트 진행 방식에 대한 개인 규칙
-- 에이전트 응답 형식 선호
+- Agent 응답 형식 선호
 
 예:
 
@@ -797,7 +951,7 @@ User Memory는 여러 프로젝트에 영향을 준다.
 "사용자는 챕터 초안을 받을 때 먼저 핵심 주장과 독자 기대효과를 요약한 뒤 본문 초안을 받는 것을 선호한다."
 
 근거:
-- 개인 에세이 출판 프로젝트의 1장/2장 초안 태스크에서 동일한 피드백을 제공함
+- 개인 에세이 출판 프로젝트의 1장/2장 초안 Task Execution에서 동일한 피드백을 제공함
 
 Actions:
 [승인] [이번 프로젝트에만 저장] [거부]
@@ -811,7 +965,8 @@ MVP에서는 복잡한 memory 정리 정책을 제공하지 않는다.
 
 - memory id
 - scope
-- source session
+- source execution
+- source task
 - source project
 - created at
 - updated at
@@ -830,48 +985,57 @@ P0 기능은 MVP 데모와 검증에 반드시 필요하다.
 - 프로젝트 생성/전환
 - 템플릿 선택
 - 세 가지 starter template 제공
-- 템플릿 기반 초기 자료 구조 생성
-- 템플릿 기반 초기 태스크 흐름 생성
+- 템플릿 기반 초기 자료/Phase/Task/Agent 구성 생성
 - 프로젝트 홈
-- 태스크 캔버스 조회
-- 태스크 추가/삭제/이름 수정
-- 태스크별 에이전트 배정
-- 태스크 상세 조회
-- 태스크 실행 세션 생성
-- 실행 상태 표시
-- 산출물 생성 및 조회
-- 프로젝트 메모리 자동 업데이트
+- Phase + Task 캔버스 조회
+- Phase 추가/삭제/이름·순서 수정
+- Task 추가/삭제/이름·순서 수정
+- Task 재귀 자식 추가/진입 (UI 2단계)
+- Task별 Agent Instance 배정
+- Agent Instance delta 편집 (지침 추가, 도구 교체)
+- **Container Loop "제안 → 승인" UX** (Phase / Task / Agent 구성 제안)
+- Task 상세 조회 + Agent 실행 흐름 친화적 시각화
+- Task Execution 생성/실행 상태 표시
+- Result 생성 + 작업 요약 + 자료 변경 changelog + (선택) 결정
+- Result 확정 → Task 완료
+- 프로젝트 자료 자동 업데이트
+- 프로젝트 메모리 자동 업데이트 후보 (Result 기반)
 - 사용자 메모리 후보 승인
 - 로컬 파일 변경 감지
 - 자동 재인덱싱 상태 표시
 - 충돌 가능 상태 표시
+- Phase 수동 완료
 - 완료 보고
 
 ### 11.2 P1
 
 P1 기능은 제품 차별화를 강화한다.
 
-- 태스크 간 분기 연결
-- 태스크별 입력/출력 자료 편집
+- Task 간 분기 의존성
+- Task별 입력/출력 자료 편집
 - 산출물 version 관리
 - 프로젝트 자료 검색
-- 에이전트 실행 순서 조정
+- Agent Instance 원본 갱신 비교/적용 UI
+- 자식 Task에 자동 상속된 Instance 명시적 가시화
 - 템플릿 개선 제안
 - 사용자 전역 memory 관리 화면
 - 고급 실행 로그 제한 공개
-- 프로젝트별 스타일/규칙 관리
+- 프로젝트별 스타일/규칙 관리 (Project Default Agent Layer)
 - 외부 자료 링크 관리
+- Phase 단위 결과 요약 메모
 
 ### 11.3 P2
 
 P2 기능은 확장성과 고급 자동화를 위한 기반이다.
 
-- 에이전트 생성 페이지
-- agent library 관리
-- 에이전트 marketplace
+- System Agent Catalog 원본 신규 등록 (사용자 제작 에이전트)
+- Agent Catalog 관리 화면
+- Agent marketplace
 - custom tool permission 편집
-- 복잡한 workflow builder
+- Agent 내부 prompt 직접 편집
+- 복잡한 workflow builder (사용자가 임의 DAG 편집)
 - 임의 DAG 편집
+- 자동 연쇄 실행 정책
 - Git/GitHub 연동
 - IDE 연동
 - 출판 플랫폼 연동
@@ -887,67 +1051,86 @@ P2 기능은 확장성과 고급 자동화를 위한 기반이다.
 1. 사용자가 새 프로젝트를 만든다.
 2. 프로젝트 이름과 목표를 입력한다.
 3. 도서 출판, 소설 쓰기, 개인 코딩 프로젝트 중 템플릿을 선택한다.
-4. 앱이 템플릿의 자료 구조, 태스크 흐름, 기본 에이전트를 보여준다.
+4. 앱이 템플릿의 자료 구조, Phase 구성, Phase별 초기 Task, Agent 구성을 보여준다.
 5. 사용자가 생성한다.
 6. 앱이 프로젝트 폴더와 초기 자료를 만든다.
-7. 앱이 태스크 캔버스를 생성한다.
-8. 사용자는 캔버스에서 태스크와 에이전트 배정을 확인한다.
+7. 앱이 Phase + Task 캔버스를 생성한다.
+8. 사용자는 캔버스에서 Phase 흐름과 Task별 Agent 배정을 확인한다.
 ```
 
-### 12.2 태스크 커스텀 흐름
+### 12.2 Container Loop 제안·승인 흐름
 
 ```txt
-1. 사용자가 태스크 캔버스를 연다.
-2. 태스크를 추가하거나 기존 태스크를 선택한다.
-3. 태스크 이름과 설명을 수정한다.
-4. 태스크에 참여할 에이전트를 배정한다.
-5. 필요한 경우 태스크 순서 또는 연결을 조정한다.
-6. 앱은 변경된 흐름을 프로젝트 local workflow에 저장한다.
-7. 원본 템플릿은 변경하지 않는다.
+1. 사용자가 Phase 또는 Task에 진입해 의도/목표를 명시한다.
+2. Container Loop이 부모 컨텍스트와 의도를 바탕으로 다음을 제안한다.
+   - 하위 노드 (Task 또는 자식 Task)
+   - 각 노드의 Agent Instance (원본 + delta 후보)
+   - Agent 실행 흐름
+3. 제안이 Container Loop Proposal Review 화면에 표시된다.
+4. 사용자는 그대로 받기 / 항목별 수정 / 거부 중 선택한다.
+5. 승인된 항목이 실제 Task / Agent Instance로 확정된다.
 ```
 
-### 12.3 태스크 실행 흐름
+### 12.3 Task 커스텀 흐름
 
 ```txt
-1. 사용자가 태스크를 선택한다.
-2. 앱이 입력 자료, 출력 자료, 참여 에이전트를 보여준다.
+1. 사용자가 Phase + Task 캔버스를 연다.
+2. Task를 추가하거나 기존 Task를 선택한다.
+3. Task 이름과 설명을 수정한다.
+4. Task에 참여할 Agent Instance를 배정한다 (Container Loop 제안 활용 가능).
+5. Agent Instance의 delta(지침 추가, 도구 교체)를 필요 시 편집한다.
+6. 필요한 경우 Task 간 단순 의존성을 표시한다.
+7. 필요한 경우 자식 Task를 추가한다.
+8. 앱은 변경된 구성을 프로젝트 local에 저장한다.
+9. 원본 템플릿과 System Catalog는 변경하지 않는다.
+```
+
+### 12.4 Task 실행 흐름
+
+```txt
+1. 사용자가 Task를 선택한다.
+2. 앱이 입력 자료, 출력 자료, Agent Instance(들), 실행 흐름을 보여준다.
 3. 사용자가 실행을 시작한다.
-4. task session이 생성된다.
-5. 에이전트가 세부 단계를 수행한다.
+4. Task Execution 인스턴스가 생성된다.
+5. Execution Loop이 DAG에 따라 Agent들을 실행한다.
 6. 앱이 현재 단계와 사용 자료를 표시한다.
-7. 산출물 후보가 생성된다.
-8. 사용자가 반영 여부를 확인한다.
+7. Result 후보가 생성된다 (작업 요약 + 자료 변경 + 산출물 + 선택적 결정).
+8. 사용자가 Result를 검토하고 확정한다.
 9. 프로젝트 자료와 메모리가 업데이트된다.
-10. 완료 보고가 생성된다.
+10. Task가 completed로 전환된다.
 ```
 
-### 12.4 도서 출판 태스크 실행 예
+### 12.5 도서 출판 Task 실행 예 (재귀 포함)
 
 ```txt
-1. 사용자가 "1장 초안 작성" 태스크를 연다.
-2. 앱이 전체 도서 구성, 1장 세부 내용, 독자 정보를 입력 자료로 표시한다.
-3. 글 작성 에이전트가 초안을 작성한다.
-4. 비평 에이전트가 초안의 논리, 독자 적합성, 구성 문제를 검토한다.
-5. 퇴고 에이전트가 수정안을 제안한다.
-6. 사용자가 반영을 승인한다.
-7. chapter-01 자료와 비평 메모가 업데이트된다.
-8. 프로젝트 메모리에 1장 진행 상태가 반영된다.
+1. 사용자가 "주제 선정" Task를 연다.
+2. Container Loop이 자식 Task 후보 — "주제 선정을 위한 인터뷰", "소재 검색", "최종 주제 선정" — 와 Agent 구성을 제안한다.
+3. 사용자는 검토하고 일부 수정한다.
+   예: 조사 Agent의 검색 출처 지침을 "메이저 언론사 위주"로 추가.
+4. 자식 Task들이 확정되고 Execution Loop으로 차례대로 실행된다.
+5. 각 자식 Task가 Result(자료 변경 + 요약)를 남긴다.
+6. "최종 주제 선정" Task의 Result에 명시적 결정 — "주제 = AI 시대에 적응하기 위한 직장인 생존기" — 가 기록된다.
+7. 사용자가 "주제 선정" Task의 Result를 확정한다.
+8. Phase "기획 정리"의 다음 Task ("글의 흐름 정하기") 진행.
+9. 프로젝트 메모리에 1차 주제 결정이 자동 추출된다.
 ```
 
-### 12.5 개인 코딩 태스크 실행 예
+### 12.6 개인 코딩 Task 실행 예
 
 ```txt
-1. 사용자가 "마일스톤 1 구현 점검" 태스크를 연다.
+1. 사용자가 "마일스톤 1 구현 점검" Task를 연다.
 2. 앱이 요구사항, 마일스톤 정의, 구현 상태를 입력 자료로 표시한다.
-3. 리뷰 에이전트가 요구사항 대비 구현 상태를 점검한다.
-4. 디버깅 에이전트가 실패 로그나 이슈 기록을 분석한다.
-5. 코딩 에이전트가 수정 방향 또는 패치 초안을 제안한다.
-6. 사용자가 반영할 항목을 선택한다.
-7. 구현 점검 자료와 디버깅 기록이 업데이트된다.
-8. 프로젝트 메모리에 마일스톤 상태가 반영된다.
+3. 리뷰 / 디버깅 / 코딩 Agent Instance 구성이 표시된다.
+4. Execution Loop:
+   - 리뷰 Agent가 요구사항 대비 구현 상태를 점검.
+   - 디버깅 Agent가 실패 로그/이슈 기록 분석.
+   - 코딩 Agent가 수정 방향 또는 패치 초안 제안.
+5. Result가 생성된다 — 구현 점검 자료 업데이트, 디버깅 기록 추가, 작업 요약.
+6. 사용자가 Result를 확정한다.
+7. 프로젝트 메모리에 마일스톤 상태가 반영된다.
 ```
 
-### 12.6 파일 변경 감지 흐름
+### 12.7 파일 변경 감지 흐름
 
 ```txt
 1. 사용자가 앱 밖에서 프로젝트 파일을 수정한다.
@@ -958,28 +1141,31 @@ P2 기능은 확장성과 고급 자동화를 위한 기반이다.
 6. 앱은 선택 결과를 반영하고 sync state를 업데이트한다.
 ```
 
-### 12.7 Memory 승인 흐름
+### 12.8 Memory 승인 흐름
 
 ```txt
-1. 작업 완료 후 에이전트가 사용자 전역 memory 후보를 제안한다.
+1. Task Execution 완료 후 Result의 작업 요약과 결정 텍스트로부터 사용자 전역 memory 후보가 제안된다.
 2. Approval Inbox에 항목이 생성된다.
 3. 사용자는 승인, 이번 프로젝트에만 저장, 거부 중 선택한다.
 4. 승인된 항목은 User Memory에 저장된다.
-5. 이후 다른 프로젝트의 task session에서 retrieval 대상이 된다.
+5. 이후 다른 프로젝트의 Task Execution에서 retrieval 대상이 된다.
 ```
 
 ## 13. UX 원칙
 
 - 첫 화면은 프로젝트 중심이어야 한다.
 - 사용자는 채팅 목록보다 프로젝트 목록을 먼저 보아야 한다.
-- 사용자는 프로젝트 홈에서 현재 상태와 다음 할 일을 바로 이해해야 한다.
-- 캔버스는 복잡한 workflow builder가 아니라 프로젝트 흐름 지도여야 한다.
-- 태스크 노드에는 참여 에이전트가 명확히 보여야 한다.
-- 태스크 상세는 linear한 세부 진행을 우선한다.
-- 일반 사용자에게 agent loop, MCP, tool call 같은 용어를 전면 노출하지 않는다.
-- 에이전트는 기술 단위가 아니라 역할 단위로 표현한다.
+- 사용자는 프로젝트 홈에서 현재 Phase 상태와 다음 할 일을 바로 이해해야 한다.
+- 캔버스는 복잡한 workflow builder가 아니라 **Phase + Task** 흐름 지도여야 한다.
+- Phase는 큰 흐름의 마디, Task는 실행의 단위로 일관되게 보여야 한다.
+- Task 노드에는 참여 Agent Instance가 명확히 보여야 한다.
+- Task 상세에서 Agent 실행 흐름(DAG)을 친화적으로 시각화하되, "DAG"라는 용어는 노출하지 않는다.
+- 일반 사용자에게 agent loop, MCP, tool call, Container Loop, Execution Loop 같은 내부 용어를 전면 노출하지 않는다. 친화적 표현으로 매핑한다.
+- Agent는 기술 단위가 아니라 역할 단위로 표현한다. Agent Instance의 "원본 + delta"는 사용자에게 가시화한다.
+- 시스템이 만든 모든 제안(Container Loop 산출물)은 항상 **제안(proposal)** 으로 표시되고, 사용자가 **그대로 받기 / 수정 / 거부** 중 선택할 수 있어야 한다. 자동 확정은 금지.
 - 자료는 단순 파일 목록이 아니라 프로젝트 유형별 작업 자료로 보여준다.
-- 산출물과 memory는 항상 source와 연결되어야 한다.
+- Result는 **작업 요약 + 자료 변경 changelog + (선택) 결정** 으로 표시한다. 한 줄 결과로 줄이지 않는다.
+- 산출물과 memory는 항상 source(어떤 Execution / Result)와 연결되어야 한다.
 - 자동 저장되는 지식과 승인 필요한 지식을 명확히 구분한다.
 - 파일 변경 상태는 숨기지 말고 사용자가 이해할 수 있는 말로 표시한다.
 - 앱 내부 편집을 기본으로 하되, 외부 파일 변경 가능성은 정상 상태로 취급한다.
@@ -990,15 +1176,18 @@ P2 기능은 확장성과 고급 자동화를 위한 기반이다.
 MVP가 성공했다고 판단할 수 있는 기준:
 
 - 사용자가 3분 안에 템플릿 기반 새 프로젝트를 만들 수 있다.
-- 사용자가 생성된 태스크 캔버스에서 프로젝트 흐름을 설명할 수 있다.
-- 사용자가 태스크별 참여 에이전트를 확인하고 변경할 수 있다.
-- 사용자가 태스크를 실행하고 결과 산출물을 확인할 수 있다.
-- 태스크 실행 결과가 연결된 프로젝트 자료에 반영된다.
-- 프로젝트 메모리가 작업 완료 후 자동 업데이트된다.
+- 사용자가 생성된 캔버스에서 Phase 흐름과 Task별 Agent를 설명할 수 있다.
+- 사용자가 Container Loop의 "제안 → 승인" UX를 자연스럽게 받아들이고 그대로 받기/수정/거부를 적절히 사용한다.
+- 사용자가 Task별 참여 Agent를 확인하고 변경할 수 있다.
+- 사용자가 Agent Instance에 가벼운 delta(지침 추가, 도구 교체)를 적용할 수 있다.
+- 사용자가 Task에 재귀 자식 Task를 추가하고 자식 화면으로 진입할 수 있다.
+- 사용자가 Task를 실행하고 Result(작업 요약 + 자료 변경 + 선택적 결정)를 확인할 수 있다.
+- Task Execution 결과가 연결된 프로젝트 자료에 반영된다.
+- 프로젝트 메모리가 Result 기반으로 자동 업데이트된다.
 - 사용자 전역 메모리 후보가 승인 대기함에 생성되고, 승인 여부를 선택할 수 있다.
 - 외부 파일 변경이 발생했을 때 앱이 자동 재인덱싱 또는 충돌 가능 상태를 표시한다.
-- 도서 출판, 소설 쓰기, 개인 코딩 프로젝트가 모두 같은 구조로 동작하되, 자료와 에이전트 구성은 다르게 보인다.
-- 사용자가 다음 태스크를 시작할 때 이전 태스크의 자료와 결정 사항을 다시 설명하지 않아도 된다.
+- 도서 출판, 소설 쓰기, 개인 코딩 프로젝트가 모두 같은 구조로 동작하되, 자료와 Phase·Agent 구성은 다르게 보인다.
+- 사용자가 다음 Task를 시작할 때 이전 Task의 자료와 결정 사항을 다시 설명하지 않아도 된다.
 
 ## 15. 열린 질문
 
@@ -1006,11 +1195,17 @@ MVP가 성공했다고 판단할 수 있는 기준:
 
 - 세 가지 starter template의 초기 완성도를 어느 수준까지 맞출지.
 - MVP 데모의 primary scenario를 도서 출판으로 둘지, 개인 코딩 프로젝트로 둘지.
-- 캔버스 편집에서 단순 연결 변경을 어느 정도까지 허용할지.
-- 태스크별 입력/출력 자료 연결을 MVP에서 편집 가능하게 할지, 조회 중심으로 둘지.
-- 산출물 반영 승인 정책을 모든 자료 업데이트에 적용할지, 주요 자료 덮어쓰기에만 적용할지.
+- Container Loop이 한 Task 안에 여러 Agent의 DAG를 어떤 패턴으로 생성하는지 (사전 정의된 패턴 카탈로그 vs 자유 생성).
+- Container Loop의 Agent 카탈로그 검색 모델 (키워드 / 임베딩 / 태그).
+- Container Loop 제안의 검토 UX — 모든 항목을 한 화면에 펼칠지, 단계별로 나눠 보여줄지.
+- Task 재귀 깊이 노출 — UI 기본 2단계 외에 3단계 이상을 어떤 진입 패턴으로 노출할지.
+- Task별 입력/출력 자료 연결을 MVP에서 편집 가능하게 할지, 조회 중심으로 둘지.
+- Result 반영 승인 정책을 모든 자료 업데이트에 적용할지, 주요 자료 덮어쓰기에만 적용할지.
+- Result의 changeset 데이터 모델 세부 (operation 종류, diff 표현).
 - 파일 충돌 처리 UI에서 diff view를 MVP에 포함할지.
 - SQLite를 MVP부터 사용할지, 초기에는 JSON index로 시작할지.
-- 에이전트 생성 페이지의 placeholder를 어떤 수준으로 노출할지.
-- 사용자 전역 memory 후보를 언제 제안할지.
+- System Agent Catalog의 초기 sourcing 범위 및 버전 노출 정책.
+- Agent Instance delta 편집 UI — form 기반 vs free text 기반.
+- 사용자 전역 memory 후보를 언제 제안할지 (매 Execution / Phase 종료 / 사용자 트리거).
 - 템플릿 개선 제안을 MVP에서 화면에 노출할지, 데이터 구조만 남길지.
+- Project-level Container Loop를 자유 프로젝트(템플릿 없이 시작)에 MVP에서 지원할지.
