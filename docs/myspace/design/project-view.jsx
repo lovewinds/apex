@@ -1,0 +1,1008 @@
+// ProjectView (S03 Project Home + S04 Canvas + S05/S06 Task Detail panel
+// + S07 Run + S08 Knowledge). Mounted when a project is selected.
+
+const { useState: useSt, useRef: useR, useEffect: useEf, useMemo: useMe } = React;
+
+// ─────────────────────── ProjectView (router) ───────────────────────
+
+function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds }) {
+  const meta = TYPE_META[project.template];
+  const showRightPanel = tab === 'canvas';
+
+  return (
+    <main className="main" style={showRightPanel ? { gridColumn: 'span 1' } : {}}>
+      <div className="main__header">
+        <div className="main__title-row">
+          <div className={`project-card__icon project-card__icon--${meta.accent}`} style={{ width: 32, height: 32 }}>
+            <Icon name={meta.icon} size={16} />
+          </div>
+          <div className="main__title">{project.name}</div>
+          <TypePill type={project.template} />
+          <StatusPill status={project.status} animated={project.status === 'active'} />
+          {project.syncWarning > 0 && (
+            <span className="pill pill--conflict">
+              <Icon name="AlertTriangle" size={11} /> 파일 충돌 {project.syncWarning}
+            </span>
+          )}
+          <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+            <button className="btn btn--sm">
+              <Icon name="Folder" size={14} /> {project.folder}
+            </button>
+            <button className="btn btn--sm btn--ghost"><Icon name="Star" size={14} /></button>
+          </div>
+        </div>
+        <div className="tabs">
+          {[
+            ['home', 'Home', null],
+            ['canvas', 'Canvas', null],
+            ['knowledge', 'Knowledge', null],
+            ['artifacts', 'Artifacts', null],
+            ['memory', 'Memory', null],
+          ].map(([id, label, badge]) => (
+            <button key={id} className={`tab${tab === id ? ' is-active' : ''}`} onClick={() => onTabChange(id)}>
+              {label}
+              {badge ? <span className="tab__badge">{badge}</span> : null}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="main__body" style={tab === 'canvas' ? { display: 'grid', gridTemplateColumns: '1fr var(--rightpanel-w)' } : {}}>
+        {tab === 'home' && <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} updateProject={updateProject} />}
+        {tab === 'canvas' && (
+          <>
+            <CanvasView project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} />
+            <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} />
+          </>
+        )}
+        {tab === 'knowledge' && <KnowledgeView project={project} updateProject={updateProject} />}
+        {tab === 'artifacts' && <ArtifactsPlaceholder project={project} />}
+        {tab === 'memory' && <MemoryPlaceholder project={project} />}
+      </div>
+    </main>
+  );
+}
+
+// ─────────────────────── S03: Project Home ───────────────────────
+
+function ProjectHome({ project, tweaks, onTab, updateProject }) {
+  const meta = TYPE_META[project.template];
+  const activeTask = project.tasks.find(t => t.id === project.selectedTaskId) || project.tasks.find(t => t.status === 'running' || t.status === 'waiting_user');
+  const layout = tweaks.homeLayout;
+
+  return (
+    <div className={`phome${layout === 'preview' ? ' phome--with-preview' : ''}`}>
+      <div className="phome__hero">
+        <div className="phome__hero-top">
+          <div className={`phome__hero-icon project-card__icon--${meta.accent}`}>
+            <Icon name={meta.icon} size={22} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div className="phome__hero-name">{project.name}</div>
+            <div className="phome__hero-meta">
+              <TypePill type={project.template} />
+              <span style={{ color: 'var(--color-label-assistive)' }}>·</span>
+              현재 단계 — <strong style={{ color: 'var(--color-label-strong)', fontWeight: 600 }}>{project.stage}</strong>
+              <span style={{ color: 'var(--color-label-assistive)' }}>·</span>
+              {project.updated} 업데이트
+            </div>
+            <div className="phome__hero-goal">{project.goal}</div>
+          </div>
+        </div>
+
+        {activeTask && (
+          <div className="phome__next">
+            <div>
+              <div className="phome__next-label">다음 할 일</div>
+              <div className="phome__next-title">{activeTask.title}</div>
+            </div>
+            <div className="phome__next-actions">
+              <button className="btn btn--sm" onClick={() => onTab('canvas')}>
+                <Icon name="Layout" size={14} /> 캔버스에서 보기
+              </button>
+              <button className="btn btn--sm btn--primary">
+                <Icon name="Play" size={14} /> 실행
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="phome__row phome__row--main">
+        <div className="card card--padded">
+          <div className="card__title">
+            진행 중 / 다음 태스크
+            <div className="card__title-sub">{project.tasks.length}개 태스크</div>
+          </div>
+          {project.tasks.filter(t => ['running', 'waiting_user', 'pending', 'blocked'].includes(t.status)).slice(0, 4).map(t => {
+            const agents = (t.agents || []).map(getAgent).filter(Boolean);
+            return (
+              <div key={t.id} className="active-row" onClick={() => { updateProject(p => ({ ...p, selectedTaskId: t.id })); onTab('canvas'); }} style={{ cursor: 'pointer' }}>
+                <div className={`active-row__progress`} style={{ background: t.status === 'running' ? 'var(--status-running-soft)' : 'var(--color-background-section)' }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="active-row__title">{t.title}</div>
+                  <div className="active-row__sub" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <StatusPill status={t.status} animated={t.status === 'running'} />
+                    {t.objective && <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.objective}</span>}
+                  </div>
+                </div>
+                <div className="active-row__agents">
+                  {agents.slice(0,3).map(a => <AgentChip key={a.id} agent={a} />)}
+                  {agents.length > 3 && <span className="chip">+{agents.length-3}</span>}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {layout === 'preview' ? (
+          <div className="card card--padded">
+            <div className="card__title">
+              태스크 흐름
+              <button className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto' }} onClick={() => onTab('canvas')}>
+                <Icon name="Maximize" size={12} /> 캔버스
+              </button>
+            </div>
+            <MiniCanvas project={project} />
+          </div>
+        ) : (
+          <div className="card card--padded">
+            <div className="card__title">
+              승인 대기
+              <div className="card__title-sub">{project.approvals?.length || 0}건</div>
+            </div>
+            {(project.approvals || []).map(a => (
+              <div key={a.id} className="approval-row" style={{ marginBottom: 8, alignItems: 'flex-start' }}>
+                <div className={`approval-row__icon approval-row__icon--${a.type}`}>
+                  <Icon name={a.type === 'memory' ? 'Brain' : a.type === 'conflict' ? 'AlertTriangle' : 'Check'} size={14} />
+                </div>
+                <div className="approval-row__body">
+                  <div className="approval-row__title">{a.title}</div>
+                  <div className="approval-row__text" style={{ fontSize: 13 }}>{a.body}</div>
+                  <div className="approval-row__actions">
+                    {a.actions.slice(0, 2).map((act, i) => (
+                      <button key={i} className={`btn btn--sm ${i === 0 ? 'btn--primary' : ''}`}>{act}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+            {(project.approvals || []).length === 0 && (
+              <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-alternative)' }}>대기 중인 승인이 없습니다.</div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="phome__row" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <div className="card card--padded">
+          <div className="card__title">최근 업데이트된 자료</div>
+          {(project.knowledge?.tree || []).slice(0, 5).map(k => (
+            <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--color-line-normal-alternative)' }}>
+              <Icon name={k.type === 'folder' ? 'Folder' : 'FileText'} size={14} style={{ color: 'var(--color-label-alternative)' }} />
+              <div style={{ flex: 1, font: 'var(--typo-label-1-normal)' }}>{k.name}</div>
+              <div style={{ font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)' }}>{k.updated}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="card card--padded">
+          <div className="card__title">최근 산출물</div>
+          {TYPE_META[project.template] && WS_DATA.TEMPLATES.find(t => t.id === project.template).artifacts.slice(0, 4).map((a, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--color-line-normal-alternative)' }}>
+              <Icon name="FileText" size={14} style={{ color: 'var(--color-label-alternative)' }} />
+              <div style={{ flex: 1, font: 'var(--typo-label-1-normal)' }}>{a} {i === 0 && <span className="pill pill--running" style={{ marginLeft: 6 }}>draft</span>}</div>
+              <div style={{ font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)' }}>v{3 - i || 1}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Mini canvas preview for Project Home (preview layout)
+function MiniCanvas({ project }) {
+  const W = 580, H = 280;
+  const xs = project.tasks.map(t => t.x);
+  const ys = project.tasks.map(t => t.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs) + 240;
+  const minY = Math.min(...ys), maxY = Math.max(...ys) + 120;
+  const scale = Math.min(W / (maxX - minX + 40), H / (maxY - minY + 40));
+
+  const norm = (x, y) => ({ x: (x - minX) * scale + 10, y: (y - minY) * scale + 10 });
+  return (
+    <div className="mini-canvas">
+      <div className="mini-canvas__bg" />
+      <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}>
+        {project.edges.map(([a, b], i) => {
+          const ta = project.tasks.find(t => t.id === a);
+          const tb = project.tasks.find(t => t.id === b);
+          if (!ta || !tb) return null;
+          const p1 = norm(ta.x + 240, ta.y + 40);
+          const p2 = norm(tb.x,       tb.y + 40);
+          return <path key={i} d={`M${p1.x},${p1.y} C${p1.x+30},${p1.y} ${p2.x-30},${p2.y} ${p2.x},${p2.y}`}
+                       stroke="rgba(112,115,124,0.4)" fill="none" strokeWidth="1.5" />;
+        })}
+      </svg>
+      {project.tasks.map(t => {
+        const p = norm(t.x, t.y);
+        const w = 240 * scale - 4;
+        const h = 80 * scale;
+        const meta = STATUS_META[t.status];
+        return (
+          <div key={t.id} style={{
+            position: 'absolute', left: p.x, top: p.y, width: w, height: h,
+            background: '#fff', border: `1.5px solid ${t.status === 'running' ? 'var(--status-running)' : 'var(--color-line-normal-normal)'}`,
+            borderRadius: 6, padding: '4px 6px', overflow: 'hidden',
+            fontSize: 10, color: 'var(--color-label-strong)',
+            fontWeight: 600, lineHeight: 1.2,
+          }}>
+            <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+            <div style={{ display: 'flex', gap: 2, marginTop: 2 }}>
+              {(t.agents || []).slice(0, 2).map(aId => {
+                const a = getAgent(aId);
+                if (!a) return null;
+                return <div key={aId} style={{ width: 4, height: 4, borderRadius: 999, background: `var(--accent-${a.color}, var(--color-label-alternative))` }} />;
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─────────────────────── S04: Canvas View ───────────────────────
+
+function CanvasView({ project, tweaks, updateProject, openModal }) {
+  const canvasRef = useR(null);
+  const [dragging, setDragging] = useSt(null); // { id, dx, dy }
+  const [zoom] = useSt(1);
+
+  const compact = tweaks.nodeDensity === 'compact';
+  const NODE_W = compact ? 200 : 240;
+  const NODE_H_EST = compact ? 90 : 130;
+
+  useEf(() => {
+    if (!dragging) return;
+    const onMove = (e) => {
+      const rect = canvasRef.current.getBoundingClientRect();
+      const x = Math.max(0, e.clientX - rect.left + canvasRef.current.scrollLeft - dragging.dx);
+      const y = Math.max(0, e.clientY - rect.top + canvasRef.current.scrollTop - dragging.dy);
+      updateProject(p => ({
+        ...p,
+        tasks: p.tasks.map(t => t.id === dragging.id ? { ...t, x, y } : t),
+      }));
+    };
+    const onUp = () => setDragging(null);
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [dragging, updateProject]);
+
+  const startDrag = (e, task) => {
+    if (e.target.closest('.node__handle') || e.target.tagName === 'BUTTON') return;
+    const rect = canvasRef.current.getBoundingClientRect();
+    setDragging({
+      id: task.id,
+      dx: e.clientX - rect.left + canvasRef.current.scrollLeft - task.x,
+      dy: e.clientY - rect.top + canvasRef.current.scrollTop - task.y,
+    });
+    updateProject(p => ({ ...p, selectedTaskId: task.id }));
+  };
+
+  // calculate canvas dimensions
+  const maxX = Math.max(...project.tasks.map(t => t.x + NODE_W)) + 80;
+  const maxY = Math.max(...project.tasks.map(t => t.y + NODE_H_EST)) + 80;
+
+  return (
+    <div className="canvas-wrap">
+      <div className="canvas-toolbar">
+        <div className="canvas-toolbar__group">
+          <button className="btn is-on">선택</button>
+          <button className="btn">연결</button>
+          <button className="btn">팬</button>
+        </div>
+        <button className="btn btn--sm" style={{ marginLeft: 8 }} onClick={() => openModal('add-task', { predecessorId: project.selectedTaskId })}>
+          <Icon name="Plus" size={14} /> 태스크 추가
+        </button>
+        <button className="btn btn--sm btn--ghost" onClick={() => openModal('add-agent')}>
+          <Icon name="Bot" size={14} /> 새 에이전트
+        </button>
+        <button className="btn btn--sm btn--ghost">
+          <Icon name="Layers" size={14} /> 자동 배치
+        </button>
+        <div className="canvas-toolbar__zoom">
+          <button className="btn btn--icon"><Icon name="ZoomOut" size={14} /></button>
+          <span style={{ width: 36, textAlign: 'center' }}>{Math.round(zoom * 100)}%</span>
+          <button className="btn btn--icon"><Icon name="ZoomIn" size={14} /></button>
+          <button className="btn btn--icon" title="Fit"><Icon name="Maximize" size={14} /></button>
+        </div>
+      </div>
+
+      <div className="canvas" ref={canvasRef}>
+        <div className="canvas__inner" style={{ width: maxX, height: maxY }}>
+          <svg className="canvas__edges" width={maxX} height={maxY}>
+            {project.edges.map(([a, b], i) => {
+              const ta = project.tasks.find(t => t.id === a);
+              const tb = project.tasks.find(t => t.id === b);
+              if (!ta || !tb) return null;
+              const x1 = ta.x + NODE_W, y1 = ta.y + NODE_H_EST / 2;
+              const x2 = tb.x, y2 = tb.y + NODE_H_EST / 2;
+              const midX = (x1 + x2) / 2;
+              return (
+                <g key={i}>
+                  <path d={`M${x1},${y1} C${midX},${y1} ${midX},${y2} ${x2},${y2}`}
+                        stroke="rgba(112,115,124,0.45)" strokeWidth="1.5" fill="none"
+                        markerEnd="url(#arrow)" />
+                </g>
+              );
+            })}
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="rgba(112,115,124,0.7)" />
+              </marker>
+            </defs>
+          </svg>
+
+          {project.tasks.map(task => {
+            const agents = (task.agents || []).map(getAgent).filter(Boolean);
+            const isSelected = task.id === project.selectedTaskId;
+            const isRunning = task.status === 'running';
+            return (
+              <div
+                key={task.id}
+                className={[
+                  'node',
+                  compact ? 'node--compact' : '',
+                  isSelected ? 'is-selected' : '',
+                  isRunning ? 'is-running' : '',
+                  dragging?.id === task.id ? 'is-dragging' : '',
+                ].filter(Boolean).join(' ')}
+                style={{ left: task.x, top: task.y, width: NODE_W }}
+                onMouseDown={(e) => startDrag(e, task)}
+              >
+                <div className="node__handle node__handle--in" />
+                <div className="node__handle node__handle--out" />
+
+                {isRunning && <div className="node__progress" />}
+
+                <div className="node__head">
+                  <div className="node__title">{task.title}</div>
+                  <StatusPill status={task.status} animated={isRunning} />
+                </div>
+
+                {!compact && task.objective && <div className="node__obj">{task.objective}</div>}
+
+                <div className="node__agents">
+                  {agents.slice(0, compact ? 2 : 3).map(a => <AgentChip key={a.id} agent={a} />)}
+                  {agents.length > (compact ? 2 : 3) && (
+                    <span className="chip">+{agents.length - (compact ? 2 : 3)}</span>
+                  )}
+                </div>
+
+                <div className="node__meta">
+                  <span>입력 {task.inputs?.length || 0}</span>
+                  <span className="node__meta-sep">·</span>
+                  <span>출력 {task.outputs?.length || 0}</span>
+                  {task.approvals > 0 && (
+                    <>
+                      <span className="node__meta-sep">·</span>
+                      <span style={{ color: 'var(--color-atomic-orange-40)' }}>승인 {task.approvals}</span>
+                    </>
+                  )}
+                  {task.sync === 'conflict' && (
+                    <span className="node__warning"><Icon name="AlertTriangle" size={11} /> 충돌</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="canvas__legend">
+          <div className="canvas__legend-item"><span className="dot dot--running" /> 진행 중</div>
+          <div className="canvas__legend-item"><span className="dot dot--waiting" /> 대기</div>
+          <div className="canvas__legend-item"><span className="dot dot--completed" /> 완료</div>
+          <div className="canvas__legend-item"><span className="dot dot--conflict" /> 충돌</div>
+          <div className="canvas__legend-item" style={{ marginLeft: 8 }}>
+            <span className="kbd">drag</span> 노드 이동
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─────────────────────── S05/S06/S07: Right Panel ───────────────────────
+
+function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds }) {
+  const [tab, setTab] = useSt('detail');
+  const task = project.tasks.find(t => t.id === project.selectedTaskId);
+
+  if (!task) {
+    return (
+      <aside className="rpanel">
+        <div className="rpanel__body">
+          <div className="empty">
+            <div className="empty__title">태스크를 선택하세요</div>
+            <div className="empty__sub">캔버스의 태스크를 클릭하면 상세, 에이전트, 실행 정보를 확인할 수 있습니다.</div>
+          </div>
+        </div>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="rpanel">
+      <div className="rpanel__head">
+        <div className="rpanel__title">{task.title}</div>
+        <div className="rpanel__status-row">
+          <StatusPill status={task.status} animated={task.status === 'running'} />
+          {task.approvals > 0 && (
+            <span className="pill pill--waiting">
+              <Icon name="Inbox" size={11} /> 승인 {task.approvals}
+            </span>
+          )}
+          {task.sync === 'conflict' && (
+            <span className="pill pill--conflict">
+              <Icon name="AlertTriangle" size={11} /> 파일 충돌
+            </span>
+          )}
+          <button className="btn btn--icon" style={{ marginLeft: 'auto' }} title="더보기"><Icon name="Grip" size={16} /></button>
+        </div>
+        {task.objective && <div className="rpanel__obj">{task.objective}</div>}
+      </div>
+
+      <div className="rpanel__tabs">
+        {[
+          ['detail', 'Detail'],
+          ['agents', 'Agents'],
+          ['knowledge', 'Knowledge'],
+          ['run', 'Run'],
+          ['history', 'History'],
+        ].map(([id, label]) => (
+          <button key={id}
+                  className={`rpanel__tab${tab === id ? ' is-active' : ''}`}
+                  onClick={() => setTab(id)}>
+            {label}
+            {id === 'agents' && task.agents?.length > 0 && <span className="tab__badge" style={{ background: 'var(--color-background-section)', color: 'var(--color-label-alternative)' }}>{task.agents.length}</span>}
+            {id === 'run' && task.status === 'running' && <span className="dot dot--running" />}
+          </button>
+        ))}
+      </div>
+
+      <div className="rpanel__body">
+        {tab === 'detail'    && <TabDetail task={task} project={project} updateProject={updateProject} />}
+        {tab === 'agents'    && <TabAgents task={task} project={project} updateProject={updateProject} openModal={openModal} extraAgentIds={extraAgentIds} />}
+        {tab === 'knowledge' && <TabKnowledge task={task} />}
+        {tab === 'run'       && <TabRun task={task} project={project} updateProject={updateProject} />}
+        {tab === 'history'   && <TabHistory task={task} />}
+      </div>
+
+      <div className="rpanel__footer">
+        {task.status === 'running' ? (
+          <button className="btn btn--lg" style={{ flex: 1, height: 40 }} onClick={() => {
+            updateProject(p => ({
+              ...p, tasks: p.tasks.map(t => t.id === task.id ? { ...t, status: 'pending' } : t)
+            }));
+          }}>
+            <Icon name="Pause" size={14} /> 일시정지
+          </button>
+        ) : (
+          <button className="btn btn--lg btn--primary" style={{ flex: 1, height: 40 }} onClick={() => {
+            updateProject(p => ({
+              ...p, tasks: p.tasks.map(t => t.id === task.id ? { ...t, status: 'running' } : t)
+            }));
+            setTab('run');
+          }}>
+            <Icon name="Play" size={14} /> {task.status === 'completed' ? '다시 실행' : '실행'}
+          </button>
+        )}
+        <button className="btn" style={{ width: 40, height: 40 }} title="더보기"><Icon name="Sliders" size={16} /></button>
+      </div>
+    </aside>
+  );
+}
+
+function TabDetail({ task, project }) {
+  const steps = task.steps || [];
+  return (
+    <>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">세부 단계</div>
+        {steps.length > 0 ? steps.map((s, i) => {
+          const agent = getAgent(s.agent);
+          return (
+            <div key={i} className={`step step--${s.status}`}>
+              <div className="step__index">
+                {s.status === 'completed' ? <Icon name="Check" size={12} /> : i + 1}
+              </div>
+              <div>
+                <div className="step__title">{s.name}</div>
+                <div className="step__sub">
+                  {agent ? <>
+                    <span style={{ color: `var(--accent-${agent.color}, var(--color-label-alternative))` }}>●</span>{' '}
+                    {agent.name} 에이전트
+                  </> : (s.approval ? '시스템 승인 필요' : '—')}
+                </div>
+              </div>
+              <div className="step__status">
+                {s.status === 'completed' && '완료'}
+                {s.status === 'running'   && '진행 중'}
+                {s.status === 'pending'   && '대기'}
+                {s.approval && s.status === 'pending' && (
+                  <span style={{ color: 'var(--color-atomic-orange-40)' }}>승인 대기</span>
+                )}
+              </div>
+            </div>
+          );
+        }) : (
+          <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-alternative)' }}>
+            실행 전에는 세부 단계가 자동으로 만들어집니다.
+          </div>
+        )}
+      </div>
+
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">입력 자료 — {task.inputs?.length || 0}</div>
+        <div className="kref-list">
+          {(task.inputs || []).map((n, i) => (
+            <div key={i} className="kref">
+              <Icon name="FileText" size={14} className="kref__icon" />
+              <span>{n}</span>
+              <span className="kref__meta">최근 1일 전</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">출력 자료 — {task.outputs?.length || 0}</div>
+        <div className="kref-list">
+          {(task.outputs || []).map((n, i) => (
+            <div key={i} className="kref">
+              <Icon name="FileText" size={14} className="kref__icon" />
+              <span>{n}</span>
+              {i === 0 && <span className="pill pill--running" style={{ marginLeft: 'auto' }}>draft</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {task.sync === 'conflict' && (
+        <div className="rpanel__section">
+          <div className="rpanel__section-label">파일 동기화</div>
+          <div style={{ padding: 12, borderRadius: 8, background: 'var(--status-conflict-soft)', color: 'var(--color-atomic-red-40)', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+            <Icon name="AlertTriangle" size={16} style={{ marginTop: 2, flexShrink: 0 }} />
+            <div>
+              <div style={{ fontWeight: 600 }}>chapter-01.md 외부에서 변경됨</div>
+              <div style={{ font: 'var(--typo-label-2)', marginTop: 4 }}>8분 전 외부에서 수정. 앱에서도 같은 자료 편집 중. 자동 덮어쓰기를 하지 않습니다.</div>
+              <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                <button className="btn btn--sm">다시 불러오기</button>
+                <button className="btn btn--sm">현재 편집 유지</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function TabAgents({ task, project, updateProject, openModal, extraAgentIds }) {
+  const tpl = WS_DATA.TEMPLATES.find(t => t.id === project.template);
+  const defaultAgents = (tpl?.agents || []).map(n => Object.values(WS_DATA.AGENTS).find(a => a.name === n)?.id).filter(Boolean);
+  const assigned = task.agents || [];
+  const extraAvailable = (extraAgentIds || []).map(id => WS_DATA.AGENTS[id]).filter(Boolean);
+  const available = Object.values(WS_DATA.AGENTS).filter(a => !assigned.includes(a.id) && (defaultAgents.includes(a.id) || a.color === tpl?.accent || extraAvailable.includes(a)));
+
+  const toggle = (id, addRemove) => {
+    updateProject(p => ({
+      ...p,
+      tasks: p.tasks.map(t => {
+        if (t.id !== task.id) return t;
+        if (addRemove === 'add')    return { ...t, agents: [...(t.agents||[]), id] };
+        if (addRemove === 'remove') return { ...t, agents: (t.agents||[]).filter(x => x !== id) };
+        return t;
+      }),
+    }));
+  };
+
+  return (
+    <>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">배정됨 — {assigned.length}명 · 실행 순서대로</div>
+        {assigned.map((id, i) => {
+          const a = getAgent(id);
+          if (!a) return null;
+          const isDefault = defaultAgents.includes(id);
+          return (
+            <div key={id} className="agent-row is-assigned">
+              <div className="agent-row__avatar" style={{ background: `var(--accent-${a.color}, var(--color-background-section))20`, color: `var(--accent-${a.color}, var(--color-label-strong))`, fontWeight: 700 }}>
+                {i + 1}
+              </div>
+              <div>
+                <div className="agent-row__name">{a.name} 에이전트</div>
+                <div className="agent-row__role">{a.role}</div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                {isDefault && <span className="agent-row__badge">템플릿 기본</span>}
+                <button className="agent-row__action" title="위로 이동"><Icon name="ChevronDown" size={14} style={{ transform: 'rotate(180deg)' }} /></button>
+                <button className="agent-row__action agent-row__action--remove" onClick={() => toggle(id, 'remove')} title="배정 해제"><Icon name="X" size={14} /></button>
+              </div>
+            </div>
+          );
+        })}
+        {assigned.length === 0 && (
+          <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-alternative)', padding: 8 }}>
+            이 태스크에 배정된 에이전트가 없습니다.
+          </div>
+        )}
+      </div>
+
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">이 프로젝트에서 사용 가능</div>
+        {available.length === 0 ? (
+          <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-alternative)', padding: 8 }}>
+            추가로 배정할 수 있는 에이전트가 없습니다.
+          </div>
+        ) : available.map(a => (
+          <div key={a.id} className="agent-row is-available">
+            <div className="agent-row__avatar" style={{ background: `var(--accent-${a.color}, var(--color-background-section))20`, color: `var(--accent-${a.color}, var(--color-label-alternative))` }}>
+              {a.name[0]}
+            </div>
+            <div>
+              <div className="agent-row__name">{a.name} 에이전트</div>
+              <div className="agent-row__role">{a.role}</div>
+            </div>
+            <button className="btn btn--sm" onClick={() => toggle(a.id, 'add')}>
+              <Icon name="Plus" size={12} /> 배정
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <div className="rpanel__section">
+        <div style={{ padding: 14, borderRadius: 12, border: '1px dashed var(--color-line-normal-normal)', textAlign: 'center', color: 'var(--color-label-alternative)' }}>
+          <Icon name="Bot" size={18} style={{ color: 'var(--color-label-alternative)', marginBottom: 6 }} />
+          <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-normal)' }}>필요한 에이전트가 없나요?</div>
+          <div style={{ font: 'var(--typo-caption-1)', marginTop: 4, marginBottom: 10 }}>이 프로젝트에서만 사용할 새 에이전트를 만들 수 있습니다.</div>
+          <button className="btn btn--sm btn--primary" onClick={() => openModal && openModal('add-agent')}>
+            <Icon name="Plus" size={12} /> 새 에이전트 만들기
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TabKnowledge({ task }) {
+  return (
+    <>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">사용 자료 — 입력</div>
+        <div className="kref-list">
+          {(task.inputs || []).map((n, i) => (
+            <div key={i} className="kref">
+              <Icon name="FileText" size={14} className="kref__icon" />
+              <span style={{ flex: 1 }}>{n}</span>
+              <Icon name="ChevronRight" size={14} style={{ color: 'var(--color-label-assistive)' }} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">생성·갱신될 자료 — 출력</div>
+        <div className="kref-list">
+          {(task.outputs || []).map((n, i) => (
+            <div key={i} className="kref">
+              <Icon name="FileText" size={14} className="kref__icon" />
+              <span style={{ flex: 1 }}>{n}</span>
+              {i === 0 && <span className="pill pill--running">draft</span>}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">관련 프로젝트 메모리</div>
+        <div style={{ padding: 12, borderRadius: 8, background: 'var(--color-background-section)', font: 'var(--typo-label-1-reading)', color: 'var(--color-label-normal)' }}>
+          "사용자는 도입부에 일상 디테일을 먼저 두고, 결론을 끝에 한 줄로 정리하는 흐름을 선호한다."
+          <div style={{ marginTop: 6, font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)' }}>
+            출처 — 전체 구성 설계 · 어제 22:10
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function TabRun({ task, project, updateProject }) {
+  const running = task.status === 'running';
+  const currentStep = (task.steps || []).find(s => s.status === 'running');
+  const currentAgent = currentStep ? getAgent(currentStep.agent) : null;
+
+  return (
+    <>
+      <div className={`run-card ${running ? 'run-card--active' : ''}`}>
+        <div className="run-card__title">
+          {running ? (
+            <>
+              <span className="dot dot--running" /> 1장 초안 작성 중
+            </>
+          ) : (
+            <>실행 준비됨</>
+          )}
+        </div>
+        <div className="run-card__sub">
+          {running && currentStep ? (
+            <>{currentAgent?.name || '시스템'} 에이전트가 <strong>{currentStep.name}</strong> 단계를 수행하고 있습니다.</>
+          ) : (
+            '입력 자료와 에이전트가 준비되어 있습니다. 실행 버튼을 누르면 단계가 순서대로 진행됩니다.'
+          )}
+        </div>
+        {running && <div className="run-card__meta">진행 시간 3분 12초 · 단계 3 / {task.steps?.length || 6}</div>}
+      </div>
+
+      {running && (
+        <>
+          <div className="rpanel__section">
+            <div className="rpanel__section-label">사용 중 자료</div>
+            <div className="kref-list">
+              {(task.inputs || []).map((n, i) => (
+                <div key={i} className="kref">
+                  <Icon name="FileText" size={14} className="kref__icon" />
+                  <span>{n}</span>
+                  <span className="kref__meta">읽음</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rpanel__section">
+            <div className="rpanel__section-label">생성 중 산출물</div>
+            <div className="kref" style={{ background: 'rgba(0,94,235,0.06)', color: 'var(--color-label-strong)' }}>
+              <Icon name="FileText" size={14} style={{ color: 'var(--color-atomic-blue-40)' }} />
+              <span>chapter-01 draft</span>
+              <span className="pill pill--running pill--animated" style={{ marginLeft: 'auto' }}>작성 중</span>
+            </div>
+          </div>
+
+          <div className="rpanel__section">
+            <div className="rpanel__section-label">완료 후 업데이트될 자료</div>
+            <div className="kref-list">
+              <div className="kref">
+                <Icon name="FileText" size={14} className="kref__icon" />
+                <span>챕터/1장</span>
+                <span className="kref__meta">덮어쓰기 — 승인 필요</span>
+              </div>
+              <div className="kref">
+                <Icon name="FileText" size={14} className="kref__icon" />
+                <span>비평 메모</span>
+                <span className="kref__meta">추가</span>
+              </div>
+              <div className="kref">
+                <Icon name="FileText" size={14} className="kref__icon" />
+                <span>퇴고 이력</span>
+                <span className="kref__meta">추가</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="rpanel__section">
+            <div className="rpanel__section-label">남은 질문</div>
+            <div style={{ padding: 12, borderRadius: 8, background: 'var(--status-waiting-soft)', color: 'var(--color-atomic-orange-40)' }}>
+              <div style={{ fontWeight: 600 }}>이 챕터에서 "회사"라는 단어를 직접 쓸까요, "조직"으로 바꿀까요?</div>
+              <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                <button className="btn btn--sm">"회사" 유지</button>
+                <button className="btn btn--sm">"조직"으로</button>
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {!running && task.status === 'completed' && (
+        <div className="run-card">
+          <div className="run-card__title"><Icon name="CheckCircle" size={16} style={{ color: 'var(--color-status-positive)' }} /> 마지막 실행 완료됨</div>
+          <div className="run-card__sub">5분 12초 만에 완료. 산출물 3개, 메모리 1개, 승인 대기 1개가 생성되었습니다.</div>
+          <div className="run-card__meta">2시간 전 · session #214</div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function TabHistory({ task }) {
+  const sessions = [
+    { id: 's3', when: '오늘 12:14', status: 'running',   agent: '글 작성',   result: '진행 중 — 3 / 6 단계' },
+    { id: 's2', when: '어제 21:08', status: 'completed', agent: '비평',     result: '비평 메모 v2 생성' },
+    { id: 's1', when: '어제 17:42', status: 'completed', agent: '글 작성',   result: '초안 v1 생성 — superseded' },
+  ];
+  return (
+    <div className="rpanel__section">
+      <div className="rpanel__section-label">실행 이력</div>
+      {sessions.map(s => (
+        <div key={s.id} className="run-card" style={{ marginBottom: 8 }}>
+          <div className="run-card__title">
+            <StatusPill status={s.status} animated={s.status === 'running'} />
+            {s.agent} 에이전트
+          </div>
+          <div className="run-card__sub">{s.result}</div>
+          <div className="run-card__meta">{s.when} · {s.id}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─────────────────────── S08: Knowledge View ───────────────────────
+
+function KnowledgeView({ project, updateProject }) {
+  const k = project.knowledge || { tree: [], detail: {} };
+  const selectedId = k.selected || k.tree[0]?.id;
+  const detail = k.detail?.[selectedId] || {};
+  const selectedItem = findInTree(k.tree, selectedId);
+
+  const setSelected = (id) => updateProject(p => ({ ...p, knowledge: { ...p.knowledge, selected: id } }));
+
+  return (
+    <div className="kview">
+      <div className="kview__tree">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '4px 8px 12px' }}>
+          <Icon name="Boxes" size={14} style={{ color: 'var(--color-label-alternative)' }} />
+          <div style={{ font: 'var(--typo-label-1-normal)', fontWeight: 600 }}>프로젝트 자료</div>
+          <button className="btn btn--icon" style={{ marginLeft: 'auto', width: 24, height: 24 }} title="자료 추가"><Icon name="Plus" size={14} /></button>
+        </div>
+        {k.tree.map(item => (
+          <KnowledgeTreeRow key={item.id} item={item} selectedId={selectedId} onSelect={setSelected} />
+        ))}
+      </div>
+
+      <div className="kview__main">
+        {detail.sync === 'conflict' && (
+          <div className="kview__sync-banner">
+            <Icon name="AlertTriangle" size={18} />
+            <div className="kview__sync-banner-body">
+              <strong>외부에서 변경된 파일</strong> — 오늘 11:50에 외부 도구로 수정되었습니다.
+              앱에서도 같은 자료 편집 중이어서 자동 덮어쓰기를 하지 않습니다.
+            </div>
+            <div className="kview__sync-banner-actions">
+              <button className="btn btn--sm">다시 불러오기</button>
+              <button className="btn btn--sm">비교 후 반영</button>
+              <button className="btn btn--sm">현재 편집 유지</button>
+            </div>
+          </div>
+        )}
+
+        <div className="kview__doc-head">
+          <div className={`project-card__icon project-card__icon--${TYPE_META[project.template].accent}`} style={{ width: 36, height: 36 }}>
+            <Icon name="FileText" size={18} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div className="kview__doc-title">{detail.name || selectedItem?.name || '자료를 선택하세요'}</div>
+            <div className="kview__doc-meta">{detail.path || '—'} · 최근 인덱싱 {detail.lastIndexed || '—'}</div>
+          </div>
+          <button className="btn btn--sm"><Icon name="Eye" size={14} /> 미리보기</button>
+          <button className="btn btn--sm btn--primary" style={{ marginLeft: 8 }}>편집</button>
+        </div>
+
+        <div className="kview__doc-body">
+          {detail.summary || selectedItem?.name + ' — 요약이 아직 만들어지지 않았습니다.'}
+        </div>
+
+        <div className="kview__related">
+          <div className="kview__related-card">
+            <h4>관련 태스크</h4>
+            {(detail.relatedTasks || []).map((t, i) => (
+              <div key={i} className="kview__related-row">
+                <Icon name="Workflow" size={14} style={{ color: 'var(--color-label-alternative)' }} />
+                <span>{t}</span>
+              </div>
+            ))}
+            {!detail.relatedTasks && <div style={{ color: 'var(--color-label-alternative)', font: 'var(--typo-label-1-normal)' }}>—</div>}
+          </div>
+          <div className="kview__related-card">
+            <h4>관련 산출물</h4>
+            {(detail.relatedArtifacts || []).map((t, i) => (
+              <div key={i} className="kview__related-row">
+                <Icon name="FileText" size={14} style={{ color: 'var(--color-label-alternative)' }} />
+                <span>{t}</span>
+              </div>
+            ))}
+            {!detail.relatedArtifacts && <div style={{ color: 'var(--color-label-alternative)', font: 'var(--typo-label-1-normal)' }}>—</div>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function KnowledgeTreeRow({ item, selectedId, onSelect, depth = 0 }) {
+  const [open, setOpen] = useSt(true);
+  const isFolder = item.type === 'folder';
+  const isSelected = item.id === selectedId;
+
+  return (
+    <>
+      <div className={`kview__tree-row${isSelected ? ' is-selected' : ''}${depth > 0 ? ' is-child' : ''}`}
+           onClick={() => { isFolder ? setOpen(o => !o) : onSelect(item.id); }}>
+        <span className="kview__tree-icon">
+          {isFolder
+            ? <Icon name={open ? 'ChevronDown' : 'ChevronRight'} size={14} />
+            : <Icon name="FileText" size={14} />}
+        </span>
+        <span className="kview__tree-name">{item.name}</span>
+        {item.sync === 'conflict' && (
+          <span className="kview__tree-warn" title="외부 변경됨"><Icon name="AlertTriangle" size={12} /></span>
+        )}
+      </div>
+      {isFolder && open && (item.children || []).map(c => (
+        <KnowledgeTreeRow key={c.id} item={c} selectedId={selectedId} onSelect={onSelect} depth={depth + 1} />
+      ))}
+    </>
+  );
+}
+
+function findInTree(tree, id) {
+  for (const n of tree) {
+    if (n.id === id) return n;
+    if (n.children) {
+      const found = findInTree(n.children, id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// Placeholders for tabs not in scope
+function ArtifactsPlaceholder({ project }) {
+  const tpl = WS_DATA.TEMPLATES.find(t => t.id === project.template);
+  return (
+    <div style={{ padding: 32, height: '100%', overflow: 'auto' }}>
+      <div style={{ font: 'var(--typo-headline-1)', marginBottom: 16 }}>산출물</div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+        {tpl.artifacts.map((a, i) => (
+          <div key={i} className="card card--padded">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+              <Icon name="FileText" size={16} style={{ color: 'var(--color-label-alternative)' }} />
+              <div style={{ font: 'var(--typo-headline-2)' }}>{a}</div>
+              <span className="pill pill--running" style={{ marginLeft: 'auto' }}>{i === 0 ? 'draft' : 'applied'}</span>
+            </div>
+            <div style={{ font: 'var(--typo-label-1-reading)', color: 'var(--color-label-alternative)' }}>v{3 - i || 1} · {i === 0 ? '오늘 14:22' : '어제 18:01'}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MemoryPlaceholder({ project }) {
+  return (
+    <div style={{ padding: 32, height: '100%', overflow: 'auto' }}>
+      <div style={{ font: 'var(--typo-headline-1)', marginBottom: 16 }}>프로젝트 메모리</div>
+      <div className="card card--padded" style={{ marginBottom: 12 }}>
+        <div style={{ font: 'var(--typo-label-2)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-label-alternative)', marginBottom: 6 }}>자동 저장됨 — Project Memory</div>
+        <div style={{ font: 'var(--typo-body-1-reading)' }}>이 프로젝트는 총 8장 구성. 도입부에 일상 디테일을 먼저 두는 흐름을 선호함.</div>
+        <div style={{ font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)', marginTop: 8 }}>출처 — 전체 구성 설계 · 어제 22:10</div>
+      </div>
+      <div className="card card--padded">
+        <div style={{ font: 'var(--typo-label-2)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-label-alternative)', marginBottom: 6 }}>승인 대기 — User Memory 후보</div>
+        <div style={{ font: 'var(--typo-body-1-reading)' }}>사용자는 챕터 초안을 받을 때 핵심 주장과 독자 기대효과를 먼저 요약받는 것을 선호합니다.</div>
+        <div style={{ display: 'flex', gap: 6, marginTop: 10 }}>
+          <button className="btn btn--sm btn--primary">승인</button>
+          <button className="btn btn--sm">이번 프로젝트에만 저장</button>
+          <button className="btn btn--sm btn--ghost">거부</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+Object.assign(window, {
+  ProjectView, ProjectHome, CanvasView, RightPanel, KnowledgeView,
+});
