@@ -1,0 +1,21 @@
+# myspace — 개인 AI 프로젝트 워크스페이스
+
+책 출판, 소설 집필, 개인 코딩처럼 **장기간 이어가는 개인 프로젝트**를 중심으로 동작하는 AI 워크스페이스. 채팅 한 턴이 아닌 프로젝트 단위로 맥락·산출물·메모리를 누적해 작업을 끌고 간다.
+
+이 디렉토리는 myspace의 기획·제품 정의·디자인을 담고 있다. 아래 문서들이 단계별 상세를 다루므로, 필요한 깊이에 맞춰 진입하면 된다.
+
+## 문서 안내
+
+| 파일 | 다루는 범위 | 언제 본다 |
+| --- | --- | --- |
+| [`01-project-overview.md`](./01-project-overview.md) | 비전, 1차 사용자, 핵심 문제, 제품 목표/비목표, 핵심 개념(Project / Phase / Task / Result / Agent Instance / Container·Execution Loop), 차별화 전략, 대표 MVP 시나리오 | 프로젝트가 **무엇이고 왜 만드는지** 이해하고 싶을 때 |
+| [`02-mvp-product-definition.md`](./02-mvp-product-definition.md) | MVP 범위, 정보 구조, 화면별 역할, 템플릿·Task·Memory 정책, Container/Execution Loop의 lifecycle, 기능 우선순위(P0/P1/P2), 사용자 흐름, UX 원칙 | MVP에서 **무엇을 만들고 어떻게 동작시킬지** 정해야 할 때 |
+| [`03-wireframe-hifi-prd.md`](./03-wireframe-hifi-prd.md) | 화면 스펙(S01–S18, Container Loop Proposal Review / Agent Instance Editor / Result View 포함), 핵심 컴포넌트, 상태/빈 화면, hi-fi 비주얼 방향, 프로토타입 콘텐츠·인터랙션 요구, 접근성, Quality Gate | **UI를 그리거나 프로토타입을 만들 때** |
+| [`04-changelog-concepts.md`](./04-changelog-concepts.md) | 2026-05-26 개념 모델 개편(Phase 신설, Task 재귀, Result 1급, Agent Instance 상속, Container/Execution Loop) 변경 사항 정리 | **이전 정의와 무엇이 어떻게 달라졌는지** 빠르게 확인하고 싶을 때. 본문 정합성 검토용. |
+| [`design/`](./design/) | 위 PRD를 구현한 React/JSX 컴포넌트, 디자인 시스템 토큰이 적용된 `styles.css`, 단일 파일로 묶인 `apex-myspace.html` 프로토타입 | 실제 **동작하는 화면**을 보거나 디자인을 수정할 때. 브라우저로 `design/apex-myspace.html`을 열어 확인. 현재 design/은 2026-05-26 개념 개편 이전 버전이며, 다음 단계에서 본문 정의에 맞춰 수정 예정. |
+
+## 읽는 순서
+
+- 처음 보는 사람: `01` → `02` → `03` 순서로 읽으면 비전 → 제품 정의 → 화면 스펙 흐름이 자연스럽다.
+- 디자인을 만지려는 사람: `03`과 `design/`을 함께 본다.
+- MVP 범위·우선순위만 빠르게 확인: `02`의 "MVP 범위"와 "기능 우선순위" 섹션.
