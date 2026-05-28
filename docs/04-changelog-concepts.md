@@ -181,10 +181,7 @@ Execution Loop (Task 전용, Task 컨테이너 모드가 아닐 때)
 
 - 모든 Container Loop의 산출물은 **제안(proposal)**이며, 사용자 승인 없이 확정되지 않는다.
 - 자동 확정 / 자동 연쇄 실행 = **MVP 제외**.
-- 내부 용어("Container Loop", "Execution Loop", "DAG")는 **사용자 UI에 노출하지 않는다**. 친화적 표현으로 매핑:
-  - Container Loop 동작 → "Task 구성 중", "필요한 에이전트 찾는 중"
-  - Execution Loop 동작 → "Agent 실행 중", "[Agent명] 작업 중"
-  - DAG → Task 상세에서 "Agent 실행 흐름" 정도의 이름으로
+- 내부 용어("Container Loop", "Execution Loop", "DAG")는 **사용자 UI에 노출하지 않는다**. 사용자 노출 어휘 매핑의 **단일 출처는 01 §7.9 표**다 (예: Container Loop → "Task 제안", Execution Loop → "(Task) 실행", DAG → "에이전트 실행 흐름").
 
 ### 4.3 Execution Loop 동시성·쓰기·실패 (2026-05-28 결정)
 
@@ -238,7 +235,7 @@ Agent Instance
 
 기존 02 § 13 UX 원칙에 다음을 추가/명시한다.
 
-- **사용자에게 노출되는 단위는 Phase / Task / Agent 세 가지가 1차다.** Container Loop / Execution Loop / DAG / Instance / Catalog 같은 내부 용어는 노출하지 않는다.
+- **사용자에게 노출되는 단위는 Phase / Task / Agent 세 가지가 1차다.** Container Loop / Execution Loop / DAG / Instance / Catalog 같은 내부 용어는 노출하지 않는다 (사용자 노출 어휘 매핑의 단일 출처: 01 §7.9 표).
 - **모든 자동 제안은 "제안 → 승인" UX로 표현**한다. 사용자가 그대로 받기 / 수정 / 거부 중 선택할 수 있어야 한다.
 - **Result의 "작업 요약"은 한 줄짜리 정도가 아니라 changelog**다. 어떤 자료가 어떻게 바뀌었는지 사람이 읽을 수 있는 단위로 정리.
 - **Agent Instance의 delta는 사용자에게 가시화**한다. "원본: 검색 에이전트 v0.2 + 추가 지침: ... + 도구 교체: ..." 식으로.

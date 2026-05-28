@@ -63,7 +63,7 @@ MVP는 특정 직무가 아니라 개인 프로젝트 전체를 대상으로 한
 - 각 Task 실행은 반드시 **Result**(신규 산출물 또는 기존 자료 변경 + 작업 요약)를 남긴다.
 - 각 프로젝트에 구조화된 자료 단위, Task 실행 이력, 산출물, 결정 사항, 프로젝트 메모리를 축적한다.
 - Agent는 **System Agent Catalog**(전역, versioned 원본)에서 출발해 **Agent Instance**(원본 상속 + delta)로 Task에 배정된다. 사용자는 Task 단위로 가벼운 커스텀(지침 추가, 도구 교체)을 할 수 있다.
-- 시스템이 카탈로그에서 필요한 Agent를 검색하고 실행 흐름(DAG)을 짜는 **Container Loop**는 항상 "제안 → 사용자 승인" 모델로 동작한다.
+- 시스템이 카탈로그에서 필요한 Agent를 검색하고 실행 흐름(DAG)을 짜는 **Container Loop**(사용자에게는 **Task 제안**으로 노출 — §7.9 매핑 표)는 항상 "제안 → 사용자 승인" 모델로 동작한다.
 - 로컬 파일을 1차 저장소로 사용하고, 앱은 이를 구조화된 프로젝트 자료 모델로 보여준다.
 
 ### 5.2 UX Goals
@@ -89,7 +89,7 @@ MVP는 특정 직무가 아니라 개인 프로젝트 전체를 대상으로 한
 - 앱에서 편집 중이지 않은 파일의 외부 변경은 자동 재인덱싱한다.
 - 앱에서 편집 중인 자료가 외부에서 변경된 경우에는 충돌 가능 상태를 표시하고 사용자 확인을 받는다.
 - 모든 Task Execution과 Result에는 출처, 생성 시점, 사용한 Agent Instance, 사용한 입력 자료 버전 또는 수정 시각을 기록한다.
-- **Agentic Loop는 두 종류**다 — `Container Loop`(Project/Phase/Task에서 하위 구조 제안)와 `Execution Loop`(Task에서 Result 산출). 두 loop는 다른 입출력과 다른 책임을 갖는다.
+- **Agentic Loop는 두 종류**다 — `Container Loop`(Project/Phase/Task에서 하위 구조 제안)와 `Execution Loop`(Task에서 Result 산출). 두 loop는 다른 입출력과 다른 책임을 가지며, 둘 다 **내부 구현 개념**이다 (사용자 노출 어휘는 §7.9 매핑 표).
 - **System Agent Catalog는 versioned**이다. Agent Instance는 만든 시점의 원본 버전을 잠근다. 원본 갱신은 알림으로만 표시하고 자동 follow 하지 않는다.
 - workflow template은 versioning되어야 하며, 실행 이력은 어떤 버전의 template으로 실행되었는지 보존해야 한다.
 - 위험 작업, 장기 메모리 저장, 외부 파일 쓰기 작업은 승인 정책을 가져야 한다.
@@ -329,9 +329,9 @@ Agent는 Task 안에서 역할을 수행하는 단위다. **3계층 상속 모�
 - 사용자는 비교 후 명시적으로 갱신을 적용할 수 있다.
 - 이유: Task의 과거 실행 결과가 재현 가능해야 한다.
 
-### 7.9 Container Loop / Execution Loop
+### 7.9 Container Loop / Execution Loop (내부 구현 개념)
 
-실제 구현 관점에서, agentic loop는 **두 종류로 분리**된다.
+실제 구현 관점에서, agentic loop는 **두 종류로 분리**된다. 단, `Container Loop` / `Execution Loop` / `DAG`는 모두 **내부 구현 개념**이며 사용자 UI에는 노출하지 않는다. 사용자에게 전달되는 어휘는 이 절 끝의 "내부 개념 ↔ 사용자 노출 어휘 매핑" 표를 따르며, 이 표가 제품 전체의 **단일 출처(single source)**다.
 
 #### Container Loop
 
@@ -370,13 +370,23 @@ Execution Loop
 - Project / Phase / Task가 모두 같은 패턴의 Container Loop를 가질 수 있다. 책임만 다르다 (각각 Phase / Task / 자식 Task를 제안).
 - Result를 만드는 것은 오직 Task의 Execution Loop다.
 
-#### UX 노출 원칙
+#### 내부 개념 ↔ 사용자 노출 어휘 매핑 (단일 출처)
 
-- 내부 용어 ("Container Loop", "Execution Loop", "DAG")는 사용자 UI에 노출하지 않는다.
-- 친화적 표현으로 매핑한다.
-  - Container Loop 동작 → "Task를 구성하는 중", "필요한 Agent를 찾는 중"
-  - Execution Loop 동작 → "Agent 실행 중", "[Agent명] 작업 중"
-  - DAG → Task 상세 화면에서 "Agent 실행 흐름" 정도의 이름으로
+내부 용어는 사용자 표면(화면명·버튼·흐름·상태·시나리오)에 노출하지 않는다. 02·03·04를 비롯한 다른 문서의 사용자 노출 어휘는 모두 이 표를 따른다.
+
+| 내부 구현 개념 | 사용자 노출 어휘 | 적용 위치 |
+| --- | --- | --- |
+| Container Loop (제안 메커니즘) | **Task 제안** (Phase/Task 안에서 자식 Task 제안), **Phase 제안** (Project 안에서 Phase 제안, P1) | 화면 제목·시나리오. 패턴 = "[제안되는 단위] 제안" |
+| Container Loop 의뢰 (제안 요청 행위) | **Task 제안 받기** / **Task 제안 요청** | 버튼·액션 라벨 |
+| proposal (산출물) | **Task 제안 (초안)** | 확정 전 "초안" 톤 |
+| Container Loop 진행 중 (상태) | "Task를 구성하는 중", "필요한 에이전트를 찾는 중" | 상태 표시 카피 |
+| Execution Loop | **(Task) 실행** | 상태: "실행 중", "[Agent명] 작업 중" |
+| Task Execution (1회 실행, run) | **실행 기록** / **실행 이력** | History |
+| DAG | **에이전트 실행 흐름** | Task 상세에서만 시각화 |
+| Agent Instance | **에이전트** / **배정된 에이전트** (delta는 "원본 + 추가 지침/도구 교체"로 가시화) | 화면·카피 |
+| System Agent Catalog | **에이전트 카탈로그** | 화면·카피 |
+
+> "구성 제안"은 무엇의 구성인지 모호하므로 쓰지 않는다. 사용자 노출은 항상 제안되는 단위를 밝힌 **"Task 제안 / Phase 제안"**으로 한다.
 
 ### 7.10 Task Flow Canvas
 
@@ -396,7 +406,7 @@ Task Flow Canvas는 프로젝트의 업무 흐름을 그래프 형태로 보여�
 - Phase 안의 Task 노드 (펼침 가능)
 - Task 상태
 - Task별 참여 Agent Instance (이름 + 원본 + delta 표시 여부)
-- 승인 대기 여부 (Container Loop 제안, Result 확정 대기 등)
+- 승인 대기 여부 (Task 제안, Result 확정 대기 등)
 - 주요 입력 자료와 출력 자료
 
 #### MVP의 캔버스 편집 범위
@@ -404,13 +414,13 @@ Task Flow Canvas는 프로젝트의 업무 흐름을 그래프 형태로 보여�
 - Phase 추가 / 삭제 / 이름·설명 수정 / 순서 변경
 - Task 추가 / 삭제 / 이름·설명 수정 / 순서 변경
 - Task 간 단순 의존성 표시
-- Task별 Agent Instance 배정 (Container Loop 제안 활용)
+- Task별 에이전트 배정 (Task 제안 활용)
 - Agent Instance의 delta 편집 (지침 추가, 도구 교체 — 사용자 친화 항목만)
 
 #### 제한
 
 - Agent 내부 프롬프트, 도구 권한, 상세 실행 조건의 세밀한 편집은 MVP 제외.
-- 사용자가 임의 DAG를 자유롭게 그리는 builder는 MVP 제외 (Task 내부 DAG는 Container Loop이 생성).
+- 사용자가 에이전트 실행 흐름을 임의로 그리는 builder는 MVP 제외 (Task 내부 실행 흐름은 Task 제안 시 시스템이 생성).
 - 자동 확정 / 자동 실행은 MVP 제외.
 
 ### 7.11 Layered Memory
@@ -524,7 +534,7 @@ Electron desktop app의 장점을 살려 로컬 파일 접근과 개인 PC 기�
 
 ## 9. 대표 MVP 시나리오
 
-MVP는 프로젝트 유형 템플릿, Phase + Task 캔버스, Agent Instance 상속, Container/Execution Loop의 가치를 보여줘야 한다.
+MVP는 프로젝트 유형 템플릿, Phase + Task 캔버스, 에이전트 상속(Agent Instance), Task 제안·실행(내부: Container/Execution Loop)의 가치를 보여줘야 한다.
 
 ### 9.1 도서 출판 프로젝트
 
@@ -533,11 +543,11 @@ MVP는 프로젝트 유형 템플릿, Phase + Task 캔버스, Agent Instance 상
 1. 사용자가 "개인 에세이 출판" 프로젝트를 만든다.
 2. 앱이 도서 출판 템플릿을 적용한다.
 3. 프로젝트에 자료(전체 도서 구성, 챕터 목록, 챕터별 세부 내용 등)와 Phase(기획 정리 / 전체 구성 설계 / 챕터 초안 작성 / 비평 / 퇴고 / 출판 준비)가 생성된다.
-4. "기획 정리" Phase 안에 Container Loop이 초기 Task 후보 — "주제 선정", "글의 흐름 정하기" — 를 제안한다.
+4. "기획 정리" Phase 안에서 시스템이 **Task 제안**으로 초기 Task 후보 — "주제 선정", "글의 흐름 정하기" — 를 제안한다.
 5. 사용자가 제안을 확정한다.
-6. "주제 선정" Task를 열면 Container Loop이 자식 Task 후보 — "주제 선정을 위한 인터뷰", "소재 검색", "최종 주제 선정" — 와 각 자식 Task의 Agent Instance(인터뷰 / 조사 / 검증 / 리뷰 에이전트)를 제안한다.
+6. "주제 선정" Task를 열면 시스템이 **Task 제안**으로 자식 Task 후보 — "주제 선정을 위한 인터뷰", "소재 검색", "최종 주제 선정" — 와 각 자식 Task에 배정될 에이전트(인터뷰 / 조사 / 검증 / 리뷰 에이전트)를 제안한다.
 7. 사용자가 제안을 검토하고 일부 수정 (예: 조사 Agent의 검색 출처를 메이저 언론사로 한정) 후 확정한다.
-8. 자식 Task들이 Execution Loop으로 실행되어 각각 Result(작업 요약 + 자료 변경)를 남긴다.
+8. 자식 Task들이 차례로 **실행**되어 각각 Result(작업 요약 + 자료 변경)를 남긴다.
 9. "주제 선정" Task의 Result로 명시적 결정 "주제 = AI 시대에 적응하기 위한 직장인 생존기"가 기록된다.
 10. Phase "기획 정리"의 다음 Task로 "글의 흐름 정하기"가 같은 패턴으로 진행된다.
 11. 챕터 초안 작성, 비평, 퇴고 Phase에서는 글 작성 에이전트, 비평 에이전트, 퇴고 에이전트가 챕터별 Task로 동작한다.
@@ -551,9 +561,9 @@ MVP는 프로젝트 유형 템플릿, Phase + Task 캔버스, Agent Instance 상
 2. 앱이 개인 코딩 프로젝트 템플릿을 적용한다.
 3. Phase가 "요구사항 정리 / 기술 설계 / 마일스톤 구현 / 코드 리뷰 / 디버깅 / 릴리스 정리"로 생성된다.
 4. "마일스톤 구현" Phase에서 사용자가 "마일스톤 1 구현 점검" Task를 선택한다.
-5. Container Loop이 Agent 구성 — 리뷰 에이전트, 디버깅 에이전트, 코딩 에이전트 — 와 실행 흐름을 제안한다.
+5. 시스템이 **Task 제안**으로 Agent 구성 — 리뷰 에이전트, 디버깅 에이전트, 코딩 에이전트 — 와 실행 흐름을 제안한다.
 6. 사용자가 확정한다.
-7. Execution Loop이 동작한다.
+7. Task가 **실행**된다.
    - 리뷰 Agent가 요구사항과 구현 상태를 비교한다.
    - 디버깅 Agent가 실패 로그나 이슈를 바탕으로 원인 후보를 정리한다.
    - 코딩 Agent가 수정 방향 또는 패치 초안을 제안한다.
@@ -570,7 +580,7 @@ MVP는 다음 가치를 증명해야 한다.
 - 프로젝트 유형별 템플릿이 기본 자료 구조, Phase 구성, Agent 구성을 제공한다.
 - 사용자가 캔버스에서 Phase 단위 흐름과 Task 단위 실행, Task별 참여 Agent를 이해할 수 있다.
 - 사용자가 Phase·Task 추가/삭제/순서 변경과 Agent 배정을 쉽게 수행할 수 있다.
-- Container Loop이 Task 구성과 Agent 선택을 제안하고, 사용자가 그대로 받기 / 수정 / 거부를 선택할 수 있다.
+- 시스템이 **Task 제안**으로 Task 구성과 Agent 선택을 제안하고, 사용자가 그대로 받기 / 수정 / 거부를 선택할 수 있다.
 - Task가 재귀 자식 Task를 가질 수 있고, 사용자가 UI에서 그 구조를 자연스럽게 다룬다.
 - Task Execution 후 Result(작업 요약 + 자료 변경 + 선택적 결정)가 명확히 기록된다.
 - 같은 원본 에이전트가 Task별로 다른 delta로 동작하는 것이 사용자에게 가시화된다.

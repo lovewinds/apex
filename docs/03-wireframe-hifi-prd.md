@@ -12,7 +12,7 @@
 - 컴포넌트 구조 초안
 - 화면별 상태, 빈 상태, 실행 상태, 충돌 상태 설계
 
-이 문서의 목표는 랜딩 페이지가 아니라 실제 사용자가 개인 프로젝트를 만들고, 템플릿을 선택하고, **Phase + Task 캔버스에서 흐름과 Agent를 조율**하고, **Container Loop의 제안을 검토·승인**하고, **Task를 실행하고 Result를 확정**해 프로젝트 지식으로 반영하는 제품 화면을 만드는 것이다.
+이 문서의 목표는 랜딩 페이지가 아니라 실제 사용자가 개인 프로젝트를 만들고, 템플릿을 선택하고, **Phase + Task 캔버스에서 흐름과 Agent를 조율**하고, **Task 제안을 검토·승인**하고, **Task를 실행하고 Result를 확정**해 프로젝트 지식으로 반영하는 제품 화면을 만드는 것이다.
 
 ## 2. 제품 요약
 
@@ -26,9 +26,9 @@
 
 - **Personal Project-first AI**: 채팅 목록이 아니라 개인 프로젝트가 중심.
 - **Template-based but Customizable**: 템플릿으로 시작하되 프로젝트별 Phase·Task·Agent를 수정.
-- **Phase + Task Canvas with Hidden DAG**: 큰 흐름은 Phase, 실행 단위는 Task. Agent 실행 DAG는 Task 상세에서만.
+- **Phase + Task Canvas with Hidden Flow**: 큰 흐름은 Phase, 실행 단위는 Task. 에이전트 실행 흐름은 Task 상세에서만.
 - **Structured Knowledge Schema**: 프로젝트 유형별 자료 구조를 작업 지식으로 관리.
-- **Inherit-then-Customize Agent**: System Catalog의 원본을 상속한 Agent Instance(원본 + delta)로 Task에 배정.
+- **Inherit-then-Customize Agent**: System Catalog의 원본을 상속한 에이전트(원본 + delta)로 Task에 배정.
 - **Proposal-then-Approve Agentic Loop**: 시스템 제안은 항상 "제안 → 사용자 승인" 모델.
 - **Local-first Workspace**: 자료와 실행 이력은 기본적으로 사용자 PC에 저장.
 
@@ -38,14 +38,14 @@
 
 - 사용자는 현재 어떤 개인 프로젝트 맥락에서 작업 중인지 즉시 알 수 있어야 한다.
 - 사용자는 프로젝트 유형, **Phase 단위 흐름**, 현재 Task, 다음 Task를 빠르게 파악할 수 있어야 한다.
-- 사용자는 캔버스에서 각 Task에 어떤 Agent Instance가 참여하는지 먼저 볼 수 있어야 한다.
-- 사용자는 Task를 클릭해 세부 진행 단계(Agent 실행 흐름), 입력 자료, 출력 자료, 산출 Result, 재귀 자식 Task를 확인할 수 있어야 한다.
-- 사용자는 Phase / Task 추가, 삭제, 순서 변경, Agent Instance 배정과 가벼운 delta 편집을 어렵지 않게 수행할 수 있어야 한다.
-- 사용자는 **Container Loop의 제안을 한 화면에서 검토하고 그대로 받기 / 수정 / 거부**할 수 있어야 한다.
-- 사용자는 Agent Instance가 **어떤 원본(versioned)을 상속하고 어떤 delta가 적용되었는지** 명확히 볼 수 있어야 한다.
+- 사용자는 캔버스에서 각 Task에 어떤 에이전트가 참여하는지 먼저 볼 수 있어야 한다.
+- 사용자는 Task를 클릭해 세부 진행 단계(에이전트 실행 흐름), 입력 자료, 출력 자료, 산출 Result, 재귀 자식 Task를 확인할 수 있어야 한다.
+- 사용자는 Phase / Task 추가, 삭제, 순서 변경, 에이전트 배정과 가벼운 delta 편집을 어렵지 않게 수행할 수 있어야 한다.
+- 사용자는 **Task 제안을 한 화면에서 검토하고 그대로 받기 / 수정 / 거부**할 수 있어야 한다.
+- 사용자는 에이전트가 **어떤 원본(versioned)을 상속하고 어떤 delta가 적용되었는지** 명확히 볼 수 있어야 한다.
 - 사용자는 프로젝트 자료가 단순 파일 목록이 아니라 작업 단위와 연결된 지식이라는 점을 이해해야 한다.
 - 사용자는 외부 파일 변경, 재인덱싱, 충돌 가능 상태를 부담 없이 이해하고 처리할 수 있어야 한다.
-- 사용자는 Task Execution 완료 후 **Result(작업 요약 + 자료 변경 changelog + 선택적 결정)**를 확인하고 확정할 수 있어야 한다.
+- 사용자는 Task 실행 완료 후 **Result(작업 요약 + 자료 변경 changelog + 선택적 결정)**를 확인하고 확정할 수 있어야 한다.
 
 ### 3.2 Visual Goals
 
@@ -53,8 +53,8 @@
 - 창작 도구와 개발 도구의 중간 성격을 가진다.
 - 프로젝트 캔버스는 복잡한 자동화 빌더가 아니라 **Phase + Task 흐름 지도**처럼 보여야 한다.
 - 자료와 산출물은 문서 중심으로 읽기 쉬워야 한다.
-- Agent는 기술 컴포넌트가 아니라 역할을 가진 작업 참여자처럼 표현한다. Agent Instance의 원본·delta는 가시화하되 시각적으로 무겁지 않게.
-- Container Loop의 제안은 "초안(draft)" 톤으로 표시해 확정과 시각적으로 구분한다.
+- Agent는 기술 컴포넌트가 아니라 역할을 가진 작업 참여자처럼 표현한다. 에이전트의 원본·delta는 가시화하되 시각적으로 무겁지 않게.
+- Task 제안은 "초안(draft)" 톤으로 표시해 확정과 시각적으로 구분한다.
 - Result는 changelog 톤으로 표시해 "무엇이 어떻게 바뀌었는지"가 한눈에 읽혀야 한다.
 - 색상은 상태와 구조를 구분하는 데 쓰고, 장식적 gradient나 큰 일러스트를 중심에 두지 않는다.
 - SaaS marketing page, 채팅앱, 과도한 dashboard, 노드 자동화 툴처럼 보이면 안 된다.
@@ -67,10 +67,10 @@ High-fidelity prototype은 최소한 다음 흐름을 보여야 한다.
 2. 새 프로젝트를 만들고 `도서 출판`, `소설 쓰기`, `개인 코딩 프로젝트` 중 템플릿을 선택한다.
 3. 생성된 프로젝트 홈에서 목표, 현재 Phase, 다음 Task를 확인한다.
 4. **Phase + Task 캔버스**에서 전체 흐름과 Task별 참여 Agent를 확인한다.
-5. Phase 또는 Task에 의도를 입력해 **Container Loop의 제안**을 받는다.
-6. **Container Loop Proposal Review** 화면에서 제안된 하위 Task / Agent / 실행 흐름을 검토하고 그대로 받기·수정·거부 중 선택한다.
-7. Task를 선택해 상세 패널에서 세부 단계(Agent 실행 흐름), 입력 자료, 출력 자료, Agent Instance를 확인한다.
-8. Agent Instance Editor에서 원본(System.X@vN)과 적용된 delta(add/replace/remove)를 본다.
+5. Phase 또는 Task에 의도를 입력해 **Task 제안**을 받는다.
+6. **Task 제안 검토** 화면에서 제안된 하위 Task / Agent / 실행 흐름을 검토하고 그대로 받기·수정·거부 중 선택한다.
+7. Task를 선택해 상세 패널에서 세부 단계(Agent 실행 흐름), 입력 자료, 출력 자료, 에이전트를 확인한다.
+8. 에이전트 편집에서 원본(System.X@vN)과 적용된 delta(add/replace/remove)를 본다.
 9. Task 실행을 시작하고 Task Execution View에서 실행 상태를 확인한다.
 10. **Result View**에서 작업 요약, 자료 변경 changelog, 신규 산출물, (선택) 결정을 확인하고 확정한다.
 11. 사용자 전역 메모리 후보 또는 자료 반영 승인 항목을 처리한다.
@@ -103,7 +103,7 @@ High-fidelity prototype은 최소한 다음 흐름을 보여야 한다.
 
 ### 5.1 General User
 
-일반 사용자는 프로젝트, 템플릿, Phase, Task, Agent Instance 배정, 자료 업데이트 중심으로 앱을 사용한다.
+일반 사용자는 프로젝트, 템플릿, Phase, Task, 에이전트 배정, 자료 업데이트 중심으로 앱을 사용한다.
 
 볼 수 있는 것:
 
@@ -112,9 +112,9 @@ High-fidelity prototype은 최소한 다음 흐름을 보여야 한다.
 - 프로젝트 홈 (Phase 단위 상태 포함)
 - Phase + Task 캔버스
 - Task 상세 + Agent 실행 흐름 (친화적 시각화)
-- Agent Assignment & Instance Panel (원본 + delta)
+- 에이전트 배정 패널 (원본 + delta)
 - 구조화된 프로젝트 자료
-- Container Loop 제안 검토 화면
+- Task 제안 검토 화면
 - Task Execution 진행 상태
 - Result 산출물 + 자료 변경 changelog + (선택) 결정
 - 승인 대기 항목 (제안 / Result / Memory 등)
@@ -131,7 +131,7 @@ High-fidelity prototype은 최소한 다음 흐름을 보여야 한다.
 - MCP 세부 설정
 - retry policy
 - output schema 직접 편집 UI
-- 내부 용어 ("Container Loop", "Execution Loop", "DAG", "Agent Catalog ID" 등)
+- 내부 용어 ("Container Loop", "Execution Loop", "DAG", "Agent Catalog ID" 등) — 사용자 노출 어휘 매핑은 01 §7.9 표 참조
 
 ### 5.2 Advanced User
 
@@ -140,7 +140,7 @@ High-fidelity prototype은 최소한 다음 흐름을 보여야 한다.
 추가로 볼 수 있는 것:
 
 - DAG raw structure
-- Agent Instance의 base catalog id + version
+- 에이전트의 base catalog id + version
 - step input/output refs
 - 사용된 source id
 - tool call summary
@@ -148,7 +148,7 @@ High-fidelity prototype은 최소한 다음 흐름을 보여야 한다.
 - search/index debug summary
 - Agent role 설정 요약
 - workflow version
-- Container Loop reasoning summary (제안의 근거 요약)
+- Task 제안 reasoning summary (제안의 근거 요약)
 
 MVP에서는 advanced view를 주요 화면의 접힌 drawer 또는 secondary tab으로만 둔다.
 
@@ -160,21 +160,21 @@ MVP에서는 advanced view를 주요 화면의 접힌 drawer 또는 secondary ta
 | S02 | Project Create / Template Select | P0 | 새 프로젝트 생성과 템플릿 선택 |
 | S03 | Project Home | P0 | 현재 프로젝트 상태, 다음 Task, 최근 업데이트 확인 |
 | S04 | Phase + Task Flow Canvas | P0 | Phase 단위 흐름과 Task별 Agent 배정 확인/수정 |
-| S05 | Task Detail | P0 | 선택 Task의 목표, Agent 실행 흐름, 자료, Agent Instance, 재귀 자식 Task, 실행 이력 |
-| S06 | Agent Assignment & Instance Panel | P0 | Task별 Agent Instance 배정 + 원본/delta 가시화 |
+| S05 | Task Detail | P0 | 선택 Task의 목표, Agent 실행 흐름, 자료, 배정된 에이전트, 재귀 자식 Task, 실행 이력 |
+| S06 | Agent Assignment Panel | P0 | Task별 에이전트 배정 + 원본/delta 가시화 |
 | S07 | Task Execution View | P0 | Agent 실행 상태와 진행 중 산출물 후보 확인 |
 | S08 | Knowledge View | P0 | 프로젝트 유형별 구조화 자료 조회/수정 |
-| S09 | Approval Inbox | P0 | Container Loop 제안 / Result 확정 / 메모리 / 파일 충돌 등 승인 처리 |
+| S09 | Approval Inbox | P0 | Task 제안 / Result 확정 / 메모리 / 파일 충돌 등 승인 처리 |
 | S10 | Artifact Viewer | P1 | 산출물 읽기, 버전, 근거, 반영 대상 확인 |
 | S11 | File Sync / Conflict Detail | P1 | 외부 파일 변경, 재인덱싱, 충돌 처리 |
 | S12 | Template Detail | P1 | 템플릿의 자료 구조, Phase 구성, 기본 Agent 확인 |
 | S13 | Memory Ledger | P1 | Project/User memory 확인과 출처 추적 |
 | S14 | Advanced Execution Log | P2 | 고급 사용자용 실행 로그 |
 | S15 | Settings | P2 | local storage, file sync, memory, advanced mode 설정 |
-| S16 | Container Loop Proposal Review | P0 | Phase/Task/Agent 구성 제안 검토와 승인. 카드 inline 확장 + 자연어 수정 |
-| S17 | Agent Instance Editor | P0 | Agent Instance의 원본(versioned) + delta(add/replace/remove) 편집. S16 또는 S06에서 drawer로 진입 |
+| S16 | Task 제안 검토 (Proposal Review) | P0 | Phase/Task/Agent 제안 검토와 승인. 카드 inline 확장 + 자연어 수정 |
+| S17 | 에이전트 편집 (Agent Editor) | P0 | 에이전트의 원본(versioned) + delta(add/replace/remove) 편집. S16 또는 S06에서 drawer로 진입 |
 | S18 | Result View | P0 | Task 완료 시 Result(작업 요약 + 자료 변경 changelog + 결정) 확인·확정 |
-| S19 | Project Architect Assistant | P0 | Container Loop 의도 수집 + 자연어 수정 대화 인터페이스. Right Panel의 Assistant tab |
+| S19 | Project Architect Assistant | P0 | Task 제안을 위한 의도 수집 + 자연어 수정 대화 인터페이스. Right Panel의 Assistant tab |
 
 High-fidelity prototype은 P0 화면을 우선한다. P1 화면은 drawer, modal, tab, side panel 수준으로 포함해도 된다.
 
@@ -194,7 +194,7 @@ High-fidelity prototype은 P0 화면을 우선한다. P1 화면은 drawer, modal
 │ Status filters │ Active Task / Execution        │ Agents       │
 │                │ Recent artifacts / Results     │ Knowledge    │
 │                │ Waiting approvals (incl.       │ Run / Result │
-│                │ Container Loop proposals)      │              │
+│                │ Task proposals)                │              │
 └────────────────┴───────────────────────────────┴──────────────┘
 ```
 
@@ -204,7 +204,7 @@ High-fidelity prototype은 P0 화면을 우선한다. P1 화면은 drawer, modal
 
 - 현재 workspace 표시
 - 전역 검색
-- 승인 대기 알림 (Container Loop 제안 / Result 확정 / Memory 등)
+- 승인 대기 알림 (Task 제안 / Result 확정 / Memory 등)
 - 파일 동기화 상태 표시
 - 설정 접근
 
@@ -251,7 +251,7 @@ High-fidelity 요구:
   - 기타
 - Status filters
   - 진행 중
-  - 제안 검토 대기 (Container Loop proposal)
+  - Task 제안 검토 대기
   - 사용자 답변 대기
   - 승인 대기
   - 완료
@@ -294,14 +294,14 @@ High-fidelity 요구:
 - Canvas view는 화면의 중심이지만, 상세 패널과 자료 패널을 침범하지 않아야 한다.
 - 반복 card를 쓰더라도 card 안에 card를 중첩하지 않는다.
 - 주요 action은 화면당 하나가 가장 강하게 보여야 한다.
-- Container Loop 제안 대기 항목은 일반 진행 중 항목과 시각적으로 구분된다 (예: dashed border, "초안" 톤).
+- Task 제안 검토 대기 항목은 일반 진행 중 항목과 시각적으로 구분된다 (예: dashed border, "초안" 톤).
 
 ### 7.4 Right Context Panel
 
 목적:
 
 - 선택한 Task 또는 프로젝트 맥락 표시
-- Agent Instance 배정과 자료 연결 확인
+- 에이전트 배정과 자료 연결 확인
 - 실행 상태, Result, 승인 대기 처리
 
 권장 너비:
@@ -312,7 +312,7 @@ High-fidelity 요구:
 구성:
 
 - Selected task summary
-- Agent Instance list (원본 + delta 미니 표시)
+- 에이전트 목록 (원본 + delta 미니 표시)
 - Input/output knowledge
 - Agent 실행 흐름 (간단 표현)
 - Recent Execution + Result preview
@@ -327,9 +327,9 @@ panel 내부 tabs:
 - Run (현재 실행)
 - Result (최근 Result preview)
 - History (Execution / Result 이력)
-- **Assistant** (Project Architect — Container Loop 의뢰 + 자연어 수정 대화)
+- **Assistant** (Project Architect — Task 제안 + 자연어 수정 대화)
 
-Assistant tab은 Container Loop이 진행 중이거나 진행 가능한 컨텍스트(빈 컨테이너 / 자식 제안 가능 Task)에서 default open. 그 외에는 사용자가 명시적으로 열 때 활성.
+Assistant tab은 Task 제안이 진행 중이거나 진행 가능한 컨텍스트(빈 컨테이너 / 자식 제안 가능 Task)에서 default open. 그 외에는 사용자가 명시적으로 열 때 활성.
 
 High-fidelity 요구:
 
@@ -349,7 +349,7 @@ High-fidelity 요구:
 - 좌측 프로젝트 목록
 - 중앙 최근 프로젝트 요약
 - 진행 중 Task
-- Container Loop 제안 검토 대기
+- Task 제안 검토 대기
 - 승인 대기 항목 (Result / Memory / Sync)
 - 최근 산출물 / Result
 - 파일 sync warning
@@ -450,7 +450,7 @@ Example copy:
 - **Current Phase** (현재 진행 중인 Phase)
 - Next recommended Task
 - Active Task / Active Execution
-- Container Loop 제안 검토 대기
+- Task 제안 검토 대기
 - Result 확정 대기
 - Recent knowledge updates (Result 기반)
 - Recent artifacts / Results
@@ -483,11 +483,11 @@ Example copy:
 - Phase 간 선형 연결
 - Phase 안의 Task nodes (펼침/접힘)
 - Task status
-- Assigned Agent Instance chips (원본 + delta hint)
+- 배정된 에이전트 chips (원본 + delta hint)
 - Task 간 단순 의존성 표시
 - 재귀 자식 Task 카운트 표시
 - 입력/출력 자료 indicator
-- Approval / Container Loop proposal / Sync warning markers
+- Approval / Task 제안 / Sync warning markers
 - Canvas toolbar
 - Selected Task side panel
 
@@ -496,25 +496,25 @@ Example copy:
 - 중앙은 캔버스, 우측은 선택 항목(Phase 또는 Task) 상세로 구성한다.
 - **Phase 노드**는 캔버스 상단에서 하단으로 선형 배치된다. Phase 헤더에 이름·상태·펼침 버튼·진척 표시.
 - Phase를 펼치면 내부에 Task 노드들이 카드로 표시된다.
-- Task 노드는 이름, 상태, 참여 Agent Instance chip, 주요 자료 수를 포함한다.
+- Task 노드는 이름, 상태, 참여 에이전트 chip, 주요 자료 수를 포함한다.
 - 재귀 자식 Task가 있을 때 노드에 child count badge ("+N children" 또는 작은 트리 아이콘)를 표시한다. 클릭 시 자식 Task 탐색으로 진입.
-- 연결선은 Phase 간 선형 + Task 간 단순 의존성 정도만 표시. 복잡한 DAG는 캔버스에서 노출하지 않는다.
+- 연결선은 Phase 간 선형 + Task 간 단순 의존성 정도만 표시. 복잡한 실행 흐름은 캔버스에서 노출하지 않는다.
 - 캔버스 상단 toolbar에는 보기 전환, zoom, fit, add Phase, add Task, layout action을 둔다.
 - 캔버스 하단 또는 좌상단에 legend를 둘 수 있다.
 
 ### MVP Canvas Interaction
 
 - Phase 선택 / 펼침 / 접힘
-- **Phase 추가 = 단순 form** (이름·설명·위치). Container Loop 미사용.
+- **Phase 추가 = 단순 form** (이름·설명·위치). Task 제안 미사용.
 - Phase 삭제 / 이름·설명 수정 / 순서 변경
 - Phase 수동 완료 확정
 - Task 선택
 - **Task 추가 = 두 진입점**
   - **(a) 직접 추가** — 단순 form (이름·설명·Agent 직접 선택)
-  - **(b) 구성 제안 받기** — Container Loop (Project Architect Assistant → S16)
+  - **(b) Task 제안 받기** — Project Architect Assistant → S16
 - Task 삭제 / 이름·설명 수정 / 순서 변경
 - Task 간 단순 의존성 추가/제거
-- Task별 Agent Instance 배정 (직접 picker 또는 Container Loop 제안 활용)
+- Task별 에이전트 배정 (직접 picker 또는 Task 제안 활용)
 - 재귀 자식 Task 진입
 - 입력/출력 자료 연결 확인
 
@@ -527,13 +527,13 @@ Phase 추가는 작은 inline form 또는 modal로 처리한다.
 - 삽입 위치 (앞 / 뒤 또는 drag로 배치 후 확정)
 - [추가] / [취소]
 
-Phase 자체는 Container Loop을 의뢰하지 않는다 — Phase 안의 Task에서 Container Loop을 의뢰하는 것이 MVP의 기본 경로.
+Phase 자체는 Task 제안을 요청하지 않는다 — Phase 안의 Task에서 Task 제안을 요청하는 것이 MVP의 기본 경로.
 
-### Container Loop 트리거 (Task 단위)
+### Task 제안 트리거 (Task 단위)
 
-- Task 노드 또는 Task Detail의 [+ 구성 제안 받기] 액션이 진입점이다.
-- 빈 Phase에서 "Task 추가" 메뉴를 열면 두 옵션 — [+ 직접 Task 추가] / [+ 구성 제안 받기] — 가 표시된다.
-- [+ 구성 제안 받기] 클릭 시:
+- Task 노드 또는 Task Detail의 [+ Task 제안 받기] 액션이 진입점이다.
+- 빈 Phase에서 "Task 추가" 메뉴를 열면 두 옵션 — [+ 직접 Task 추가] / [+ Task 제안 받기] — 가 표시된다.
+- [+ Task 제안 받기] 클릭 시:
   1. 우측 Right Panel의 Assistant tab(S19)이 활성, 의도 입력란에 포커스.
   2. 캔버스의 해당 Task는 "제안 대기 중" (dashed border) 상태로 표시.
   3. 제안 생성 완료 시 Main이 S16 Proposal Review로 전환.
@@ -543,7 +543,7 @@ Phase 자체는 Container Loop을 의뢰하지 않는다 — Phase 안의 Task�
 
 - Phase 노드는 캔버스 폭에 맞춰 자연스럽게 확장된다 (펼침 상태).
 - Task 노드는 220-280px 너비를 기준으로 안정적인 크기를 가진다.
-- Agent Instance chip은 2-3개까지 직접 표시하고 초과분은 `+N`으로 표시한다. delta가 있는 Instance는 chip에 작은 마커(점 또는 "변형됨" 표시).
+- 에이전트 chip은 2-3개까지 직접 표시하고 초과분은 `+N`으로 표시한다. delta가 있는 Instance는 chip에 작은 마커(점 또는 "변형됨" 표시).
 - 상태는 색상과 텍스트/아이콘을 함께 사용한다.
 - 선택된 노드는 border, background, focus ring으로 명확히 구분한다.
 - running Task는 subtle progress indicator를 포함한다.
@@ -567,24 +567,24 @@ Phase 자체는 Container Loop을 의뢰하지 않는다 — Phase 안의 Task�
 └─────────────────────────────────────────────────────────────┘
 ```
 
-`*` 는 Agent Instance에 delta가 있음을 의미한다.
+`*` 는 에이전트에 delta가 있음을 의미한다.
 
 ## S05. Task Detail
 
 ### Purpose
 
-선택한 Task의 목표, **Agent 실행 흐름**, 입력 자료, 출력 자료, 참여 Agent Instance, 재귀 자식 Task, Task Execution 이력을 확인한다.
+선택한 Task의 목표, **Agent 실행 흐름**, 입력 자료, 출력 자료, 참여 에이전트, 재귀 자식 Task, Task 실행 이력을 확인한다.
 
 ### Primary Content
 
 - Task title
 - Task objective
 - Status
-- Assigned Agent Instances (원본 + delta 요약)
-- **Agent 실행 흐름** (DAG의 친화적 시각화)
+- 배정된 에이전트 (원본 + delta 요약)
+- **Agent 실행 흐름** (내부 실행 그래프를 친화적으로 시각화)
 - Input knowledge
 - Output knowledge
-- Current or recent Task Execution
+- 현재/최근 Task 실행 기록
 - 재귀 자식 Task 목록 (있을 때)
 - Recent Result preview
 - Approval items
@@ -603,8 +603,8 @@ Phase 자체는 Container Loop을 의뢰하지 않는다 — Phase 안의 Task�
 
 - "대화"보다 "Task 실행 준비와 상태"가 주인공이어야 한다.
 - Agent 실행 흐름은 사용자에게 "Agent 실행 흐름" 또는 "단계"로 표시한다. "DAG"라는 용어는 노출하지 않는다.
-- 각 step에는 담당 Agent Instance와 input/output hint를 표시한다.
-- delta가 적용된 Agent Instance는 step에서도 표시된다 (예: "조사 에이전트* — 메이저 언론사 출처").
+- 각 step에는 담당 에이전트와 input/output hint를 표시한다.
+- delta가 적용된 에이전트는 step에서도 표시된다 (예: "조사 에이전트* — 메이저 언론사 출처").
 - 실행 가능 여부가 명확해야 한다.
 - 자료 부족, 승인 대기, 충돌 상태는 원인과 action을 함께 보여준다.
 
@@ -638,37 +638,37 @@ Outputs:
   · (아직 실행되지 않음)
 ```
 
-## S06. Agent Assignment & Instance Panel
+## S06. Agent Assignment Panel
 
 ### Purpose
 
-Task에 참여하는 Agent Instance를 배정하고, 각 Instance의 **원본 + delta**를 확인한다.
+Task에 참여하는 에이전트를 배정하고, 각 에이전트의 **원본 + delta**를 확인한다.
 
 ### Primary Content
 
-- Current assigned Agent Instances
+- 배정된 에이전트
   - 원본 (System.X@vN)
   - 적용된 delta 요약
 - Available agents in System Catalog
-- Container Loop 제안 흔적 (시스템 제안으로 배정되었는지)
+- Task 제안 흔적 (시스템 제안으로 배정되었는지)
 - Agent role summary
 - Template default marker
 - Add/remove controls
-- Execution order (DAG 기반)
-- Edit delta → S17 Agent Instance Editor로 진입
+- Execution order (에이전트 실행 흐름 기반)
+- Edit delta → S17 에이전트 편집으로 진입
 - 자식 Task 자동 상속 표시
 
 ### Wireframe Requirements
 
 - Task Detail의 `Agents` tab 또는 side drawer로 제공한다.
-- 각 Agent Instance는 "원본 칩 + delta 요약" 형태로 표시한다.
+- 각 에이전트는 "원본 칩 + delta 요약" 형태로 표시한다.
 - 새 Agent 추가는 카탈로그에서 검색/선택하는 작은 picker로 제공한다.
 - 사용자는 checkbox, toggle, drag handle, add button 같은 익숙한 컨트롤로 배정한다.
 - 새 원본을 카탈로그에 등록하는 entry는 P2 placeholder로 둔다.
 
 ### High-Fidelity Requirements
 
-- Agent Instance row는 짧고 명확해야 한다.
+- 에이전트 row는 짧고 명확해야 한다.
   - 1줄: 역할 이름 (원본 카탈로그 ID + 버전)
   - 보조줄: 적용된 delta 요약 (없으면 "변경 없음")
 - `템플릿 기본`, `제안에서 배정`, `사용자 추가` 같은 출처 라벨을 작은 chip으로 표시한다.
@@ -679,13 +679,13 @@ Task에 참여하는 Agent Instance를 배정하고, 각 Instance의 **원본 + 
 
 ### Empty State
 
-프로젝트에 배정된 Agent Instance가 없을 때:
+프로젝트에 배정된 에이전트가 없을 때:
 
 ```txt
 이 Task에는 아직 Agent가 배정되지 않았습니다.
-시스템에 구성 제안을 요청하거나, System Catalog에서 직접 추가할 수 있습니다.
+시스템에 Task 제안을 요청하거나, System Catalog에서 직접 추가할 수 있습니다.
 
-[제안 받기]   [Catalog에서 추가]
+[Task 제안 받기]   [Catalog에서 추가]
 ```
 
 ## S07. Task Execution View
@@ -719,7 +719,7 @@ Task의 1회 실행 인스턴스에서 Agent들이 어떤 단계로 실행 중�
 
 - spinner만 보여주지 않는다.
 - 현재 수행 중인 작업을 사람이 이해할 수 있는 문장으로 표시한다.
-- Agent Instance(원본 + delta 요약)는 보조 metadata로 보여준다.
+- 에이전트(원본 + delta 요약)는 보조 metadata로 보여준다.
 - 완료 후에는 `생성된 산출물`, `업데이트될 자료`, `메모리 후보`, `남은 질문`을 함께 보여준다.
 
 Example running state:
@@ -833,7 +833,7 @@ Agent 실행 흐름:
 
 ### Approval Types
 
-- **Container Loop 제안 검토** (Phase / Task / Agent 구성)
+- **Task 제안 검토** (Phase / Task / Agent 구성)
 - **Result 확정** (Task 완료를 위한 사용자 확인)
 - 사용자 답변 요청
 - 사용자 전역 메모리 저장
@@ -849,7 +849,7 @@ Agent 실행 흐름:
 - 좌측 list, 우측 detail 또는 modal detail을 사용할 수 있다.
 - detail에는 proposed action, reason, source refs, alternatives가 있어야 한다.
 - 항목별 영향 범위가 명확해야 한다.
-- Container Loop 제안 항목은 detail에서 S16 Proposal Review로 진입하거나 inline에서 가벼운 승인이 가능해야 한다.
+- Task 제안 항목은 detail에서 S16 Proposal Review로 진입하거나 inline에서 가벼운 승인이 가능해야 한다.
 - Result 확정 항목은 detail에서 S18 Result View로 진입한다.
 
 ### High-Fidelity Requirements
@@ -1023,12 +1023,12 @@ Project Memory와 User Memory를 확인하고 출처를 추적한다.
 - File access
 - Search/index summary
 - Errors/retries
-- Container Loop reasoning summary (제안 근거)
+- Task 제안 reasoning summary (제안 근거)
 
 ### Wireframe Requirements
 
 - 일반 화면에 기본 노출하지 않는다.
-- Task Execution View 또는 Container Loop Proposal Review 안의 collapsible section 또는 별도 drawer로 둔다.
+- Task Execution View 또는 Task 제안 검토(S16) 안의 collapsible section 또는 별도 drawer로 둔다.
 - raw payload는 기본적으로 접는다.
 
 ### High-Fidelity Requirements
@@ -1057,11 +1057,11 @@ Project Memory와 User Memory를 확인하고 출처를 추적한다.
 - MVP high-fidelity에서는 전체 settings보다 필요한 일부 panel만 표현해도 된다.
 - 설정은 일반 사용자에게 과도하게 기술적으로 보이면 안 된다.
 
-## S16. Container Loop Proposal Review
+## S16. Task 제안 검토 (Proposal Review)
 
 ### Purpose
 
-Container Loop이 산출한 **하위 구조 제안**(Task / Agent 구성 / 실행 흐름)을 검토하고 그대로 받기 / 수정 / 거부한다. 우측 Project Architect Assistant(S19)와 함께 동작 — 대화는 의도 수렴과 자연어 수정, 이 화면은 정형화된 제안의 **single source of truth**.
+시스템이 산출한 **Task 제안**(하위 Task / Agent 구성 / 실행 흐름)을 검토하고 그대로 받기 / 수정 / 거부한다. 우측 Project Architect Assistant(S19)와 함께 동작 — 대화는 의도 수렴과 자연어 수정, 이 화면은 정형화된 제안의 **single source of truth**.
 
 ### Primary Content
 
@@ -1069,7 +1069,7 @@ Container Loop이 산출한 **하위 구조 제안**(Task / Agent 구성 / 실�
 - Proposed nodes (Task card list)
 - 각 카드의 정보 (compact 모드)
   - Task 이름
-  - 제안된 Agent Instance chip 목록 (원본 + delta marker)
+  - 제안된 에이전트 chip 목록 (원본 + delta marker)
   - 제안된 실행 흐름 한 줄 요약
   - 카드 액션: [수정] / [제외]
 - 화면 단위 액션
@@ -1086,7 +1086,7 @@ Container Loop이 산출한 **하위 구조 제안**(Task / Agent 구성 / 실�
 - 각 카드는 compact 모드와 inline 확장(form) 모드 두 가지를 갖는다.
 - compact 모드에서 [수정] → 같은 자리에서 카드 확장.
 - compact 모드에서 [제외] → 해당 카드 회색 처리 또는 제거.
-- 화면 상단 컨텍스트 라인: "{컨테이너 이름}의 자식 구성 제안 (초안)".
+- 화면 상단 컨텍스트 라인: "{컨테이너 이름}의 하위 Task 제안 (초안)".
 - 화면 하단 sticky action bar: [모두 그대로 받기] / [수정 후 확정] / [다시 제안 요청] / [전부 거부].
 - 제안은 데이터로 확정되기 전에는 캔버스에 "초안" 상태로만 표시된다.
 
@@ -1106,7 +1106,7 @@ inline 편집 가능 항목:
 - **입력 자료 / 출력 자료 연결** (선택, 기본 비어 있음 — 확정 후 Task Detail에서 채울 수 있음)
 - 카드 단위 액션: [완료] / [취소]
 
-[원본+delta 편집]은 카드 안에서 호출되며 우측에 S17 Agent Instance Editor (drawer)를 슬라이드한다. S16 카드는 그대로 유지.
+[원본+delta 편집]은 카드 안에서 호출되며 우측에 S17 에이전트 편집 (drawer)를 슬라이드한다. S16 카드는 그대로 유지.
 
 ### Natural Language Edit (Assistant 연동)
 
@@ -1123,7 +1123,7 @@ inline 편집 가능 항목:
 
 - 제안 항목은 **"초안(draft)" 톤**으로 표시 — 대시 보더, 약간 옅은 배경.
 - compact 모드 카드는 220px 정도의 high-density. 확장 모드는 padding 16-24px 의 form-friendly density.
-- 항목 내부 Agent Instance chip은 원본(System.X@vN)과 delta marker(`*` 또는 점)를 함께 보여준다.
+- 항목 내부 에이전트 chip은 원본(System.X@vN)과 delta marker(`*` 또는 점)를 함께 보여준다.
 - 실행 흐름은 step list 또는 가벼운 다이어그램으로 표현한다.
 - "수정 후 확정" 버튼은 사용자가 검토를 마쳤다는 명시적 액션이며, 항상 강조 표시된다.
 - highlight pulse는 부드러운 background flash로 (모션 감도 고려 — `prefers-reduced-motion` 시 짧은 outline만).
@@ -1131,7 +1131,7 @@ inline 편집 가능 항목:
 ### Example (Compact)
 
 ```txt
-"주제 선정" Task의 자식 구성 제안 (초안)
+"주제 선정" Task의 하위 Task 제안 (초안)
 
 [1] 주제 선정을 위한 인터뷰                                  [수정] [제외]
     Agents: ・인터뷰 (Interview@v0.1) ・조사 (Search@v0.2)
@@ -1171,16 +1171,16 @@ Agents (실행 순서):
 출력 자료: (선택, 비어 있음)
 ```
 
-## S17. Agent Instance Editor
+## S17. 에이전트 편집
 
 ### Purpose
 
-Agent Instance의 **원본(versioned)** + **delta(add / replace / remove)** 를 확인하고 가볍게 편집한다.
+에이전트의 **원본(versioned)** + **delta(add / replace / remove)** 를 확인하고 가볍게 편집한다.
 
 ### Entry Points
 
-- **S16 카드의 [원본+delta 편집]** — Container Loop 제안 검토 중 Agent별 delta 편집
-- **S06 Agent Assignment & Instance Panel** — 이미 확정된 Task의 Agent Instance 편집
+- **S16 카드의 [원본+delta 편집]** — Task 제안 검토 중 Agent별 delta 편집
+- **S06 Agent Assignment Panel** — 이미 확정된 Task의 에이전트 편집
 - 진입 시 **side drawer**로 슬라이드. 호출한 화면(S16 카드 또는 S06 panel)은 그대로 유지되어 사용자가 검토/배정 컨텍스트를 잃지 않는다.
 
 ### Primary Content
@@ -1215,7 +1215,7 @@ Agent Instance의 **원본(versioned)** + **delta(add / replace / remove)** 를 
 ### Example
 
 ```txt
-Agent Instance — 조사 에이전트
+에이전트 — 조사 에이전트
 
 Base: System.SearchAgent @ v0.2
 Role: 사용자 질문에 대한 자료 조사 담당
@@ -1251,7 +1251,7 @@ Task Execution이 만든 **Result**(작업 요약 + 자료 변경 changelog + �
 - (선택) 명시적 결정 텍스트
 - 반영 대상 자료 (Project Knowledge에 어떻게 반영될지 미리 보기)
 - Memory 후보 (Project / User memory)
-- Source Execution 메타 (어떤 Execution / 언제 / 어떤 Agent Instance / 어떤 입력 자료)
+- Source Execution 메타 (어떤 Execution / 언제 / 어떤 에이전트 / 어떤 입력 자료)
 - Action
   - 확정 (Task completed)
   - 항목별 부분 승인
@@ -1306,12 +1306,12 @@ Memory 후보:
 
 ### Purpose
 
-Container Loop의 **의도 수집과 자연어 수정**을 담당하는 대화형 인터페이스. 사용자가 자연어로 의도/수정을 던지면 시스템이 명확화 질문이나 즉시 적용으로 응답한다. S16 Proposal Review와 함께 동작 — Assistant는 의도와 수정 채널, S16은 정형화된 제안의 single source of truth.
+Task 제안을 위한 **의도 수집과 자연어 수정**을 담당하는 대화형 인터페이스. 사용자가 자연어로 의도/수정을 던지면 시스템이 명확화 질문이나 즉시 적용으로 응답한다. S16 Task 제안 검토와 함께 동작 — Assistant는 의도와 수정 채널, S16은 정형화된 제안의 single source of truth.
 
 ### Location
 
 - 우측 Right Panel의 `Assistant` tab.
-- Container Loop이 진행 중이거나 진행 가능한 컨텍스트(빈 컨테이너 / 자식 제안 가능 Task)에서 default open.
+- Task 제안이 진행 중이거나 진행 가능한 컨텍스트(빈 컨테이너 / 자식 제안 가능 Task)에서 default open.
 - 그 외에는 사용자가 명시적으로 열 때 활성.
 
 ### Primary Content
@@ -1325,7 +1325,7 @@ Container Loop의 **의도 수집과 자연어 수정**을 담당하는 대화�
 ### Persona
 
 - **Project Architect** — Task definition, Agent 구성, 실행 흐름을 짜는 데 특화된 어시스턴트 역할.
-- 일반 대화봇이 아님. Container Loop 의뢰 처리에 집중되어 있음을 카피로 명확히 한다.
+- 일반 대화봇이 아님. Task 제안 요청 처리에 집중되어 있음을 카피로 명확히 한다.
 - 제품 컨텍스트(Project / Phase / 현재 Task / 자료)를 기본 인지하며 매번 설명할 필요가 없다.
 
 ### Flow
@@ -1372,10 +1372,10 @@ Container Loop의 **의도 수집과 자연어 수정**을 담당하는 대화�
 
 ### MVP 제약
 
-- 대화 세션은 **컨테이너(Task) 단위**로 분리. 한 Task의 Container Loop 의뢰가 끝나면 세션 archived.
-- 멀티 세션 동시 진행은 MVP 제외 (한 번에 한 컨테이너의 의뢰).
-- 자연어 수정 처리 범위: S16에서 클릭으로 가능한 모든 편집 + Agent Instance delta 까지. 그 외 동작은 거부 또는 "캔버스에서 직접 해주세요" 응답.
-- 일반 채팅(프로젝트 무관 잡담, deep research)은 MVP 범위 외. Assistant는 "Container Loop 의뢰 처리에 집중되어 있습니다" 정도로 응답.
+- 대화 세션은 **컨테이너(Task) 단위**로 분리. 한 Task의 Task 제안 요청이 끝나면 세션 archived.
+- 멀티 세션 동시 진행은 MVP 제외 (한 번에 한 컨테이너의 요청).
+- 자연어 수정 처리 범위: S16에서 클릭으로 가능한 모든 편집 + 에이전트 delta 까지. 그 외 동작은 거부 또는 "캔버스에서 직접 해주세요" 응답.
+- 일반 채팅(프로젝트 무관 잡담, deep research)은 MVP 범위 외. Assistant는 "Task 제안 요청 처리에 집중되어 있습니다" 정도로 응답.
 
 ### Example
 
@@ -1484,7 +1484,7 @@ Architect:
 - Task title
 - Status
 - Short objective
-- Assigned Agent Instance chips (delta marker 포함)
+- Assigned 에이전트 chips (delta marker 포함)
 - Input/output count
 - Children count (재귀)
 - Approval / proposal marker
@@ -1506,7 +1506,7 @@ Architect:
 - has_children
 - sync_warning
 
-### 9.5 Agent Instance Chip
+### 9.5 에이전트 Chip
 
 정보:
 
@@ -1531,7 +1531,7 @@ Architect:
 정보:
 
 - Step name (사용자 친화 — 예: "조사", "비평")
-- Agent Instance ref
+- 에이전트 ref
 - Status
 - Input refs
 - Output refs
@@ -1571,14 +1571,14 @@ Architect:
 
 ### 9.8 Proposal Card
 
-(신규 — Container Loop 산출물 표시 단위. S16에서 사용.)
+(신규 — Task 제안 산출물 표시 단위. S16에서 사용.)
 
 #### Compact 모드
 
 정보:
 
 - Proposed node title (Task)
-- Proposed Agent Instance chip 목록 (delta marker 포함)
+- Proposed 에이전트 chip 목록 (delta marker 포함)
 - Proposed agent flow 한 줄 요약
 - Reason hint (advanced)
 - Per-item actions: [수정] / [제외]
@@ -1640,7 +1640,7 @@ Architect:
 
 시각 톤: 가벼운 흐름. 강한 채팅 bubble은 피한다.
 
-### 9.9 Agent Instance Detail Block
+### 9.9 에이전트 Detail Block
 
 (신규 — S17과 panel 양쪽에서 사용)
 
@@ -1753,7 +1753,7 @@ Tabs:
 - 프로젝트 생성 중
 - 템플릿 적용 중
 - 자료 인덱싱 중
-- Container Loop 제안 생성 중
+- Task 제안 생성 중
 - Task Execution 중
 - 산출물 생성 중
 - Result 정리 중
@@ -1764,7 +1764,7 @@ Loading UI 원칙:
 
 - spinner만 보여주지 않는다.
 - 현재 수행 중인 업무 단계와 예상 output을 짧게 표시한다.
-- 진행 중인 Agent Instance와 사용 자료를 함께 표시한다.
+- 진행 중인 에이전트와 사용 자료를 함께 표시한다.
 
 Example:
 
@@ -1788,12 +1788,12 @@ Phase 없음:
 Task 없음 (Phase 안):
 
 - Task 추가 CTA
-- Container Loop 제안 받기 CTA
+- Task 제안 받기 CTA
 
 Agent 없음 (Task 안):
 
 - "이 Task에 배정된 Agent가 없습니다"
-- Container Loop 제안 받기 CTA
+- Task 제안 받기 CTA
 - Catalog에서 직접 추가 CTA
 - 새 에이전트 만들기 placeholder (P2)
 
@@ -1817,7 +1817,7 @@ memory 없음:
 - 템플릿 적용 실패
 - 파일 파싱 실패
 - 재인덱싱 실패
-- Container Loop 제안 생성 실패
+- Task 제안 생성 실패
 - Task Execution 실패
 - 산출물 생성 실패
 - Result 정리 실패
@@ -1836,7 +1836,7 @@ Error UI 원칙:
 - 필요한 질문을 명확히 표시한다.
 - 답변 입력 field를 가까이 둔다.
 
-Container Loop 제안 검토 대기:
+Task 제안 검토 대기:
 
 - 제안 카드가 "초안" 톤으로 표시된다.
 - "검토 시작" action 제공.
@@ -1867,7 +1867,7 @@ Result 확정 대기:
 - 창작 프로젝트와 개발 프로젝트를 모두 담을 수 있는 중립성
 - 정보 밀도는 높지만 복잡해 보이지 않음
 - Agent가 도구가 아니라 역할 단위로 읽힘
-- Container Loop의 제안은 "초안(draft)" 톤, 확정된 항목은 "정식" 톤으로 명확히 구분
+- Task 제안은 "초안(draft)" 톤, 확정된 항목은 "정식" 톤으로 명확히 구분
 - Result는 changelog 톤으로 표현되어 변경의 양과 성격이 한눈에 읽힘
 
 피해야 할 것:
@@ -1960,7 +1960,7 @@ Delete badge:  Error Soft + Text Error
 - 프로젝트 유형 색상은 작은 badge, icon, selected accent 정도에만 사용한다.
 - 상태 색상은 텍스트/아이콘/label과 함께 사용한다.
 - 전체 화면이 하나의 색상 계열로 읽히지 않게 한다.
-- Container Loop 제안은 dashed border + 옅은 배경으로 확정 항목과 구분한다.
+- Task 제안은 dashed border + 옅은 배경으로 확정 항목과 구분한다.
 
 ### 11.5 Icons
 
@@ -1979,7 +1979,7 @@ Delete badge:  Error Soft + Text Error
 - ListTree: 재귀 Task
 - GitBranch 또는 Workflow: Agent 실행 흐름
 - Bot: Agent
-- Sparkles: Container Loop 제안
+- Sparkles: Task 제안
 - FileText: 자료/산출물
 - FileDiff: Result changelog
 - AlertTriangle: 충돌/주의
@@ -1992,7 +1992,7 @@ Delete badge:  Error Soft + Text Error
 - panel open/close는 160-220ms 범위의 짧은 transition을 사용한다.
 - Phase 펼침/접힘은 160-220ms의 height transition.
 - running 상태는 과도한 animation보다 subtle progress를 우선한다.
-- Container Loop 생성 중 상태는 subtle pulsing 또는 progress, sparkle 형태는 피한다 (요란하지 않게).
+- Task 제안 생성 중 상태는 subtle pulsing 또는 progress, sparkle 형태는 피한다 (요란하지 않게).
 - `prefers-reduced-motion`을 존중한다.
 
 ## 12. Prototype Content Requirements
@@ -2055,7 +2055,7 @@ Phase: 기획 정리
 - 코딩 에이전트 (System.Coder@v0.3)
 - 디버깅 에이전트 (System.Debugger@v0.2)
 
-### 12.4 Example Agent Instance with Delta
+### 12.4 Example 에이전트 with Delta
 
 ```
 Task: "소재 검색"
@@ -2068,7 +2068,7 @@ Instance: 조사 에이전트
   Remove: (없음)
 ```
 
-### 12.5 Example Container Loop Proposal
+### 12.5 Example Task 제안 (Proposal)
 
 ```
 Container: "주제 선정" Task (자식 Task 제안)
@@ -2100,7 +2100,7 @@ Memory candidates:
 
 ### 12.7 Example Approval Items
 
-- Container Loop 제안 검토 — "주제 선정" Task의 자식 구성 3개
+- Task 제안 검토 — "주제 선정" Task의 자식 구성 3개
 - Result 확정 — "최종 주제 선정" Task의 Result
 - 사용자 전역 메모리 저장 제안
 - 1장 초안 자료 반영 승인
@@ -2121,17 +2121,17 @@ Memory candidates:
 - 캔버스 Task 선택 시 Right Panel의 Task Detail 갱신
 - 재귀 자식 Task 진입 (Task Detail 또는 nested view)
 - Task Detail의 Detail/Agents/Knowledge/Run/Result/History/Assistant tab 전환
-- Task 추가 두 진입점: "직접 추가" (form) / "구성 제안 받기" (Container Loop)
-- **"구성 제안 받기"** 클릭 → Right Panel Assistant tab(S19) 활성 + 의도 입력 영역에 포커스
+- Task 추가 두 진입점: "직접 추가" (form) / "Task 제안 받기"
+- **"Task 제안 받기"** 클릭 → Right Panel Assistant tab(S19) 활성 + 의도 입력 영역에 포커스
 - **Assistant tab** 에서 의도 입력 → mock 명확화 질문 1-2회 → mock 제안 생성 → Main이 S16 Proposal Review로 전환
 - **S16 카드** [수정] 클릭 → 카드 inline 확장 (form 모드) — 다른 카드는 compact 유지
 - **S16 카드** [제외] 클릭 → 해당 카드 회색 처리/제거
-- **S16 카드 안의** [원본+delta 편집] 클릭 → S17 Agent Instance Editor (drawer slide-in)
+- **S16 카드 안의** [원본+delta 편집] 클릭 → S17 에이전트 편집 (drawer slide-in)
 - **S17** 에서 delta 편집 + [적용] → drawer 닫힘 + S16 카드의 Agent row 갱신 (highlight pulse)
 - **Assistant tab** 에서 자연어 수정 요청 (mock) → S16 해당 항목 즉시 갱신 + highlight pulse + Assistant 응답에 변경 요약
 - **S16** 의 [수정 후 확정] / [모두 그대로 받기] 클릭 → proposal → 정식 Task로 캔버스 반영, Assistant 메시지 "확정했어요" + 세션 종료
-- Agent Assignment에서 Agent Instance 추가/제거
-- Agent Instance Editor (S17) 진입 (S06에서도 동일하게 drawer)
+- Agent Assignment에서 에이전트 추가/제거
+- 에이전트 편집 (S17) 진입 (S06에서도 동일하게 drawer)
 - Run 버튼 클릭 시 Task Execution View 표시 (running state)
 - running state에서 completed로 전환하는 demo action → Result View (S18) 표시
 - Result View에서 "확정" 액션 → Task completed로 전환
@@ -2152,7 +2152,7 @@ Prototype에서 실제 AI 실행은 필요하지 않다. 단, state transition�
 - Phase 펼침/접힘은 keyboard로 토글 가능해야 한다.
 - 캔버스 노드(Phase / Task)는 keyboard selection에 대응할 수 있어야 한다.
 - panel과 modal은 Escape로 닫을 수 있어야 한다.
-- running/loading 상태와 Container Loop 진행 상태는 screen reader가 읽을 수 있는 live region을 고려한다.
+- running/loading 상태와 Task 제안 진행 상태는 screen reader가 읽을 수 있는 live region을 고려한다.
 - changelog operation badge는 텍스트도 함께 제공한다.
 - 긴 Task명, 프로젝트명, 파일명은 ellipsis와 tooltip을 함께 사용한다.
 
@@ -2163,18 +2163,18 @@ High-fidelity prototype 완료 전 확인할 항목:
 - 1440 x 900에서 주요 화면이 겹치지 않는다.
 - 1280 x 800에서 우측 panel collapse 또는 layout 전환이 정상이다.
 - 1024 x 768에서 좌측 sidebar compact mode가 가능하다.
-- 캔버스 Phase / Task 노드 텍스트와 Agent Instance chip이 노드 밖으로 넘치지 않는다.
+- 캔버스 Phase / Task 노드 텍스트와 에이전트 chip이 노드 밖으로 넘치지 않는다.
 - 버튼 텍스트가 줄바꿈으로 깨지지 않는다.
 - 상태 badge가 색상만으로 의미를 전달하지 않는다.
-- Container Loop 제안이 확정 항목과 시각적으로 명확히 구분된다.
+- Task 제안이 확정 항목과 시각적으로 명확히 구분된다.
 - S16 카드의 compact 모드 ↔ inline expand 모드 전환이 부드럽고 다른 카드를 흔들지 않는다.
-- S17 Agent Instance Editor drawer가 S16 카드를 가리지 않고 동시에 보인다.
+- S17 에이전트 편집 drawer가 S16 카드를 가리지 않고 동시에 보인다.
 - Assistant tab과 S16의 자연어 수정 연동이 mock 시나리오에서 자연스럽게 동작한다 (highlight pulse + Assistant 응답).
-- Agent Instance의 base + delta가 한눈에 읽힌다.
+- 에이전트의 base + delta가 한눈에 읽힌다.
 - Result의 changelog가 변경 종류별로 명확히 구분된다.
 - 프로젝트 생성 흐름이 3분 안에 이해 가능하다.
 - 캔버스에서 Phase 흐름과 Task별 참여 Agent가 5초 안에 파악된다.
-- Container Loop 의뢰 흐름 (의도 입력 → 제안 → 검토 → 확정) 이 첫 사용자에게도 이해된다.
+- Task 제안 요청 흐름 (의도 입력 → 제안 → 검토 → 확정) 이 첫 사용자에게도 이해된다.
 - Knowledge View가 단순 파일 트리가 아니라 작업 자료 구조로 보인다.
 - 파일 충돌 상태가 어디서 발생했고 무엇을 해야 하는지 명확하다.
 - Approval Inbox의 승인 대상(제안 / Result / Memory / Sync)이 종류별로 구분된다.
@@ -2187,9 +2187,9 @@ High-fidelity prototype 완료 전 확인할 항목:
 - 사용자가 세 템플릿이 동등한 프로젝트 시작점임을 이해한다.
 - 사용자가 템플릿 선택 후 어떤 자료/Phase/Task/Agent가 생성되는지 이해한다.
 - 사용자가 캔버스에서 Phase 단위 흐름과 Task 단위 실행을 함께 설명할 수 있다.
-- 사용자가 Container Loop 제안을 받아 검토하고 그대로 받기 / 수정 / 거부를 자연스럽게 사용한다.
-- 사용자가 Task별 참여 Agent Instance를 확인하고 변경할 수 있다.
-- 사용자가 Agent Instance의 원본 + delta를 이해하고 가벼운 delta를 적용할 수 있다.
+- 사용자가 Task 제안을 받아 검토하고 그대로 받기 / 수정 / 거부를 자연스럽게 사용한다.
+- 사용자가 Task별 참여 에이전트를 확인하고 변경할 수 있다.
+- 사용자가 에이전트의 원본 + delta를 이해하고 가벼운 delta를 적용할 수 있다.
 - 사용자가 Task에 재귀 자식 Task가 있다는 것을 캔버스에서 인지하고 자식 화면으로 진입할 수 있다.
 - 사용자가 Task 상세에서 실행 전 필요한 자료, 단계, Agent 흐름을 확인할 수 있다.
 - 사용자가 Task를 실행하고 Result(작업 요약 + changelog + 결정)를 확인 후 확정한다.
@@ -2206,10 +2206,10 @@ High-fidelity prototype 완료 전 확인할 항목:
 - 캔버스에서 Phase를 항상 펼쳐 두는 default를 둘지, 사용자가 명시적으로 펼치게 할지.
 - Phase 간 연결을 stage column 구조로 갈지, 좌우/상하 linear graph 구조로 갈지.
 - Task 노드 안에 입력/출력 자료를 얼마나 노출할지.
-- Agent Instance chip의 delta 표시 방식 — 작은 점 / 별표 / 변경 카운트 중 어느 것이 가장 직관적인지.
-- Container Loop 제안의 reasoning summary를 일반 사용자에게 어디까지 노출할지.
-- Container Loop Assistant 대화 세션의 시각적 archived 처리 (Task 단위 분리 / 이전 세션 복귀 가능 여부).
-- Assistant tab의 default open 정책 — 매번 열어둘지, 의뢰 가능한 컨텍스트에서만 열지.
+- 에이전트 chip의 delta 표시 방식 — 작은 점 / 별표 / 변경 카운트 중 어느 것이 가장 직관적인지.
+- Task 제안의 reasoning summary를 일반 사용자에게 어디까지 노출할지.
+- Task 제안 Assistant 대화 세션의 시각적 archived 처리 (Task 단위 분리 / 이전 세션 복귀 가능 여부).
+- Assistant tab의 default open 정책 — 매번 열어둘지, 요청 가능한 컨텍스트에서만 열지.
 - 자연어 수정 시 S16 highlight pulse의 강도와 지속 시간.
 - Result View의 changelog에서 inline diff view를 MVP에 포함할지, P1로 둘지.
 - Result 확정의 "부분 승인" 입자 — 자료별 / changelog 항목별 / Decision 단독.
