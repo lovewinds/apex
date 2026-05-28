@@ -186,6 +186,13 @@ Execution Loop (Task 전용, Task 컨테이너 모드가 아닐 때)
   - Execution Loop 동작 → "Agent 실행 중", "[Agent명] 작업 중"
   - DAG → Task 상세에서 "Agent 실행 흐름" 정도의 이름으로
 
+### 4.3 Execution Loop 동시성·쓰기·실패 (2026-05-28 결정)
+
+- **자료 접근**: Execution Loop은 입력 자료를 사전 연결하지 않고 Project 자료(소스 트리 + `knowledge/`)에 직접 접근하며, 실제 참조한 파일·버전만 `used_input_versions`에 기록한다. 화면의 "입력 자료"는 실행 후 참조 목록.
+- **동시성**: MVP는 **단일 활성 Execution Loop** (자동 연쇄 실행·멀티 세션 제외와 같은 선상). 동시 실행 미지원 → 동시 update 충돌 없음.
+- **쓰기 권한 (P1, 동시성 도입 시)**: read 기본 / 쓰기 도구 호출 시 에스컬레이션 / project-level 단일 배타 write. 에스컬레이션은 **suspend-and-enqueue(FIFO)** — hold-and-wait 금지(lock-upgrade 교착 방지). write-grant 시 `used_input_versions` 대조 → 변경 시 Result "재검토 필요" flag, 자동 merge 없음(사용자 판단).
+- **실패**: 실패 시 Result 후보 failed 표기 + 변경 changelog 노출 → 사용자가 확정/거부. 자동 rollback·자동 재시도는 P1+.
+
 ## 5. 데이터 모델 스케치 (개념 수준, 세부는 후속)
 
 ```
@@ -284,8 +291,8 @@ Agent Instance
 3. **System Catalog 초기 sourcing** — MVP에 몇 개 에이전트부터 시작할지, 어떤 역할을 우선시할지.
 4. **Result changeset의 데이터 모델 세부** — operation 종류, diff 표현 방식, 사용자 가시화 형태.
 5. **Container Loop "제안 → 승인" UX의 구체 형태** — 03 hifi prd 단계에서 결정.
-6. **Phase의 완료 정의 세부** — 사용자가 "Phase 마무리"를 어떻게 표시할지 (단순 버튼? 결과 요약 작성?).
-7. **Task Execution 실패/재시도 정책** — Execution Loop 안 재시도 vs Container Loop 재호출.
+6. **Phase의 완료 정의 세부** — 사용자가 "Phase 마무리"를 어떻게 표시할지 (단순 버튼? 결과 요약 작성?). → 부분 결정(§ 4.3·02 § 8.5): MVP는 단순 확정 버튼 + 자동 Phase 전환 없음(다음 Phase는 Project Home 추천 + 수동 이동). 결과 요약 작성은 P1.
+7. ~~**Task Execution 실패/재시도 정책** — Execution Loop 안 재시도 vs Container Loop 재호출.~~ → **결정**(§ 4.3·02 § 8.7): 실패 시 Result failed 표기 → 사용자 확정/거부. 자동 rollback·자동 재시도는 P1+.
 8. **Project-level Container Loop** — 자유 프로젝트(템플릿 없이 시작) 지원을 MVP에 포함할지, 템플릿 기반만 우선할지.
 
 ---

@@ -438,6 +438,8 @@ Outputs:
   - 결정: 최종 주제
 ```
 
+MVP에서 `Inputs`는 사용자가 사전에 연결하는 항목이 아니라, Execution Loop이 실행 중 직접 접근해 **실제로 참조한 자료를 실행 후 채워 보여주는 목록**이다 (§ 8.3 입력 자료 접근). `Outputs`는 Result의 자료 변경 changelog(§ 5.11)에서 파생된다. 입력/출력의 명시적 편집은 P1.
+
 ### 5.7 Agent Assignment & Instance Panel
 
 Agent Assignment Panel은 Task에 참여할 Agent Instance를 배정하고, 각 Instance의 delta를 확인/편집하는 UI다.
@@ -469,26 +471,70 @@ MVP에서는 다음 동작에 집중한다.
 
 ### 5.8 Container Loop Proposal Review
 
-Container Loop이 산출한 제안을 사용자가 검토/승인하는 화면이다.
+Container Loop이 산출한 제안을 사용자가 검토/승인하는 화면이다. 우측의 **Project Architect Assistant** (§ 5.13)와 함께 동작한다 — 대화로 의도를 수렴하고, 이 화면에서 정형화된 제안을 검토·수정한다.
 
 대상:
 
-- Project 자유 시작 시 — Phase 후보 제안
-- Phase 정의 시 — Phase 안의 Task 후보 + Agent 구성 + 실행 흐름 제안
-- Task 정의 시 (컨테이너 모드) — 자식 Task 후보 + Agent 구성 + 실행 흐름 제안
+- (P1) Project 자유 시작 시 — Phase 후보 제안
+- (MVP 제외) Phase 정의 시의 Task 후보 제안 — Phase는 단순 form 기반 생성 (이름·설명·위치) 으로 한정. Container Loop은 활용 안 함.
+- (P0) **Task 정의 시 (컨테이너 모드)** — 자식 Task 후보 + Agent 구성 + 실행 흐름 제안. MVP의 핵심 진입점.
 
-요소:
+#### 진입점
+
+Task에는 두 진입점이 있다.
+
+- **(a) 직접 추가** — 단순 form (이름·설명·Agent 직접 선택). 의도가 명확할 때.
+- **(b) 구성 제안 받기** — Container Loop 의뢰. Project Architect Assistant 대화 → S16 검토 화면.
+
+#### 요소
 
 - 제안 컨텍스트 (어떤 의도/입력으로부터 만들어졌는지)
-- 제안된 하위 노드 목록 (Phase / Task)
-- 각 노드의 제안된 Agent Instance(원본 + delta 후보)
-- 제안된 실행 흐름(DAG, 친화적 표현)
-- 사용자 액션
-  - 그대로 받기
-  - 항목별 수정 (이름·설명·Agent·delta·순서·자식 추가/제거)
-  - 거부 (다시 제안 요청 또는 사용자가 직접 작성)
+- 제안된 하위 노드 목록 (Task 카드 list)
+- 각 카드의 정보 (compact 모드)
+  - Task 이름
+  - 제안된 Agent Instance chip 목록 (원본 + delta marker)
+  - 제안된 실행 흐름 한 줄 요약 (예: "인터뷰 → 조사 → 검증 → 정리")
+  - 카드 액션: [수정] / [제외]
+- 화면 단위 액션
+  - 모두 그대로 받기
+  - 수정 후 확정
+  - 다시 제안 요청
+  - 전부 거부
 
-제안은 사용자 승인 전에는 데이터로 확정되지 않는다 (proposal 상태로 별도 보관).
+#### 카드 [수정] = inline 확장 (form 모드)
+
+카드의 [수정]을 누르면 **그 자리에서 카드가 확장**되어 form 모드가 된다. 다른 카드는 compact 유지. 검토 흐름이 끊기지 않게.
+
+inline 편집 가능 항목:
+
+- 이름 (text input)
+- 목표·설명 (textarea, 선택)
+- Agents (실행 순서) — drag handle로 순서 변경, 각 항목에 [원본+delta 편집] / [제거]
+- + Catalog에서 Agent 추가 (dropdown picker, MVP)
+- 실행 흐름 (Agent 순서 기반 자동 표시 — 병렬/분기는 P1)
+- 입력/출력 자료 연결 (선택, 기본 비어 있음 — 확정 후 Task Detail에서 채울 수 있음)
+- 카드 단위 액션: [완료] / [취소]
+
+#### Agent delta 편집 = S17 drawer 분리
+
+카드의 [원본+delta 편집] 버튼은 **S17 Agent Instance Editor**를 우측 drawer로 연다. S16 카드는 그대로 유지 — 사용자가 검토 컨텍스트를 잃지 않게 한다.
+
+S17 drawer에서는:
+
+- base 원본 정보 (System.X@vN)
+- add / replace / remove delta 편집
+- 자식 Task 자동 상속 toggle
+- 원본 버전 갱신 알림(있을 때) + 비교 보기
+
+상세는 § 5.14 Agent Instance Editor 및 03 § 8 S17 참고.
+
+#### 자연어 수정 (Assistant 연동)
+
+사용자가 우측 Assistant tab에 자연어로 수정 요청을 보내면 (예: "두 번째 Task의 조사 Agent에 검색 출처 제한 추가해줘") 시스템이 적용하고 S16 화면이 즉시 갱신된다. 변경된 항목은 짧은 highlight pulse로 표시되고, Assistant 응답 메시지에 변경 요약 한 줄이 함께 온다.
+
+#### 제안의 데이터 상태
+
+제안은 사용자 승인 전에는 데이터로 확정되지 않는다 (proposal 상태로 별도 보관). 캔버스에는 "초안" 톤으로 표시된다. [수정 후 확정] 또는 [모두 그대로 받기]를 누른 시점에 정식 Task로 캔버스에 반영된다.
 
 ### 5.9 Knowledge View
 
@@ -566,6 +612,92 @@ MVP에서는 다음 항목을 우선한다.
 - 사용자 전역 메모리 저장 승인
 - 편집 중 외부 파일 변경 충돌 처리
 - 위험 파일 쓰기 승인
+
+### 5.13 Project Architect Assistant
+
+Project Architect Assistant는 **Container Loop의 의도 수렴과 자연어 수정**을 담당하는 대화형 인터페이스다.
+
+#### 위치
+
+- 우측 Right Panel의 새 tab "Assistant"
+- Task Detail의 다른 tab(Detail / Agents / Knowledge / Run / Result / History)과 같은 레이어에 위치
+- 검토 화면(S16)이 Main에 표시될 때 함께 보이도록 default open
+
+#### 페르소나
+
+- 단일 페르소나 — "Project Architect"
+- Task definition, Agent 구성, 실행 흐름을 짜는 데 특화된 어시스턴트 역할
+- 일반 대화봇이 아님 — 제품 컨텍스트(Project / Phase / 현재 Task / 자료)를 기본 인지
+
+#### 동작 흐름
+
+```txt
+1. 사용자가 의도를 자연어로 입력
+   예: "이 Phase에서 책 주제를 결정하고 싶어요. AI와 직장인 관련."
+
+2. 시스템이 의도를 평가
+   - 충분히 명확하면: 즉시 제안 생성 → S16 검토 화면 표시
+   - 모호하면: 명확화 질문 1~3개 → 사용자 답변 → 충분해지면 제안
+
+3. 제안이 만들어지면 S16 Proposal Review가 Main에 표시되고,
+   Assistant 메시지로 "n개의 자식 Task를 제안했어요. 왼쪽에서 검토하세요."
+   + 핵심 요약 1~3줄.
+
+4. 사용자가 자연어 수정 요청
+   예: "2번 Task의 조사 Agent에 검색 출처: 메이저 언론사 위주 추가해줘."
+
+5. 시스템이 적용:
+   - S16의 해당 카드/항목을 즉시 갱신 (highlight pulse)
+   - Assistant 응답에 "적용했어요. ②번 Task 조사 Agent의 추가 지침에 'X' 가
+     반영됐어요." 한 줄 요약.
+
+6. 사용자가 [수정 후 확정] 또는 [모두 그대로 받기] 액션 시
+   - 초안이 정식 Task로 캔버스 반영
+   - Assistant 메시지: "확정했어요. 캔버스에서 확인하세요."
+```
+
+#### MVP 제약
+
+- 대화 세션은 **컨테이너(Phase / Task) 단위**로 분리. 한 Task의 Container Loop 의뢰가 끝나면 해당 세션은 archived.
+- 같은 컨테이너에 다시 의뢰하면 **새 세션으로 시작**한다 (archived된 이전 대화를 이어 가지 않음). 이전 대화 컨텍스트 재개는 P1+.
+- 멀티 세션 동시 진행은 MVP 제외 (한 번에 한 컨테이너의 의뢰).
+- 자연어 수정으로 처리 가능한 범위는 S16에서 클릭으로 가능한 모든 편집 + Agent Instance delta 까지. 그 외 동작(예: 캔버스 전체 구조 변경)은 거부 또는 "캔버스에서 직접 해주세요" 응답.
+- 일반 채팅(프로젝트 무관 잡담, deep research)은 MVP 범위 외. Assistant는 "Container Loop 의뢰 처리에 집중되어 있습니다" 정도로 응답.
+
+#### UI 요구
+
+- 채팅 메시지 표시 영역 + 입력 영역
+- 사용자 메시지와 시스템 메시지를 시각적으로 구분 (강한 채팅 bubble은 피하고 가벼운 흐름)
+- 메시지 안에서 S16 항목을 가리키는 anchor link 가능 (예: "②번 Task" 클릭 시 해당 카드로 scroll/highlight)
+- 시스템이 진행 중일 때 inline status (예: "Agent 구성을 검토하는 중...")
+- 길어진 대화는 panel 안에서 scroll, 최신 메시지가 하단 고정
+
+### 5.14 Agent Instance Editor
+
+Agent Instance Editor는 Agent Instance의 **원본(versioned) + delta(add / replace / remove)** 를 확인하고 편집하는 화면이다. S16 카드의 [원본+delta 편집] 또는 S06 Agent Assignment Panel에서 진입한다.
+
+#### 위치
+
+- 우측 drawer 형태. 진입 시 main 컨텍스트(S16 또는 Task Detail)는 그대로 유지.
+- 사용자가 검토 또는 작업 흐름을 잃지 않게 한다.
+
+#### 요소
+
+- Base 원본 정보 (System.X@vN) + role summary
+- 적용된 delta
+  - Add — 추가 지침 / 추가 도구 / 추가 출처 정책 등
+  - Replace — 도구 교체 / 출력 형식 교체 등
+  - Remove — 제외 항목
+- 자식 Task 자동 상속 toggle
+- 사용 중인 Task 표시
+- 원본 버전 갱신 알림 (있을 때) + [비교 보기]
+- 적용 / 취소 actions
+
+#### MVP 제약
+
+- delta 편집은 **form + 자유 텍스트** 혼합. 사전 정의된 항목 (검색 출처, 도구 ID 등)은 선택지로 제공하고, 자유 텍스트(추가 지침)는 textarea.
+- 새 원본을 System Catalog에 등록하는 entry는 placeholder만 둠 (P2).
+- 원본 갱신 알림의 [비교 보기]는 P1 — MVP는 알림 표시 + 명시적 "v0.3으로 갱신" 버튼만.
 
 ## 6. 정보 구조
 
@@ -753,19 +885,54 @@ archived
 
 ### 8.2 Container Loop Lifecycle
 
-Container Loop은 Project / Phase / Task 컨테이너에서 동작한다.
+Container Loop은 컨테이너 단위에서 동작한다. MVP의 주 진입점은 **Task 컨테이너 모드(자식 Task 제안)**이며, Project 자유 시작 시 Phase 후보 제안은 P1, Phase 안의 Task 후보 제안은 MVP 제외(Phase는 단순 form).
+
+#### 인터페이스 모델 (D안 — 대화 + 검토 화면 혼합)
 
 ```txt
-1. 사용자가 컨테이너(Project/Phase/Task)의 의도/목표를 명시한다.
-2. Container Loop이 입력 의도 + 부모 컨텍스트를 받아 다음을 산출한다:
-   - 하위 노드 후보 (Phase / Task)
+1. [Assistant] 사용자가 컨테이너의 의도를 자연어로 입력
+   - 우측 Project Architect Assistant tab에서 대화 시작
+   - 예: "이 Task에서 책 주제를 결정하고 싶어요. AI와 직장인 관련."
+
+2. [Assistant] 시스템이 명확화 질문 (필요한 경우만)
+   - 충분히 명확하면 바로 3단계로 넘어감
+   - 모호하면 1~3개 질문 → 사용자 답변
+
+3. [Container Loop] 산출
+   - 하위 노드 후보 (Task)
    - 각 Task의 Agent Instance 후보 (원본 + 제안 delta)
    - 각 Task의 Agent 실행 흐름 (DAG)
-3. 산출물은 proposal 상태로 보관된다.
-4. 사용자가 Approval Inbox 또는 Container Loop Proposal Review에서 검토한다.
-5. 사용자는 그대로 받기 / 항목 수정 / 거부 중 선택.
-6. 승인된 항목만 실제 Phase·Task·Agent Instance로 확정된다.
+
+4. [Main → S16] Proposal Review 화면이 Main에 표시됨
+   - 카드 list로 제안 표시 (compact 모드)
+   - 카드 단위 [수정] / [제외], 화면 단위 [모두 그대로 받기] / [수정 후 확정] / [다시 제안 요청] / [전부 거부]
+   - 우측 Assistant 메시지: "n개의 자식 Task를 제안했어요. 왼쪽에서 검토하세요." + 1~3줄 요약
+
+5. [수정 — 두 경로]
+   a. 카드 [수정] 클릭 → 카드 inline 확장 (form 모드)
+      - 이름·목표·Agent 추가/제거/순서·실행 흐름·입출력 자료 연결을 같은 자리에서 편집
+      - Agent Instance delta 편집은 카드 안의 [원본+delta 편집] → S17 drawer
+   b. Assistant tab에 자연어 수정 요청
+      - 시스템이 적용 → S16 해당 항목 즉시 갱신 (highlight pulse) + Assistant 응답에 변경 요약
+
+6. [확정]
+   - 사용자가 [수정 후 확정] 또는 [모두 그대로 받기] 클릭
+   - proposal → 정식 Task / Agent Instance로 캔버스에 반영
+   - Assistant 메시지: "확정했어요. 캔버스에서 확인하세요."
 ```
+
+#### 데이터 상태
+
+- 제안은 사용자 승인 전에는 데이터로 확정되지 않는다 (proposal 상태로 별도 보관).
+- 캔버스에는 "초안" 톤(dashed border)으로 표시.
+- 확정 시점에 정식 Task로 전환되고, 캔버스 톤도 정식으로 바뀐다.
+
+#### 명확화 질문 트리거
+
+"즉시 제안"과 "명확화 질문" 사이의 분기(위 2단계)는 **흐름을 막는 결정이 아니다.** 시스템이 질문을 생략하고 곧장 제안을 내놓아도, 사용자는 S16 수정과 Assistant 자연어 수정으로 결과를 수렴시킬 수 있기 때문이다. 따라서 트리거 임계값은 정확도보다 UX 품질의 문제이며, MVP는 단순 휴리스틱으로 시작한다.
+
+- 의도 입력에서 **도메인 / 기술 / 제약 중 둘 이상이 비어 있으면** 명확화 질문 1~3개를 던진다. 그 외에는 즉시 제안.
+- 임계값 정교화는 후속 튜닝 과제로 둔다(§ 15).
 
 ### 8.3 Task Execution Lifecycle
 
@@ -782,6 +949,10 @@ Execution Loop은 확정된 Task에서 동작한다.
 8. 프로젝트 자료와 메모리가 업데이트된다.
 9. Task가 completed 상태로 전환된다.
 ```
+
+#### 입력 자료 접근
+
+MVP에서 Task는 입력 자료를 사전에 일일이 연결(wiring)하지 않는다. Execution Loop이 실행 중 필요한 Project 자료(소스 트리 + `knowledge/`)에 **직접 접근**하고, 실제로 읽은 파일과 그 버전만 Task Execution의 `used_input_versions`에 기록한다. 따라서 Task Detail의 "입력 자료"는 사전 선언 목록이 아니라 **실행 후 참조한 자료 목록**으로 표시된다. (입력/출력 자료의 명시적 편집은 P1 — § 11.2.) 출력 측은 Result의 자료 변경 changelog(§ 5.11)가 담당한다.
 
 ### 8.4 Execution Visibility
 
@@ -811,6 +982,24 @@ Phase 완료는 **사용자 수동 확정**이다.
 - 하위 Task가 모두 completed여도 Phase는 자동 닫히지 않는다.
 - 사용자가 "이 Phase 마무리" 액션을 트리거하면 Phase가 done 상태로 전환된다.
 - Phase 완료 시 사용자는 선택적으로 Phase 단위 결과 요약 메모를 남길 수 있다 (P1, MVP에서는 단순 확정 버튼).
+- **다음 Phase로의 자동 전환은 없다.** 다음 Phase 진입은 Project Home의 "다음 추천 Task / Phase"(§ 5.4)가 안내하고, 사용자가 캔버스에서 직접 이동한다. (자동 advance를 두지 않는 것은 자동 연쇄 실행 금지 — § 2.2 — 와 같은 선상이다.)
+
+### 8.6 실행 동시성과 쓰기 권한
+
+MVP는 **한 번에 하나의 Execution Loop만 활성**으로 둔다. 자동 연쇄 실행(§ 2.2)과 멀티 세션 동시 진행(§ 5.13 MVP 제약)을 제외하는 것과 같은 선상이며, 단일 사용자 local-first 전제에서 동시 실행 충돌을 원천적으로 없앤다. 따라서 MVP에서는 "동일 자료를 여러 Task가 동시에 수정"하는 충돌이 발생하지 않고, 필요한 것은 외부 파일 변경 감지(§ 9.3)뿐이다.
+
+동시 실행은 P1에서 도입하며, 그때의 쓰기 권한 모델을 다음으로 정의한다 (Reader-Writer Lock 차용).
+
+- Execution Loop은 기본 **읽기 모드**로 동작하고, 여러 Loop이 Project 자료를 동시에 읽을 수 있다.
+- 쓰기 도구(파일 생성/수정 등)를 호출하는 시점에 해당 Loop의 권한이 **쓰기로 에스컬레이션**된다. 쓰기는 project-level 단일 배타 권한이다.
+- 에스컬레이션은 **suspend-and-enqueue** 방식이다 — 쓰기를 원하는 Loop은 자기 읽기 점유를 양보하고 쓰기 큐에 FIFO로 들어간다. (읽기를 쥔 채 대기하는 hold-and-wait는, 두 Loop이 동시에 쓰기로 올라갈 때 서로의 종료를 기다리는 lock-upgrade 교착을 일으키므로 금지한다.)
+- 프로젝트가 quiescent(활성 실행 Loop 없음)해지면 쓰기 큐의 head에 쓰기 권한을 부여한다.
+- 쓰기 권한 부여 시, 해당 Loop이 읽었던 입력 자료 버전(`used_input_versions`, § 8.3)을 현재 버전과 대조한다. 달라졌으면 Result를 "재검토 필요"로 표시한다(§ 9.3의 변경 경고 재사용). **자동 merge는 하지 않으며**, 사용자가 Result View(§ 5.11)에서 판단한다.
+
+### 8.7 실패와 재시도
+
+- Execution Loop이 실패하면 Result 후보를 **failed로 표시**하고, 실제로 발생한 자료 변경은 changelog로 노출한다. 사용자가 Result View(§ 5.11)에서 확정 또는 거부를 선택한다.
+- **자동 rollback과 자동 재시도는 MVP 범위가 아니다 (P1+).** 코딩 프로젝트는 실행 도중 실제 파일 쓰기(테스트 실행 등)가 필요하므로, 부분 쓰기가 남은 상태의 복구는 P1 이후로 둔다.
 
 ## 9. Knowledge and Storage Policy
 
@@ -988,12 +1177,17 @@ P0 기능은 MVP 데모와 검증에 반드시 필요하다.
 - 템플릿 기반 초기 자료/Phase/Task/Agent 구성 생성
 - 프로젝트 홈
 - Phase + Task 캔버스 조회
-- Phase 추가/삭제/이름·순서 수정
+- **Phase 단순 form 기반 추가/삭제/이름·순서 수정** (Container Loop 미사용)
+- Task 두 진입점: **(a) 직접 추가 form** / **(b) 구성 제안 받기**
 - Task 추가/삭제/이름·순서 수정
 - Task 재귀 자식 추가/진입 (UI 2단계)
-- Task별 Agent Instance 배정
-- Agent Instance delta 편집 (지침 추가, 도구 교체)
-- **Container Loop "제안 → 승인" UX** (Phase / Task / Agent 구성 제안)
+- Task별 Agent Instance 배정 (dropdown picker)
+- Agent Instance delta 편집 (지침 추가, 도구 교체) — S17 Agent Instance Editor drawer
+- **Container Loop "제안 → 승인" UX (D안 — 대화 + 검토 화면 혼합)**
+  - 우측 Project Architect Assistant tab (대화로 의도 수렴 + 자연어 수정)
+  - Main S16 Proposal Review (카드 list + inline 확장 수정)
+- S16 카드 inline 편집 (이름·목표·Agent·순서·입출력 자료)
+- 자연어 수정 → S16 자동 갱신 (highlight pulse)
 - Task 상세 조회 + Agent 실행 흐름 친화적 시각화
 - Task Execution 생성/실행 상태 표시
 - Result 생성 + 작업 요약 + 자료 변경 changelog + (선택) 결정
@@ -1012,11 +1206,14 @@ P0 기능은 MVP 데모와 검증에 반드시 필요하다.
 P1 기능은 제품 차별화를 강화한다.
 
 - Task 간 분기 의존성
+- Task 안 Agent 실행 흐름의 분기/병렬 표현
 - Task별 입력/출력 자료 편집
 - 산출물 version 관리
 - 프로젝트 자료 검색
+- Agent Catalog 둘러보기 화면 (역할 설명·예시 포함)
 - Agent Instance 원본 갱신 비교/적용 UI
 - 자식 Task에 자동 상속된 Instance 명시적 가시화
+- Project 자유 시작 시 Phase 후보 Container Loop 제안 (P0는 템플릿 기반만)
 - 템플릿 개선 제안
 - 사용자 전역 memory 관리 화면
 - 고급 실행 로그 제한 공개
@@ -1151,6 +1348,34 @@ P2 기능은 확장성과 고급 자동화를 위한 기반이다.
 5. 이후 다른 프로젝트의 Task Execution에서 retrieval 대상이 된다.
 ```
 
+### 12.9 Container Loop 의뢰 흐름 (Task 자식 구성 제안)
+
+```txt
+1. 사용자가 Task Detail에서 [구성 제안 받기] 클릭
+   → 우측 Right Panel의 Assistant tab 활성, 의도 입력란에 포커스.
+
+2. 사용자가 자연어로 의도 입력
+   예: "이 Task에서 책 주제를 결정하고 싶어요. AI와 직장인 관련."
+
+3. 시스템이 의도 평가
+   - 명확하면: 즉시 제안 생성 (4단계로)
+   - 모호하면: 명확화 질문 1~3개 ↔ 사용자 답변 (반복) → 충분해지면 4단계
+
+4. Container Loop이 제안 생성 → Main이 S16 Proposal Review로 전환
+   - 카드 list에 자식 Task 후보 표시 (compact)
+   - Assistant 메시지: "n개의 자식 Task를 제안했어요." + 핵심 요약 1~3줄
+
+5. 사용자가 검토·수정
+   a. 카드 [수정] → inline form 모드 (이름·목표·Agent·순서·입출력)
+   b. Agent별 [원본+delta 편집] → S17 Agent Instance Editor (drawer)
+   c. 또는 Assistant tab에 자연어 수정 요청
+      → 시스템이 적용, S16의 해당 항목 highlight pulse + Assistant 응답에 변경 요약
+
+6. 사용자가 [수정 후 확정] 또는 [모두 그대로 받기] 클릭
+   → proposal 상태 → 정식 Task·Agent Instance로 캔버스 반영
+   → Assistant 메시지: "확정했어요."
+```
+
 ## 13. UX 원칙
 
 - 첫 화면은 프로젝트 중심이어야 한다.
@@ -1163,6 +1388,9 @@ P2 기능은 확장성과 고급 자동화를 위한 기반이다.
 - 일반 사용자에게 agent loop, MCP, tool call, Container Loop, Execution Loop 같은 내부 용어를 전면 노출하지 않는다. 친화적 표현으로 매핑한다.
 - Agent는 기술 단위가 아니라 역할 단위로 표현한다. Agent Instance의 "원본 + delta"는 사용자에게 가시화한다.
 - 시스템이 만든 모든 제안(Container Loop 산출물)은 항상 **제안(proposal)** 으로 표시되고, 사용자가 **그대로 받기 / 수정 / 거부** 중 선택할 수 있어야 한다. 자동 확정은 금지.
+- Container Loop 의뢰는 **대화(Assistant tab) + 검토 화면(S16)** 의 혼합 인터페이스로 동작한다. "현재 안(current proposal)"의 single source of truth는 항상 S16이며, 대화는 의도 수집과 자연어 수정 채널이다.
+- 자연어 수정 요청은 S16에 즉시 반영되고, 변경 항목은 짧은 시각 신호(highlight pulse)와 Assistant 응답의 한 줄 요약으로 사용자에게 통지된다.
+- Assistant는 "Project Architect" 단일 페르소나로, 일반 채팅이 아니라 Container Loop 의뢰 처리에 집중되어 있음을 카피로 명확히 한다.
 - 자료는 단순 파일 목록이 아니라 프로젝트 유형별 작업 자료로 보여준다.
 - Result는 **작업 요약 + 자료 변경 changelog + (선택) 결정** 으로 표시한다. 한 줄 결과로 줄이지 않는다.
 - 산출물과 memory는 항상 source(어떤 Execution / Result)와 연결되어야 한다.
@@ -1197,15 +1425,13 @@ MVP가 성공했다고 판단할 수 있는 기준:
 - MVP 데모의 primary scenario를 도서 출판으로 둘지, 개인 코딩 프로젝트로 둘지.
 - Container Loop이 한 Task 안에 여러 Agent의 DAG를 어떤 패턴으로 생성하는지 (사전 정의된 패턴 카탈로그 vs 자유 생성).
 - Container Loop의 Agent 카탈로그 검색 모델 (키워드 / 임베딩 / 태그).
-- Container Loop 제안의 검토 UX — 모든 항목을 한 화면에 펼칠지, 단계별로 나눠 보여줄지.
 - Task 재귀 깊이 노출 — UI 기본 2단계 외에 3단계 이상을 어떤 진입 패턴으로 노출할지.
-- Task별 입력/출력 자료 연결을 MVP에서 편집 가능하게 할지, 조회 중심으로 둘지.
 - Result 반영 승인 정책을 모든 자료 업데이트에 적용할지, 주요 자료 덮어쓰기에만 적용할지.
 - Result의 changeset 데이터 모델 세부 (operation 종류, diff 표현).
 - 파일 충돌 처리 UI에서 diff view를 MVP에 포함할지.
 - SQLite를 MVP부터 사용할지, 초기에는 JSON index로 시작할지.
 - System Agent Catalog의 초기 sourcing 범위 및 버전 노출 정책.
-- Agent Instance delta 편집 UI — form 기반 vs free text 기반.
 - 사용자 전역 memory 후보를 언제 제안할지 (매 Execution / Phase 종료 / 사용자 트리거).
 - 템플릿 개선 제안을 MVP에서 화면에 노출할지, 데이터 구조만 남길지.
-- Project-level Container Loop를 자유 프로젝트(템플릿 없이 시작)에 MVP에서 지원할지.
+- ~~Container Loop Assistant의 명확화 질문 트리거 기준 — 어떤 의도 모호도에서 질문을 던질지.~~ → **결정**: non-blocking. MVP는 단순 휴리스틱(도메인/기술/제약 중 둘 이상 누락 시 질문, § 8.2). 임계값 정교화만 후속 튜닝 과제로 남김.
+- ~~Container Loop Assistant 대화 세션의 지속성 — 같은 컨테이너에 재의뢰할 때 이전 대화 컨텍스트를 이어 갈지, 새로 시작할지.~~ → **결정**: MVP는 재의뢰 시 새 세션으로 시작(§ 5.13). 이전 대화 재개는 P1+.

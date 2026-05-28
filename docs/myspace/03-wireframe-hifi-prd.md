@@ -171,9 +171,10 @@ MVP에서는 advanced view를 주요 화면의 접힌 drawer 또는 secondary ta
 | S13 | Memory Ledger | P1 | Project/User memory 확인과 출처 추적 |
 | S14 | Advanced Execution Log | P2 | 고급 사용자용 실행 로그 |
 | S15 | Settings | P2 | local storage, file sync, memory, advanced mode 설정 |
-| S16 | Container Loop Proposal Review | P0 | Phase/Task/Agent 구성 제안 검토와 승인 |
-| S17 | Agent Instance Editor | P0 | Agent Instance의 원본(versioned) + delta(add/replace/remove) 편집 |
+| S16 | Container Loop Proposal Review | P0 | Phase/Task/Agent 구성 제안 검토와 승인. 카드 inline 확장 + 자연어 수정 |
+| S17 | Agent Instance Editor | P0 | Agent Instance의 원본(versioned) + delta(add/replace/remove) 편집. S16 또는 S06에서 drawer로 진입 |
 | S18 | Result View | P0 | Task 완료 시 Result(작업 요약 + 자료 변경 changelog + 결정) 확인·확정 |
+| S19 | Project Architect Assistant | P0 | Container Loop 의도 수집 + 자연어 수정 대화 인터페이스. Right Panel의 Assistant tab |
 
 High-fidelity prototype은 P0 화면을 우선한다. P1 화면은 drawer, modal, tab, side panel 수준으로 포함해도 된다.
 
@@ -326,6 +327,9 @@ panel 내부 tabs:
 - Run (현재 실행)
 - Result (최근 Result preview)
 - History (Execution / Result 이력)
+- **Assistant** (Project Architect — Container Loop 의뢰 + 자연어 수정 대화)
+
+Assistant tab은 Container Loop이 진행 중이거나 진행 가능한 컨텍스트(빈 컨테이너 / 자식 제안 가능 Task)에서 default open. 그 외에는 사용자가 명시적으로 열 때 활성.
 
 High-fidelity 요구:
 
@@ -501,20 +505,39 @@ Example copy:
 ### MVP Canvas Interaction
 
 - Phase 선택 / 펼침 / 접힘
-- Phase 추가 / 삭제 / 이름·설명 수정 / 순서 변경
+- **Phase 추가 = 단순 form** (이름·설명·위치). Container Loop 미사용.
+- Phase 삭제 / 이름·설명 수정 / 순서 변경
 - Phase 수동 완료 확정
 - Task 선택
-- Task 추가 / 삭제 / 이름·설명 수정 / 순서 변경
+- **Task 추가 = 두 진입점**
+  - **(a) 직접 추가** — 단순 form (이름·설명·Agent 직접 선택)
+  - **(b) 구성 제안 받기** — Container Loop (Project Architect Assistant → S16)
+- Task 삭제 / 이름·설명 수정 / 순서 변경
 - Task 간 단순 의존성 추가/제거
-- Task별 Agent Instance 배정 (Container Loop 제안 활용 가능)
+- Task별 Agent Instance 배정 (직접 picker 또는 Container Loop 제안 활용)
 - 재귀 자식 Task 진입
 - 입력/출력 자료 연결 확인
 
-### Container Loop 트리거
+### Phase Add Form
 
-- Phase 헤더 또는 Task 노드에 "Task 구성 제안 받기" 액션이 있다.
-- 클릭 시 Container Loop이 실행되고, 결과는 S16 Proposal Review로 이동한다.
-- 캔버스에서는 해당 Phase/Task에 "제안 대기 중" 상태가 표시된다.
+Phase 추가는 작은 inline form 또는 modal로 처리한다.
+
+- 이름 (required)
+- 설명 (선택)
+- 삽입 위치 (앞 / 뒤 또는 drag로 배치 후 확정)
+- [추가] / [취소]
+
+Phase 자체는 Container Loop을 의뢰하지 않는다 — Phase 안의 Task에서 Container Loop을 의뢰하는 것이 MVP의 기본 경로.
+
+### Container Loop 트리거 (Task 단위)
+
+- Task 노드 또는 Task Detail의 [+ 구성 제안 받기] 액션이 진입점이다.
+- 빈 Phase에서 "Task 추가" 메뉴를 열면 두 옵션 — [+ 직접 Task 추가] / [+ 구성 제안 받기] — 가 표시된다.
+- [+ 구성 제안 받기] 클릭 시:
+  1. 우측 Right Panel의 Assistant tab(S19)이 활성, 의도 입력란에 포커스.
+  2. 캔버스의 해당 Task는 "제안 대기 중" (dashed border) 상태로 표시.
+  3. 제안 생성 완료 시 Main이 S16 Proposal Review로 전환.
+- 확정 시 정식 Task(또는 자식 Task들)로 캔버스에 반영.
 
 ### High-Fidelity Requirements
 
@@ -1038,65 +1061,114 @@ Project Memory와 User Memory를 확인하고 출처를 추적한다.
 
 ### Purpose
 
-Container Loop이 산출한 **하위 구조 제안**(Phase / Task / Agent 구성 / 실행 흐름)을 검토하고 그대로 받기 / 수정 / 거부한다.
+Container Loop이 산출한 **하위 구조 제안**(Task / Agent 구성 / 실행 흐름)을 검토하고 그대로 받기 / 수정 / 거부한다. 우측 Project Architect Assistant(S19)와 함께 동작 — 대화는 의도 수렴과 자연어 수정, 이 화면은 정형화된 제안의 **single source of truth**.
 
 ### Primary Content
 
 - Proposal context (어떤 컨테이너에서 어떤 의도로 만들어졌는지)
-- Proposed nodes (Phase 또는 Task list)
-- 각 노드의 제안된 Agent Instances (원본 + delta 후보)
-- 각 노드의 제안된 Agent 실행 흐름 (친화적 시각화)
+- Proposed nodes (Task card list)
+- 각 카드의 정보 (compact 모드)
+  - Task 이름
+  - 제안된 Agent Instance chip 목록 (원본 + delta marker)
+  - 제안된 실행 흐름 한 줄 요약
+  - 카드 액션: [수정] / [제외]
+- 화면 단위 액션
+  - 모두 그대로 받기
+  - 수정 후 확정
+  - 다시 제안 요청
+  - 전부 거부
 - Reasoning summary (advanced에서만 펼침, 일반 사용자에게는 한 줄 요약)
-- User actions
-  - 그대로 받기 (전체 승인)
-  - 항목별 수정
-  - 거부 + 다시 제안 요청
-  - 거부 + 사용자가 직접 작성
 
 ### Wireframe Requirements
 
-- 단일 modal/page로 모든 제안을 펼쳐서 보여주는 것이 기본.
-- 제안된 항목은 카드/리스트 형태로 표시한다.
-- 각 항목에 "수정" / "제외" 액션이 inline에 있다.
-- 화면 상단에 "그대로 받기" / "전부 거부" 등 일괄 액션.
-- 화면 하단에 "확정" / "다시 제안 요청" sticky action.
-- 제안은 데이터로 확정되기 전에는 프로젝트 캔버스에 정식 표시되지 않고, "초안" 상태로만 표시된다.
+- Main의 view로 표시 (modal 아님). 우측 Assistant tab(S19)이 함께 보이도록 한다.
+- 제안된 항목은 카드 list 형태로 표시한다.
+- 각 카드는 compact 모드와 inline 확장(form) 모드 두 가지를 갖는다.
+- compact 모드에서 [수정] → 같은 자리에서 카드 확장.
+- compact 모드에서 [제외] → 해당 카드 회색 처리 또는 제거.
+- 화면 상단 컨텍스트 라인: "{컨테이너 이름}의 자식 구성 제안 (초안)".
+- 화면 하단 sticky action bar: [모두 그대로 받기] / [수정 후 확정] / [다시 제안 요청] / [전부 거부].
+- 제안은 데이터로 확정되기 전에는 캔버스에 "초안" 상태로만 표시된다.
+
+### Inline Expand (Edit) Mode
+
+카드의 [수정]을 누르면 그 자리에서 카드가 확장되어 form 모드가 된다. 다른 카드는 compact 유지.
+
+inline 편집 가능 항목:
+
+- **이름** (text input, required)
+- **목표 / 설명** (textarea, 선택)
+- **Agents (실행 순서)** — drag handle로 순서 변경
+  - 각 row: 역할 이름 + 원본 (System.X@vN) + [원본+delta 편집] + [제거]
+  - delta가 있을 때 row에 delta 요약 한 줄 표시
+- **+ Catalog에서 Agent 추가** — dropdown picker (MVP)
+- **실행 흐름** — Agent 순서 기반 자동 표시. 병렬/분기 명시는 P1 (MVP는 선형).
+- **입력 자료 / 출력 자료 연결** (선택, 기본 비어 있음 — 확정 후 Task Detail에서 채울 수 있음)
+- 카드 단위 액션: [완료] / [취소]
+
+[원본+delta 편집]은 카드 안에서 호출되며 우측에 S17 Agent Instance Editor (drawer)를 슬라이드한다. S16 카드는 그대로 유지.
+
+### Natural Language Edit (Assistant 연동)
+
+우측 Assistant tab에서 자연어 수정 요청이 오면:
+
+1. 시스템이 요청을 해석해 해당 카드/항목에 변경 적용.
+2. S16 화면의 해당 항목이 즉시 갱신.
+3. 변경된 항목에 **짧은 highlight pulse** (1.5초 정도 강조 후 페이드).
+4. Assistant 응답 메시지에 변경 요약 한 줄 (예: "②번 Task 조사 Agent의 추가 지침에 '메이저 언론사 위주' 가 반영됐어요.").
+
+자연어 요청이 모호하거나 적용 불가능하면 Assistant 응답으로 명확화 질문을 던지고 S16은 변경하지 않는다.
 
 ### High-Fidelity Requirements
 
 - 제안 항목은 **"초안(draft)" 톤**으로 표시 — 대시 보더, 약간 옅은 배경.
-- 항목 내부 Agent Instance chip은 원본(System.X@vN)과 delta 요약을 함께 보여준다.
-- delta 후보는 사용자가 inline에서 수정·삭제할 수 있다.
+- compact 모드 카드는 220px 정도의 high-density. 확장 모드는 padding 16-24px 의 form-friendly density.
+- 항목 내부 Agent Instance chip은 원본(System.X@vN)과 delta marker(`*` 또는 점)를 함께 보여준다.
 - 실행 흐름은 step list 또는 가벼운 다이어그램으로 표현한다.
-- "확정" 버튼은 사용자가 검토를 마쳤다는 명시적 액션이며, 항상 강조 표시된다.
+- "수정 후 확정" 버튼은 사용자가 검토를 마쳤다는 명시적 액션이며, 항상 강조 표시된다.
+- highlight pulse는 부드러운 background flash로 (모션 감도 고려 — `prefers-reduced-motion` 시 짧은 outline만).
 
-### Example
+### Example (Compact)
 
 ```txt
-"주제 선정" Task의 자식 Task 구성 제안
+"주제 선정" Task의 자식 구성 제안 (초안)
 
-다음 자식 Task와 Agent 구성을 제안합니다. 검토 후 확정해 주세요.
+[1] 주제 선정을 위한 인터뷰                                  [수정] [제외]
+    Agents: ・인터뷰 (Interview@v0.1) ・조사 (Search@v0.2)
+            ・검증 (Verify@v0.1)
+    흐름:   인터뷰 → 조사 → 검증 → 결과 정리
 
-[1] 주제 선정을 위한 인터뷰
-    Agents:
-      - 인터뷰 에이전트 (System.Interview@v0.1)
-      - 조사 에이전트 (System.Search@v0.2)
-      - 검증 에이전트 (System.Verify@v0.1)
-    실행 흐름: 인터뷰 → 조사 → 검증 → 결과 정리
+[2] 소재 검색                                                [수정] [제외]
+    Agents: ・조사* (Search@v0.2 +delta) ・리뷰 (Reviewer@v0.2)
+    흐름:   조사 → 리뷰 → 결과 정리
 
-[2] 소재 검색
-    Agents:
-      - 조사 에이전트 (System.Search@v0.2)
-          + 추가 지침 후보: "검색 출처 — 메이저 언론사 위주"
-      - 리뷰 에이전트 (System.Reviewer@v0.2)
-    실행 흐름: 조사 → 리뷰 → 결과 정리
+[3] 최종 주제 선정                                           [수정] [제외]
+    Agents: ・인터뷰 (Interview@v0.1)
+    흐름:   인터뷰 → 결정 작성
 
-[3] 최종 주제 선정
-    Agents:
-      - 인터뷰 에이전트 (System.Interview@v0.1)
-    실행 흐름: 인터뷰 → 결정 작성
-
+──────────────────────────────────────────────────────────────────
 [모두 그대로 받기] [수정 후 확정] [다시 제안 요청] [전부 거부]
+```
+
+### Example (Inline Expand)
+
+```txt
+[1] 편집 중                                            [완료] [취소]
+─────────────────────────────────────────────────────────────────
+이름:    [ 주제 선정을 위한 인터뷰                              ]
+목표:    [ 사용자의 관심사를 인터뷰로 정리하고 후보를 좁힌다. ]
+
+Agents (실행 순서):
+  ⋮⋮ ① 인터뷰 (Interview@v0.1)        [원본+delta 편집] [제거]
+  ⋮⋮ ② 조사   (Search@v0.2)           [원본+delta 편집] [제거]
+  ⋮⋮ ③ 검증   (Verify@v0.1)           [원본+delta 편집] [제거]
+  [+ Catalog에서 Agent 추가]
+
+실행 흐름: 인터뷰 → 조사 → 검증 → 결과 정리
+  ▸ 병렬/분기로 바꾸기 (P1)
+
+입력 자료: (선택, 비어 있음)
+출력 자료: (선택, 비어 있음)
 ```
 
 ## S17. Agent Instance Editor
@@ -1104,6 +1176,12 @@ Container Loop이 산출한 **하위 구조 제안**(Phase / Task / Agent 구성
 ### Purpose
 
 Agent Instance의 **원본(versioned)** + **delta(add / replace / remove)** 를 확인하고 가볍게 편집한다.
+
+### Entry Points
+
+- **S16 카드의 [원본+delta 편집]** — Container Loop 제안 검토 중 Agent별 delta 편집
+- **S06 Agent Assignment & Instance Panel** — 이미 확정된 Task의 Agent Instance 편집
+- 진입 시 **side drawer**로 슬라이드. 호출한 화면(S16 카드 또는 S06 panel)은 그대로 유지되어 사용자가 검토/배정 컨텍스트를 잃지 않는다.
 
 ### Primary Content
 
@@ -1222,6 +1300,115 @@ Memory 후보:
   · User Memory (승인 필요) — "사용자는 주제 선정 시 시대성과 개인 경험의 교집합을 우선한다."
 
 [확정 (Task 완료)] [부분 승인] [거부]
+```
+
+## S19. Project Architect Assistant
+
+### Purpose
+
+Container Loop의 **의도 수집과 자연어 수정**을 담당하는 대화형 인터페이스. 사용자가 자연어로 의도/수정을 던지면 시스템이 명확화 질문이나 즉시 적용으로 응답한다. S16 Proposal Review와 함께 동작 — Assistant는 의도와 수정 채널, S16은 정형화된 제안의 single source of truth.
+
+### Location
+
+- 우측 Right Panel의 `Assistant` tab.
+- Container Loop이 진행 중이거나 진행 가능한 컨텍스트(빈 컨테이너 / 자식 제안 가능 Task)에서 default open.
+- 그 외에는 사용자가 명시적으로 열 때 활성.
+
+### Primary Content
+
+- 페르소나 표시 — "Project Architect" + 컨텍스트(현재 Phase / Task)
+- 대화 메시지 영역 (사용자 ↔ 시스템)
+- 시스템 진행 중 표시 (예: "Agent 구성을 검토하는 중...")
+- 의도 입력 영역 (textarea + 전송)
+- 대화 안의 anchor link (S16의 카드/항목을 가리킴)
+
+### Persona
+
+- **Project Architect** — Task definition, Agent 구성, 실행 흐름을 짜는 데 특화된 어시스턴트 역할.
+- 일반 대화봇이 아님. Container Loop 의뢰 처리에 집중되어 있음을 카피로 명확히 한다.
+- 제품 컨텍스트(Project / Phase / 현재 Task / 자료)를 기본 인지하며 매번 설명할 필요가 없다.
+
+### Flow
+
+```txt
+1. 의도 수집
+   사용자: 자연어 의도 입력
+   시스템: (a) 명확화 질문 1~3개 (모호한 경우) 또는 (b) 바로 제안 생성
+
+2. 제안 생성 통지
+   시스템 메시지:
+     "n개의 자식 Task를 제안했어요. 왼쪽에서 검토하세요."
+     - 핵심 요약 1~3줄
+   Main → S16 자동 표시
+
+3. 자연어 수정
+   사용자: "②번 Task의 조사 Agent에 검색 출처 — 메이저 언론사 위주 추가해줘."
+   시스템:
+     - S16의 해당 항목 즉시 갱신 + highlight pulse
+     - 응답: "적용했어요. ②번 Task 조사 Agent의 추가 지침에 'X' 가 반영됐어요."
+
+4. 확정 후 종료
+   사용자가 S16에서 [수정 후 확정] / [모두 그대로 받기] 시
+   시스템: "확정했어요. 캔버스에서 확인하세요."
+   세션 archived.
+```
+
+### Wireframe Requirements
+
+- panel 내부에서 message list + bottom input의 단순 chat 레이아웃.
+- 메시지 영역은 panel 내부 scroll. 최신 메시지가 하단 고정.
+- 사용자 / 시스템 메시지는 가벼운 시각 구분 (강한 채팅 bubble은 피한다 — 가벼운 흐름 톤).
+- 시스템 진행 중일 때 inline status indicator (예: spinner + 한 줄 설명).
+- 메시지 안의 anchor (예: "②번 Task")는 클릭 시 S16의 해당 카드로 scroll/highlight.
+- 의도 입력 영역은 textarea (Enter = 줄바꿈, Shift+Enter 또는 Send button = 전송 — MVP에서는 단순 Enter=전송도 허용).
+
+### High-Fidelity Requirements
+
+- panel 폭은 Right Panel 기준 (360-420px).
+- typography는 본문 14px, 메시지 timestamp 12px.
+- 시스템 메시지 안의 핵심 요약 1~3줄은 list 형태로 가독성 확보.
+- 진행 중 상태는 subtle progress (pulsing dot 또는 짧은 progress bar) — sparkle/요란한 모션은 피한다.
+- 대화 메시지가 길어질 때 collapse/접기 가능 (advanced).
+
+### MVP 제약
+
+- 대화 세션은 **컨테이너(Task) 단위**로 분리. 한 Task의 Container Loop 의뢰가 끝나면 세션 archived.
+- 멀티 세션 동시 진행은 MVP 제외 (한 번에 한 컨테이너의 의뢰).
+- 자연어 수정 처리 범위: S16에서 클릭으로 가능한 모든 편집 + Agent Instance delta 까지. 그 외 동작은 거부 또는 "캔버스에서 직접 해주세요" 응답.
+- 일반 채팅(프로젝트 무관 잡담, deep research)은 MVP 범위 외. Assistant는 "Container Loop 의뢰 처리에 집중되어 있습니다" 정도로 응답.
+
+### Example
+
+```txt
+Project Architect  ·  Task: 주제 선정
+──────────────────────────────────────
+
+You:
+  책의 주제를 결정하고 싶어요.
+  AI와 직장인 관련.
+
+Architect:
+  좋아요. 다음과 같이 자식 Task 3개를 제안했어요.
+  왼쪽에서 검토하세요.
+    · ①번: 인터뷰로 사용자 의도 정리
+    · ②번: 사례 조사 + 검토
+    · ③번: 최종 주제 선정
+
+You:
+  2번 Task 조사 Agent에 "검색 출처: 메이저
+  언론사 위주" 추가해줘.
+
+Architect:
+  적용했어요. ②번 Task 조사 Agent의 추가
+  지침에 '검색 출처 — 메이저 언론사 위주'
+  가 반영됐어요.
+
+  다른 수정 있나요?
+──────────────────────────────────────
+[                                    ]
+[ 메시지 입력                         ]
+[                                    ]
+                            [전송]
 ```
 
 ## 9. 핵심 컴포넌트
@@ -1384,25 +1571,74 @@ Memory 후보:
 
 ### 9.8 Proposal Card
 
-(신규 — Container Loop 산출물 표시 단위)
+(신규 — Container Loop 산출물 표시 단위. S16에서 사용.)
+
+#### Compact 모드
 
 정보:
 
-- Proposed node title (Phase / Task)
-- Proposed Agent Instance list
-- Proposed agent flow summary
+- Proposed node title (Task)
+- Proposed Agent Instance chip 목록 (delta marker 포함)
+- Proposed agent flow 한 줄 요약
 - Reason hint (advanced)
-- Per-item actions (수정 / 제외 / 그대로 받기)
+- Per-item actions: [수정] / [제외]
+
+#### Expand (Edit) 모드 — 카드 inline 확장
+
+정보:
+
+- 이름 input (text)
+- 목표 / 설명 textarea (선택)
+- Agents list (실행 순서) + drag handle + [원본+delta 편집] / [제거]
+- + Catalog에서 Agent 추가 (dropdown picker)
+- 실행 흐름 자동 표시 (Agent 순서 기반, MVP는 선형)
+- 입출력 자료 연결 (선택, 비어 있음 default)
+- 카드 액션: [완료] / [취소]
+
+전환은 같은 자리에서 height 변화. 다른 카드는 compact 유지.
+
+#### 상태
+
+- draft
+- editing (inline expand)
+- accepted
+- rejected
+- modified (자연어 또는 클릭 수정 후)
+- highlight_pulse (자연어 수정 직후 짧은 시각 강조)
+
+시각 톤: "초안(draft)" — dashed border, 옅은 배경. 확정 시 정식 톤(solid border)으로 전환.
+
+### 9.8.1 Inline Edit Form (Proposal Card용)
+
+(신규 — Proposal Card의 expand 모드를 구성하는 form 블록. 다른 곳에서 재사용 가능.)
+
+특징:
+
+- input, textarea, drag-reorderable list, dropdown picker, optional sections (입출력 자료) 의 조합
+- 카드 안에 자연스럽게 fit. floating modal 톤 아님.
+- 펼침/접힘 transition 160-220ms.
+
+### 9.8.2 Assistant Conversation Block
+
+(신규 — S19 Project Architect Assistant 의 메시지 영역과 입력 영역.)
+
+정보:
+
+- Persona header (페르소나 이름 + 현재 컨텍스트 — Phase / Task)
+- Message list (user / system 구분)
+- Inline status indicator (시스템 처리 중일 때)
+- Anchor link (메시지 안에서 S16 항목을 가리킴, 클릭 시 scroll/highlight)
+- Input area (textarea + 전송)
 
 상태:
 
-- draft
-- editing
-- accepted
-- rejected
-- modified
+- idle
+- collecting (의도 수렴 중)
+- generating (제안 생성 중)
+- editing (자연어 수정 처리 중)
+- finished (확정 후 archived)
 
-시각 톤: "초안(draft)" — dashed border, 옅은 배경.
+시각 톤: 가벼운 흐름. 강한 채팅 bubble은 피한다.
 
 ### 9.9 Agent Instance Detail Block
 
@@ -1881,13 +2117,21 @@ Memory candidates:
 - 프로젝트 생성 후 Project Home으로 이동
 - Home/Canvas/Knowledge/Artifacts/Memory view tab 전환
 - 캔버스에서 Phase 펼침/접힘
+- Phase 추가 form 트리거 (단순 modal 또는 inline)
 - 캔버스 Task 선택 시 Right Panel의 Task Detail 갱신
 - 재귀 자식 Task 진입 (Task Detail 또는 nested view)
-- Task Detail의 Detail/Agents/Knowledge/Run/Result/History tab 전환
-- "구성 제안 받기" 클릭 시 Container Loop Proposal Review (S16) 표시 (mock proposal)
-- Proposal Review에서 "그대로 받기" / "수정 후 확정" / "거부" 액션
+- Task Detail의 Detail/Agents/Knowledge/Run/Result/History/Assistant tab 전환
+- Task 추가 두 진입점: "직접 추가" (form) / "구성 제안 받기" (Container Loop)
+- **"구성 제안 받기"** 클릭 → Right Panel Assistant tab(S19) 활성 + 의도 입력 영역에 포커스
+- **Assistant tab** 에서 의도 입력 → mock 명확화 질문 1-2회 → mock 제안 생성 → Main이 S16 Proposal Review로 전환
+- **S16 카드** [수정] 클릭 → 카드 inline 확장 (form 모드) — 다른 카드는 compact 유지
+- **S16 카드** [제외] 클릭 → 해당 카드 회색 처리/제거
+- **S16 카드 안의** [원본+delta 편집] 클릭 → S17 Agent Instance Editor (drawer slide-in)
+- **S17** 에서 delta 편집 + [적용] → drawer 닫힘 + S16 카드의 Agent row 갱신 (highlight pulse)
+- **Assistant tab** 에서 자연어 수정 요청 (mock) → S16 해당 항목 즉시 갱신 + highlight pulse + Assistant 응답에 변경 요약
+- **S16** 의 [수정 후 확정] / [모두 그대로 받기] 클릭 → proposal → 정식 Task로 캔버스 반영, Assistant 메시지 "확정했어요" + 세션 종료
 - Agent Assignment에서 Agent Instance 추가/제거
-- Agent Instance Editor (S17) 진입 — base + delta 표시 + delta 편집
+- Agent Instance Editor (S17) 진입 (S06에서도 동일하게 drawer)
 - Run 버튼 클릭 시 Task Execution View 표시 (running state)
 - running state에서 completed로 전환하는 demo action → Result View (S18) 표시
 - Result View에서 "확정" 액션 → Task completed로 전환
@@ -1923,10 +2167,14 @@ High-fidelity prototype 완료 전 확인할 항목:
 - 버튼 텍스트가 줄바꿈으로 깨지지 않는다.
 - 상태 badge가 색상만으로 의미를 전달하지 않는다.
 - Container Loop 제안이 확정 항목과 시각적으로 명확히 구분된다.
+- S16 카드의 compact 모드 ↔ inline expand 모드 전환이 부드럽고 다른 카드를 흔들지 않는다.
+- S17 Agent Instance Editor drawer가 S16 카드를 가리지 않고 동시에 보인다.
+- Assistant tab과 S16의 자연어 수정 연동이 mock 시나리오에서 자연스럽게 동작한다 (highlight pulse + Assistant 응답).
 - Agent Instance의 base + delta가 한눈에 읽힌다.
 - Result의 changelog가 변경 종류별로 명확히 구분된다.
 - 프로젝트 생성 흐름이 3분 안에 이해 가능하다.
 - 캔버스에서 Phase 흐름과 Task별 참여 Agent가 5초 안에 파악된다.
+- Container Loop 의뢰 흐름 (의도 입력 → 제안 → 검토 → 확정) 이 첫 사용자에게도 이해된다.
 - Knowledge View가 단순 파일 트리가 아니라 작업 자료 구조로 보인다.
 - 파일 충돌 상태가 어디서 발생했고 무엇을 해야 하는지 명확하다.
 - Approval Inbox의 승인 대상(제안 / Result / Memory / Sync)이 종류별로 구분된다.
@@ -1959,9 +2207,10 @@ High-fidelity prototype 완료 전 확인할 항목:
 - Phase 간 연결을 stage column 구조로 갈지, 좌우/상하 linear graph 구조로 갈지.
 - Task 노드 안에 입력/출력 자료를 얼마나 노출할지.
 - Agent Instance chip의 delta 표시 방식 — 작은 점 / 별표 / 변경 카운트 중 어느 것이 가장 직관적인지.
-- Container Loop Proposal Review의 layout — 단일 modal vs 분리된 page vs split view.
 - Container Loop 제안의 reasoning summary를 일반 사용자에게 어디까지 노출할지.
-- Agent Instance Editor를 modal로 둘지, side drawer로 둘지.
+- Container Loop Assistant 대화 세션의 시각적 archived 처리 (Task 단위 분리 / 이전 세션 복귀 가능 여부).
+- Assistant tab의 default open 정책 — 매번 열어둘지, 의뢰 가능한 컨텍스트에서만 열지.
+- 자연어 수정 시 S16 highlight pulse의 강도와 지속 시간.
 - Result View의 changelog에서 inline diff view를 MVP에 포함할지, P1로 둘지.
 - Result 확정의 "부분 승인" 입자 — 자료별 / changelog 항목별 / Decision 단독.
 - 재귀 자식 Task 노출 — UI 기본 2단계 외 3단계 이상을 어떤 진입 패턴(breadcrumb / drill-down / tree)으로 노출할지.
