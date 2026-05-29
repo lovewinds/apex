@@ -1548,7 +1548,20 @@ input, textarea { font-family: inherit; }
 .phase__actions { display: flex; align-items: center; gap: 4px; }
 
 .phase__body { padding: 16px; }
-.phase__tasks { display: flex; flex-wrap: wrap; gap: 12px; }
+/* 스윔레인: Phase 본문을 가로 흐름 트랙으로. */
+.phase__track {
+  display: flex; align-items: flex-start; gap: 0;
+  overflow-x: auto; padding-bottom: 8px;
+}
+/* 트랙 항목 폭은 카드 폭으로 고정 — 서브트랙이 열려도 flex 형제(옆 Task)를 밀지 않는다.
+   align-items:flex-start 라 서브트랙은 max-content 폭으로 부모 박스 밖으로 흘러넘친다. */
+.track-item { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; flex-shrink: 0; width: 240px; }
+.flow-arrow {
+  flex-shrink: 0; align-self: flex-start;
+  margin-top: 24px; padding: 0 6px;
+  display: flex; align-items: center;
+  color: var(--color-label-assistive);
+}
 .phase__empty {
   padding: 18px;
   border: 1px dashed var(--color-line-normal-normal);
@@ -1591,11 +1604,52 @@ input, textarea { font-family: inherit; }
 .task-card__childbadge {
   display: inline-flex; align-items: center; gap: 3px;
   height: 24px; padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: var(--color-background-section);
   color: var(--color-label-neutral);
   font: var(--typo-caption-1); font-weight: var(--fw-medium);
+  cursor: pointer;
 }
+.task-card__childbadge:hover { border-color: var(--color-line-normal-normal); color: var(--color-label-strong); }
+.task-card__childbadge.is-open { background: color-mix(in oklab, var(--color-primary-normal) 10%, #fff); color: var(--color-primary-normal); }
+
+/* 자식 Task (재귀) — 부모 카드 아래 가로 흐름 서브트랙.
+   width:max-content 로 부모(240px) 밖으로 흘러넘쳐 가로로 펼쳐지되, 부모는 240px로 고정돼
+   옆 Task를 밀지 않는다. 정상 흐름이라 세로 공간은 자동 확보된다(아래 요소 침범 없음). */
+.task-subtrack {
+  display: flex; align-items: center; gap: 0;
+  width: max-content;
+  margin: 0 0 2px 14px; padding: 8px 10px;
+  border-left: 2px solid var(--color-line-normal-alternative);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--color-background-section);
+}
+.task-subtrack__label {
+  display: flex; align-items: center; gap: 4px; flex-shrink: 0;
+  margin-right: 8px;
+  font: var(--typo-caption-2); font-weight: var(--fw-semibold);
+  color: var(--color-label-alternative); letter-spacing: var(--track-caption-2);
+}
+.subflow-arrow { display: flex; align-items: center; color: var(--color-label-assistive); padding: 0 3px; }
+.task-card--child { background: var(--color-background-elevated-alternative, #fafafb); }
+.task-card__child-icon { color: var(--color-label-assistive); flex-shrink: 0; }
+
+/* 미니 카드 (서브트랙용) */
+.task-card--mini {
+  width: 136px; padding: 8px 10px;
+  box-shadow: none;
+  background: #fff;
+}
+.task-card--mini__head { display: flex; align-items: center; gap: 6px; }
+.task-card--mini .pill__dot { flex-shrink: 0; }
+.task-card--mini__title {
+  font: var(--typo-caption-1); font-weight: var(--fw-semibold);
+  color: var(--color-label-strong);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.task-card--mini__agents { display: flex; gap: 3px; margin-top: 6px; }
+.mini-dot { width: 6px; height: 6px; border-radius: 999px; flex-shrink: 0; }
 .task-card__meta {
   display: flex; align-items: center; gap: 8px;
   font: var(--typo-caption-2); letter-spacing: var(--track-caption-2);

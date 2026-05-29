@@ -158,7 +158,6 @@ const PROJECTS = [
       },
       {
         id: 't3', title: '1장 초안 작성', status: 'running', phaseId: 'ph3',
-        childCount: 3,
         // Agent Instance 별 delta + 출처 (문서 §7.8). delta marker = add/replace/remove 중 비어있지 않을 때.
         agentMeta: {
           writer:  { source: 'template', inherited: false, delta: { add: [], replace: [], remove: [] } },
@@ -169,11 +168,6 @@ const PROJECTS = [
           } },
           reviser: { source: 'template', inherited: false, delta: { add: [], replace: [], remove: [] } },
         },
-        children: [
-          { id: 't3c1', title: '1장 도입부 다듬기', status: 'pending' },
-          { id: 't3c2', title: '핵심 일화 보강',    status: 'pending' },
-          { id: 't3c3', title: '맺음 문단 정리',    status: 'pending' },
-        ],
         x: 600, y: 80, agents: ['writer', 'critic', 'reviser'],
         objective: '전체 구성과 1장 세부 내용을 바탕으로 1장 초안을 만든다.',
         inputs: ['전체 도서 구성', '1장 세부 내용', '독자와 기획 의도'],
@@ -188,6 +182,31 @@ const PROJECTS = [
         ],
         approvals: 1,
         sync: 'conflict',
+      },
+      // ── '1장 초안 작성'(t3)의 자식 Task (재귀, 문서 §7.5) — 부모 Agent Instance 자동 상속 ──
+      {
+        id: 't3c1', title: '1장 도입부 다듬기', status: 'completed', phaseId: 'ph3', parentId: 't3',
+        agents: ['writer'],
+        agentMeta: { writer: { source: 'template', inherited: true, delta: { add: [], replace: [], remove: [] } } },
+        objective: '독자가 첫 문단에서 시간 감각에 몰입하도록 도입부를 다듬는다.',
+        inputs: ['chapter-01 draft'], outputs: ['chapter-01 draft'], steps: [], approvals: 0,
+      },
+      {
+        id: 't3c2', title: '핵심 일화 보강', status: 'running', phaseId: 'ph3', parentId: 't3',
+        agents: ['writer', 'critic'],
+        agentMeta: {
+          writer: { source: 'template', inherited: true, delta: { add: [], replace: [], remove: [] } },
+          critic: { source: 'proposal', inherited: true, delta: { add: ['독자 적합성 — 30대 직장인 페르소나를 우선 가정'], replace: [], remove: [] } },
+        },
+        objective: '중반부 사례를 구체적인 개인 일화로 보강한다.',
+        inputs: ['chapter-01 draft', '비평 메모'], outputs: ['chapter-01 draft'], steps: [], approvals: 0,
+      },
+      {
+        id: 't3c3', title: '맺음 문단 정리', status: 'pending', phaseId: 'ph3', parentId: 't3',
+        agents: ['reviser'],
+        agentMeta: { reviser: { source: 'template', inherited: true, delta: { add: [], replace: [], remove: [] } } },
+        objective: '장의 메시지를 한 문단으로 정리해 맺는다.',
+        inputs: ['chapter-01 draft'], outputs: ['chapter-01 draft'], steps: [], approvals: 0,
       },
       {
         id: 't4', title: '1장 비평', status: 'completed', phaseId: 'ph3',

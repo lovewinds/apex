@@ -80,7 +80,7 @@ function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openMod
 
 function ProjectHome({ project, tweaks, onTab, updateProject }) {
   const meta = TYPE_META[project.template];
-  const activeTask = project.tasks.find(t => t.id === project.selectedTaskId) || project.tasks.find(t => t.status === 'running' || t.status === 'waiting_user');
+  const activeTask = project.tasks.find(t => t.id === project.selectedTaskId) || project.tasks.find(t => (t.status === 'running' || t.status === 'waiting_user') && !t.parentId);
   const layout = tweaks.homeLayout;
 
   return (
@@ -127,7 +127,7 @@ function ProjectHome({ project, tweaks, onTab, updateProject }) {
             진행 중 / 다음 태스크
             <div className="card__title-sub">{project.tasks.length}개 태스크</div>
           </div>
-          {project.tasks.filter(t => ['running', 'waiting_user', 'pending', 'blocked'].includes(t.status)).slice(0, 4).map(t => {
+          {project.tasks.filter(t => !t.parentId && ['running', 'waiting_user', 'pending', 'blocked'].includes(t.status)).slice(0, 4).map(t => {
             const agents = (t.agents || []).map(getAgent).filter(Boolean);
             return (
               <div key={t.id} className="active-row" onClick={() => { updateProject(p => ({ ...p, selectedTaskId: t.id })); onTab('canvas'); }} style={{ cursor: 'pointer' }}>
@@ -217,8 +217,9 @@ function ProjectHome({ project, tweaks, onTab, updateProject }) {
 // Mini canvas preview for Project Home (preview layout)
 function MiniCanvas({ project }) {
   const W = 580, H = 280;
-  const xs = project.tasks.map(t => t.x);
-  const ys = project.tasks.map(t => t.y);
+  const tasks = project.tasks.filter(t => !t.parentId);
+  const xs = tasks.map(t => t.x);
+  const ys = tasks.map(t => t.y);
   const minX = Math.min(...xs), maxX = Math.max(...xs) + 240;
   const minY = Math.min(...ys), maxY = Math.max(...ys) + 120;
   const scale = Math.min(W / (maxX - minX + 40), H / (maxY - minY + 40));
@@ -238,7 +239,7 @@ function MiniCanvas({ project }) {
                        stroke="rgba(112,115,124,0.4)" fill="none" strokeWidth="1.5" />;
         })}
       </svg>
-      {project.tasks.map(t => {
+      {tasks.map(t => {
         const p = norm(t.x, t.y);
         const w = 240 * scale - 4;
         const h = 80 * scale;
@@ -346,10 +347,19 @@ function PhaseFlowCanvas({ project, tweaks, updateProject, openModal, onComplete
 }
 
 function PhaseBlock({ phase, index, isLast, tasks, collapsed, onToggle, selectedTaskId, onSelectTask, addMenuOpen, onToggleAddMenu, onCloseAddMenu, openModal, onComplete, onDelete }) {
-  const total = tasks.length;
-  const done = tasks.filter(t => t.status === 'completed').length;
-  const proposals = tasks.filter(t => t.status === 'proposal_pending').length;
+  const topLevel = tasks.filter(t => !t.parentId);
+  const childrenOf = (id) => tasks.filter(t => t.parentId === id);
+  const total = topLevel.length;
+  const done = topLevel.filter(t => t.status === 'completed').length;
+  const proposals = topLevel.filter(t => t.status === 'proposal_pending').length;
   const approvals = tasks.reduce((s, t) => s + (t.approvals || 0) + (t.status === 'waiting_approval' ? 1 : 0), 0);
+  // 자식 Task 서브트랙은 한 번에 하나만 펼친다(아코디언). 기본은 첫 부모를 펼침.
+  const [openChildId, setOpenChildId] = useSt(() => {
+    const p = topLevel.find(t => childrenOf(t.id).length > 0);
+    return p ? p.id : null;
+  });
+  const isChildOpen = (id) => openChildId === id;
+  const toggleChild = (id) => setOpenChildId(cur => (cur === id ? null : id));
 
   return (
     <div className={`phase phase--${phase.status}${collapsed ? ' is-collapsed' : ''}${isLast ? ' is-last' : ''}`}>
@@ -379,11 +389,34 @@ function PhaseBlock({ phase, index, isLast, tasks, collapsed, onToggle, selected
 
       {!collapsed && (
         <div className="phase__body">
-          {tasks.length > 0 ? (
-            <div className="phase__tasks">
-              {tasks.map(t => (
-                <TaskCard key={t.id} task={t} isSelected={t.id === selectedTaskId} onSelect={() => onSelectTask(t.id)} />
-              ))}
+          {topLevel.length > 0 ? (
+            <div className="phase__track">
+              {topLevel.map((t, i) => {
+                const kids = childrenOf(t.id);
+                const open = kids.length > 0 && isChildOpen(t.id);
+                return (
+                  <React.Fragment key={t.id}>
+                    {i > 0 && <div className="flow-arrow" aria-hidden="true"><Icon name="ChevronRight" size={16} /></div>}
+                    <div className="track-item">
+                      <TaskCard task={t} isSelected={t.id === selectedTaskId} onSelect={() => onSelectTask(t.id)}
+                                childCount={kids.length} childOpen={open}
+                                onToggleChildren={kids.length > 0 ? () => toggleChild(t.id) : null} />
+                      {open && (
+                        <div className="task-subtrack">
+                          <span className="task-subtrack__label" aria-hidden="true"><Icon name="GitBranch" size={12} /> 하위</span>
+                          {kids.map((k, ki) => (
+                            <React.Fragment key={k.id}>
+                              {ki > 0 && <span className="subflow-arrow" aria-hidden="true"><Icon name="ChevronRight" size={12} /></span>}
+                              <TaskCard task={k} mini isChild
+                                        isSelected={k.id === selectedTaskId} onSelect={() => onSelectTask(k.id)} />
+                            </React.Fragment>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </React.Fragment>
+                );
+              })}
             </div>
           ) : (
             <div className="phase__empty">아직 Task가 없습니다. 직접 추가하거나 제안을 받아보세요.</div>
@@ -418,30 +451,59 @@ function PhaseBlock({ phase, index, isLast, tasks, collapsed, onToggle, selected
   );
 }
 
-function TaskCard({ task, isSelected, onSelect }) {
+function TaskCard({ task, isSelected, onSelect, childCount = 0, childOpen, onToggleChildren, isChild, mini }) {
   const agents = (task.agents || []).map(getAgent).filter(Boolean);
   const isRunning = task.status === 'running';
   const isProposal = task.status === 'proposal_pending';
+
+  if (mini) {
+    const cls = STATUS_META[task.status]?.cls || 'pending';
+    return (
+      <div
+        className={['task-card', 'task-card--mini', isSelected ? 'is-selected' : '', isRunning ? 'is-running' : ''].filter(Boolean).join(' ')}
+        onClick={onSelect}
+        title={task.title}
+      >
+        <div className="task-card--mini__head">
+          <span className={`pill__dot dot--${cls}${isRunning ? ' dot--running' : ''}`} />
+          <span className="task-card--mini__title">{task.title}</span>
+        </div>
+        {agents.length > 0 && (
+          <div className="task-card--mini__agents">
+            {agents.slice(0, 3).map(a => (
+              <span key={a.id} className="mini-dot" style={{ background: `var(--accent-${a.color}, var(--color-label-alternative))` }}
+                    title={`${a.name} 에이전트${hasDelta(task.agentMeta?.[a.id]) ? ' (변형됨)' : ''}`} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={['task-card', isSelected ? 'is-selected' : '', isRunning ? 'is-running' : '', isProposal ? 'task-card--proposal' : ''].filter(Boolean).join(' ')}
+      className={['task-card', isSelected ? 'is-selected' : '', isRunning ? 'is-running' : '', isProposal ? 'task-card--proposal' : '', isChild ? 'task-card--child' : ''].filter(Boolean).join(' ')}
       onClick={onSelect}
     >
       {isRunning && <div className="node__progress" />}
 
       <div className="task-card__head">
+        {isChild && <Icon name="GitBranch" size={12} className="task-card__child-icon" />}
         <div className="task-card__title">{task.title}</div>
         <StatusPill status={task.status} animated={isRunning} />
       </div>
 
-      {(agents.length > 0 || task.childCount > 0) && (
+      {(agents.length > 0 || childCount > 0) && (
         <div className="task-card__agents">
           {agents.slice(0, 3).map(a => (
             <AgentChip key={a.id} agent={a} delta={hasDelta(task.agentMeta?.[a.id])} />
           ))}
           {agents.length > 3 && <span className="chip">+{agents.length - 3}</span>}
-          {task.childCount > 0 && (
-            <span className="task-card__childbadge"><Icon name="GitBranch" size={11} /> 하위 {task.childCount}</span>
+          {childCount > 0 && (
+            <button className={`task-card__childbadge${childOpen ? ' is-open' : ''}`}
+                    onClick={(e) => { e.stopPropagation(); onToggleChildren && onToggleChildren(); }}>
+              <Icon name={childOpen ? 'ChevronDown' : 'ChevronRight'} size={11} /> 하위 {childCount}
+            </button>
           )}
         </div>
       )}
@@ -800,24 +862,39 @@ function TabDetail({ task, project, updateProject, setTab }) {
         )}
       </div>
 
-      {task.children?.length > 0 && (
-        <div className="rpanel__section">
-          <div className="rpanel__section-label">자식 Task — {task.children.length}</div>
-          <div className="childtask-list">
-            {task.children.map(c => {
-              const real = project.tasks.find(t => t.id === c.id);
-              return (
-                <div key={c.id} className={`childtask${real ? ' is-link' : ''}`}
-                     onClick={() => real && updateProject(p => ({ ...p, selectedTaskId: c.id }))}>
+      {(() => {
+        const childTasks = (project?.tasks || []).filter(t => t.parentId === task.id);
+        if (childTasks.length === 0) return null;
+        return (
+          <div className="rpanel__section">
+            <div className="rpanel__section-label">자식 Task — {childTasks.length}</div>
+            <div className="childtask-list">
+              {childTasks.map(c => (
+                <div key={c.id} className="childtask is-link"
+                     onClick={() => updateProject(p => ({ ...p, selectedTaskId: c.id }))}>
                   <Icon name="GitBranch" size={13} className="childtask__icon" />
                   <span className="childtask__title">{c.title}</span>
                   <StatusPill status={c.status} />
                 </div>
-              );
-            })}
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
+
+      {task.parentId && (() => {
+        const parent = (project?.tasks || []).find(t => t.id === task.parentId);
+        if (!parent) return null;
+        return (
+          <div className="rpanel__section">
+            <div className="rpanel__section-label">상위 Task</div>
+            <div className="childtask is-link" onClick={() => updateProject(p => ({ ...p, selectedTaskId: parent.id }))}>
+              <Icon name="ChevronLeft" size={13} className="childtask__icon" />
+              <span className="childtask__title">{parent.title}</span>
+            </div>
+          </div>
+        );
+      })()}
 
       {task.result && (
         <div className="rpanel__section">
