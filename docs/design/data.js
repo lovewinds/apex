@@ -81,19 +81,28 @@ const TEMPLATES = [
   },
 ];
 
-// Agents — referenced by id, each has role/avatar/color
+// Agents — referenced by id. base = System Agent Catalog 원본 (versioned, 불변).
+// catalogId@version 은 Task에 배정되는 Agent Instance의 base를 가리킨다 (문서 §7.8).
+// updateAvailable: 원본 카탈로그가 더 최신 버전을 가질 때 표시 (자동 follow 안 함).
 const AGENTS = {
-  writer:   { id: 'writer',   name: '글 작성',    role: '챕터 초안을 만든다',           color: 'publishing' },
-  critic:   { id: 'critic',   name: '비평',       role: '논리와 독자 적합성을 검토한다', color: 'amber' },
-  reviser:  { id: 'reviser',  name: '퇴고',       role: '비평을 반영해 수정안을 만든다', color: 'redOrange' },
-  plotter:  { id: 'plotter',  name: '플롯 설계',  role: '장 단위 플롯을 설계한다',       color: 'novel' },
-  scener:   { id: 'scener',   name: '장면 작성',  role: '장면 초안을 만든다',            color: 'violet' },
-  charcheck:{ id: 'charcheck',name: '캐릭터 점검',role: '인물 일관성을 점검한다',        color: 'pink' },
-  style:    { id: 'style',    name: '문체 퇴고',  role: '문체와 톤을 다듬는다',          color: 'purple' },
-  coder:    { id: 'coder',    name: '코딩',       role: '구현·패치 초안을 만든다',       color: 'coding' },
-  reviewer: { id: 'reviewer', name: '리뷰',       role: '구현과 요구사항을 비교한다',    color: 'cyan' },
-  debugger: { id: 'debugger', name: '디버깅',     role: '실패 원인을 정리한다',          color: 'lightBlue' },
+  writer:   { id: 'writer',   name: '글 작성',    role: '챕터 초안을 만든다',           color: 'publishing', catalogId: 'System.Writer',  version: 'v0.3' },
+  critic:   { id: 'critic',   name: '비평',       role: '논리와 독자 적합성을 검토한다', color: 'amber',      catalogId: 'System.Critic',  version: 'v0.2', updateAvailable: 'v0.3' },
+  reviser:  { id: 'reviser',  name: '퇴고',       role: '비평을 반영해 수정안을 만든다', color: 'redOrange',  catalogId: 'System.Reviser', version: 'v0.1' },
+  plotter:  { id: 'plotter',  name: '플롯 설계',  role: '장 단위 플롯을 설계한다',       color: 'novel',      catalogId: 'System.Plotter', version: 'v0.1' },
+  scener:   { id: 'scener',   name: '장면 작성',  role: '장면 초안을 만든다',            color: 'violet',     catalogId: 'System.Scene',   version: 'v0.1' },
+  charcheck:{ id: 'charcheck',name: '캐릭터 점검',role: '인물 일관성을 점검한다',        color: 'pink',       catalogId: 'System.CharCheck', version: 'v0.1' },
+  style:    { id: 'style',    name: '문체 퇴고',  role: '문체와 톤을 다듬는다',          color: 'purple',     catalogId: 'System.Style',   version: 'v0.1' },
+  coder:    { id: 'coder',    name: '코딩',       role: '구현·패치 초안을 만든다',       color: 'coding',     catalogId: 'System.Coder',   version: 'v0.4' },
+  reviewer: { id: 'reviewer', name: '리뷰',       role: '구현과 요구사항을 비교한다',    color: 'cyan',       catalogId: 'System.Review',  version: 'v0.2' },
+  debugger: { id: 'debugger', name: '디버깅',     role: '실패 원인을 정리한다',          color: 'lightBlue',  catalogId: 'System.Debug',   version: 'v0.1' },
+  // 템플릿에 묶이지 않은 범용 System Catalog 에이전트 — Task 제안에서 자주 배정된다.
+  search:    { id: 'search',    name: '조사',   role: '자료를 검색하고 출처와 함께 정리한다', color: 'lightBlue', catalogId: 'System.Search',    version: 'v0.2', updateAvailable: 'v0.3' },
+  interview: { id: 'interview', name: '인터뷰', role: '질문으로 사용자 의도와 경험을 끌어낸다', color: 'cyan',     catalogId: 'System.Interview', version: 'v0.1' },
+  verify:    { id: 'verify',    name: '검증',   role: '사실과 출처의 신뢰도를 확인한다',     color: 'amber',     catalogId: 'System.Verify',    version: 'v0.1' },
 };
+
+// 사전 정의된 도구 카탈로그 — S17 "도구 교체(replace)" dropdown 선택지 (MVP).
+const TOOL_CATALOG = ['default-search', 'naver-news-mcp', 'web-fetch', 'local-grep', 'citation-check'];
 
 // Three projects — book is the deep one (PRD demo state)
 const PROJECTS = [
@@ -131,10 +140,40 @@ const PROJECTS = [
         objective: '챕터 목록과 흐름을 확정한다.',
         inputs: ['도서 개요', '독자와 기획 의도'], outputs: ['전체 도서 구성', '챕터 목록'],
         steps: [], approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: '도서 개요와 독자·기획 의도를 바탕으로 전체 8장 구성을 확정했습니다. 1·2장은 시간과 일상, 3·4장은 회사와 글의 거리, 5·6장은 인터뷰 기록, 7·8장은 회복과 회고로 이어지는 흐름으로 정리했습니다.',
+          changelog: [
+            { target: 'knowledge/outline.md', op: 'create', note: '전체 8장 구성과 장별 한 줄 요약 작성' },
+            { target: 'knowledge/chapters/', op: 'append', note: '1~3장 자리 표시 문서 추가' },
+          ],
+          artifacts: [{ name: 'outline v2' }, { name: '챕터 목록' }],
+          decision: '전체 구성 — 8장, 시간 → 거리 → 인터뷰 → 회고 4부 흐름',
+          memoryCandidates: [
+            { scope: 'project', text: '이 책은 8장 구성이며 시간·일상에서 출발해 회고로 마무리한다.', needsApproval: false },
+            { scope: 'user',    text: '사용자는 도입부에 일상 디테일을 먼저 두고 결론을 끝에 한 줄로 정리하는 흐름을 선호한다.', needsApproval: true },
+          ],
+          execution: { id: '#2', when: '어제 22:10', agentNames: ['글 작성', '비평'], inputs: ['도서 개요 (2026-05-26)', '독자와 기획 의도 (2026-05-26)'] },
+        },
       },
       {
         id: 't3', title: '1장 초안 작성', status: 'running', phaseId: 'ph3',
-        agentDeltas: ['critic'], childCount: 3,
+        childCount: 3,
+        // Agent Instance 별 delta + 출처 (문서 §7.8). delta marker = add/replace/remove 중 비어있지 않을 때.
+        agentMeta: {
+          writer:  { source: 'template', inherited: false, delta: { add: [], replace: [], remove: [] } },
+          critic:  { source: 'proposal', inherited: false, delta: {
+            add: ['독자 적합성 — 30대 직장인 페르소나를 우선 가정'],
+            replace: [{ from: '출력 형식: 자유 서술', to: '출력 형식: 항목별 체크리스트' }],
+            remove: [],
+          } },
+          reviser: { source: 'template', inherited: false, delta: { add: [], replace: [], remove: [] } },
+        },
+        children: [
+          { id: 't3c1', title: '1장 도입부 다듬기', status: 'pending' },
+          { id: 't3c2', title: '핵심 일화 보강',    status: 'pending' },
+          { id: 't3c3', title: '맺음 문단 정리',    status: 'pending' },
+        ],
         x: 600, y: 80, agents: ['writer', 'critic', 'reviser'],
         objective: '전체 구성과 1장 세부 내용을 바탕으로 1장 초안을 만든다.',
         inputs: ['전체 도서 구성', '1장 세부 내용', '독자와 기획 의도'],
@@ -156,6 +195,18 @@ const PROJECTS = [
         objective: '독자 적합성과 논리적 흐름을 점검한다.',
         inputs: ['chapter-01 draft'], outputs: ['비평 메모'],
         steps: [], approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: '1장 초안을 독자 적합성과 논리 흐름 관점에서 검토했습니다. 도입부 몰입은 좋으나 중반부 사례가 추상적이고, 맺음 문단의 메시지가 약하다는 점을 지적했습니다.',
+          changelog: [
+            { target: 'knowledge/비평 메모', op: 'update', note: '1장 비평 항목 5개 정리 (도입·중반·맺음·어휘·길이)' },
+          ],
+          artifacts: [{ name: '비평 메모 v2' }],
+          memoryCandidates: [
+            { scope: 'project', text: '1장은 중반부 사례 구체화와 맺음 메시지 강화가 필요하다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '어제 21:08', agentNames: ['비평'], inputs: ['chapter-01 draft (어제 17:42)'] },
+        },
       },
       {
         id: 't5', title: '1장 퇴고', status: 'pending', phaseId: 'ph3',
@@ -363,4 +414,69 @@ const PROJECTS = [
   },
 ];
 
-window.WS_DATA = { TEMPLATES, AGENTS, PROJECTS };
+// ─────────────────────── Task 제안 데모 (S16 + S19) ───────────────────────
+// 스크립트 데모: 정적 프로토타입이라 실제 NLP는 없다. 미리 정의된 프롬프트를
+// 누르면 정해진 편집이 제안 state에 적용되고(highlight pulse) Assistant가 응답한다.
+// 문서 S16/S19 "주제 선정" 시나리오를 책 프로젝트(2장 집필 준비)에 맞춰 재현.
+const PROPOSAL_DEMO = {
+  containerId: 'tP',
+  containerName: '2장 집필 준비',
+  phaseId: 'ph3',
+  intent: '2장 초안을 위해 사전 인터뷰 → 사례 조사 → 초안·비평까지 자식 Task로 묶어줘.',
+  // proposal task: agents = [{ agentId, delta:{add,replace,remove} }]. 표시는 getAgent(agentId)로.
+  tasks: [
+    {
+      id: 'pr1', name: '2장 인터뷰',
+      objective: '2장에서 다룰 경험과 관점을 인터뷰로 끌어낸다.',
+      agents: [
+        { agentId: 'interview', delta: { add: [], replace: [], remove: [] } },
+      ],
+      excluded: false,
+    },
+    {
+      id: 'pr2', name: '2장 사례 조사',
+      objective: '2장 주제와 관련된 사례·자료를 모아 출처와 함께 정리한다.',
+      agents: [
+        { agentId: 'search', delta: { add: [], replace: [], remove: [] } },
+        { agentId: 'verify', delta: { add: [], replace: [], remove: [] } },
+      ],
+      excluded: false,
+    },
+    {
+      id: 'pr3', name: '2장 초안·비평',
+      objective: '인터뷰와 조사를 바탕으로 초안을 만들고 비평한다.',
+      agents: [
+        { agentId: 'writer', delta: { add: [], replace: [], remove: [] } },
+        { agentId: 'critic', delta: { add: [], replace: [], remove: [] } },
+      ],
+      excluded: false,
+    },
+  ],
+  initialMessages: [
+    { role: 'user', text: '2장 초안을 위해 사전 인터뷰 → 사례 조사 → 초안·비평까지 묶어줘.' },
+    { role: 'system', text: '자식 Task 3개를 제안했어요. 왼쪽에서 검토하세요.', bullets: ['①번: 인터뷰로 2장 관점 정리', '②번: 사례 조사 + 검증', '③번: 초안 작성과 비평'] },
+  ],
+  // 자연어 수정 스크립트 — chip으로 노출. apply 가 제안 state를 바꾼다.
+  script: [
+    {
+      id: 'sc1',
+      prompt: '②번 Task 조사 Agent에 "검색 출처 — 메이저 언론사 위주" 추가해줘.',
+      apply: { taskId: 'pr2', agentId: 'search', addInstruction: '검색 출처 — 메이저 언론사 위주' },
+      reply: '적용했어요. ②번 Task 조사 Agent의 추가 지침에 ‘검색 출처 — 메이저 언론사 위주’가 반영됐어요. 다른 수정 있나요?',
+    },
+    {
+      id: 'sc2',
+      prompt: '③번 Task에 퇴고 Agent도 추가해줘.',
+      apply: { taskId: 'pr3', addAgentId: 'reviser' },
+      reply: '③번 Task 실행 순서 마지막에 퇴고 에이전트를 추가했어요.',
+    },
+    {
+      id: 'sc3',
+      prompt: '①번 Task 이름을 "2장 사전 인터뷰"로 바꿔줘.',
+      apply: { taskId: 'pr1', rename: '2장 사전 인터뷰' },
+      reply: '①번 Task 이름을 ‘2장 사전 인터뷰’로 바꿨어요.',
+    },
+  ],
+};
+
+window.WS_DATA = { TEMPLATES, AGENTS, PROJECTS, TOOL_CATALOG, PROPOSAL_DEMO };

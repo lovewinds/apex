@@ -5,12 +5,14 @@ const { useState: useSt, useRef: useR, useEffect: useEf, useMemo: useMe } = Reac
 
 // ─────────────────────── ProjectView (router) ───────────────────────
 
-function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase }) {
+function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase,
+                       proposal, setProposal, onConfirmProposal, onRejectProposal, onRePropose, onEditProposalAgent, onEditTaskAgent }) {
   const meta = TYPE_META[project.template];
-  const showRightPanel = tab === 'canvas';
+  const inProposal = !!proposal;
+  const gridMode = tab === 'canvas' || inProposal;
 
   return (
-    <main className="main" style={showRightPanel ? { gridColumn: 'span 1' } : {}}>
+    <main className="main" style={gridMode ? { gridColumn: 'span 1' } : {}}>
       <div className="main__header">
         <div className="main__title-row">
           <div className={`project-card__icon project-card__icon--${meta.accent}`} style={{ width: 32, height: 32 }}>
@@ -47,17 +49,28 @@ function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openMod
         </div>
       </div>
 
-      <div className="main__body" style={tab === 'canvas' ? { display: 'grid', gridTemplateColumns: '1fr var(--rightpanel-w)' } : {}}>
-        {tab === 'home' && <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} updateProject={updateProject} />}
-        {tab === 'canvas' && (
+      <div className="main__body" style={gridMode ? { display: 'grid', gridTemplateColumns: '1fr var(--rightpanel-w)' } : {}}>
+        {inProposal ? (
           <>
-            <PhaseFlowCanvas key={project.id} project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} onCompletePhase={onCompletePhase} onDeletePhase={onDeletePhase} />
-            <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} />
+            <ProposalReview proposal={proposal} setProposal={setProposal}
+                            onEditAgent={onEditProposalAgent}
+                            onConfirm={onConfirmProposal} onReject={onRejectProposal} onRePropose={onRePropose} />
+            <ArchitectAssistant proposal={proposal} setProposal={setProposal} />
+          </>
+        ) : (
+          <>
+            {tab === 'home' && <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} updateProject={updateProject} />}
+            {tab === 'canvas' && (
+              <>
+                <PhaseFlowCanvas key={project.id} project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} onCompletePhase={onCompletePhase} onDeletePhase={onDeletePhase} />
+                <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} onEditAgent={onEditTaskAgent} />
+              </>
+            )}
+            {tab === 'knowledge' && <KnowledgeView project={project} updateProject={updateProject} />}
+            {tab === 'artifacts' && <ArtifactsPlaceholder project={project} />}
+            {tab === 'memory' && <MemoryPlaceholder project={project} />}
           </>
         )}
-        {tab === 'knowledge' && <KnowledgeView project={project} updateProject={updateProject} />}
-        {tab === 'artifacts' && <ArtifactsPlaceholder project={project} />}
-        {tab === 'memory' && <MemoryPlaceholder project={project} />}
       </div>
     </main>
   );
@@ -270,7 +283,11 @@ function PhaseFlowCanvas({ project, tweaks, updateProject, openModal, onComplete
     const v = !allCollapsed;
     setCollapsed(Object.fromEntries(phases.map(ph => [ph.id, v])));
   };
-  const selectTask = (id) => updateProject(p => ({ ...p, selectedTaskId: id }));
+  const selectTask = (id) => {
+    const t = project.tasks.find(x => x.id === id);
+    if (t?.status === 'proposal_pending') { openModal('task-proposal', { phaseId: t.phaseId }); return; }
+    updateProject(p => ({ ...p, selectedTaskId: id }));
+  };
 
   return (
     <div className="canvas-wrap">
@@ -420,7 +437,7 @@ function TaskCard({ task, isSelected, onSelect }) {
       {(agents.length > 0 || task.childCount > 0) && (
         <div className="task-card__agents">
           {agents.slice(0, 3).map(a => (
-            <AgentChip key={a.id} agent={a} delta={(task.agentDeltas || []).includes(a.id)} />
+            <AgentChip key={a.id} agent={a} delta={hasDelta(task.agentMeta?.[a.id])} />
           ))}
           {agents.length > 3 && <span className="chip">+{agents.length - 3}</span>}
           {task.childCount > 0 && (
@@ -621,9 +638,35 @@ function AgentFlowCanvas({ project, tweaks, updateProject, openModal }) {
 
 // ─────────────────────── S05/S06/S07: Right Panel ───────────────────────
 
-function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds }) {
+// Task 실행 완료 시 생성되는 Result 후보(S18). 데모용.
+function buildResultFor(task) {
+  return {
+    state: 'pending',
+    summary: `${task.title} 실행이 완료되었습니다. 입력 자료를 바탕으로 초안과 비평·퇴고 결과를 정리했습니다.`,
+    changelog: [
+      { target: 'knowledge/chapters/01-between-times.md', op: 'update', note: '1장 초안 v3 반영' },
+      { target: 'knowledge/비평 메모', op: 'append', note: '비평 항목 추가' },
+      { target: 'knowledge/퇴고 이력', op: 'append', note: '퇴고 안 기록' },
+    ],
+    artifacts: (task.outputs || []).map(n => ({ name: n })),
+    decision: null,
+    memoryCandidates: [
+      { scope: 'project', text: '1장은 새벽·점심·퇴근 후·주말 네 구간의 시간 감각을 비교한다.', needsApproval: false },
+      { scope: 'user', text: '사용자는 챕터 초안을 받을 때 핵심 주장과 독자 기대효과를 먼저 요약받기를 선호한다.', needsApproval: true },
+    ],
+    execution: { id: '#3', when: '방금', agentNames: (task.agents || []).map(a => getAgent(a)?.name).filter(Boolean), inputs: (task.inputs || []).map(n => `${n} (최근)`) },
+  };
+}
+
+function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, onEditAgent }) {
   const [tab, setTab] = useSt('detail');
   const task = project.tasks.find(t => t.id === project.selectedTaskId);
+
+  // 선택 Task가 바뀌면 탭 보정 — Result 있는 완료/대기 Task는 Result 탭으로.
+  useEf(() => {
+    if (task?.result && (task.status === 'completed' || task.status === 'waiting_approval')) setTab('result');
+    else setTab(t => (t === 'result' ? 'detail' : t));
+  }, [project.selectedTaskId]);
 
   if (!task) {
     return (
@@ -660,28 +703,33 @@ function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds }
       </div>
 
       <div className="rpanel__tabs">
-        {[
-          ['detail', 'Detail'],
-          ['agents', 'Agents'],
-          ['knowledge', 'Knowledge'],
-          ['run', 'Run'],
-          ['history', 'History'],
-        ].map(([id, label]) => (
-          <button key={id}
-                  className={`rpanel__tab${tab === id ? ' is-active' : ''}`}
-                  onClick={() => setTab(id)}>
-            {label}
-            {id === 'agents' && task.agents?.length > 0 && <span className="tab__badge" style={{ background: 'var(--color-background-section)', color: 'var(--color-label-alternative)' }}>{task.agents.length}</span>}
-            {id === 'run' && task.status === 'running' && <span className="dot dot--running" />}
-          </button>
-        ))}
+        {(() => {
+          const tabs = [['detail', 'Detail'], ['agents', 'Agents'], ['knowledge', 'Knowledge'], ['run', 'Run']];
+          if (task.result) tabs.push(['result', 'Result']);
+          tabs.push(['history', 'History']);
+          return tabs.map(([id, label]) => (
+            <button key={id}
+                    className={`rpanel__tab${tab === id ? ' is-active' : ''}`}
+                    onClick={() => setTab(id)}>
+              {label}
+              {id === 'agents' && task.agents?.length > 0 && <span className="tab__badge" style={{ background: 'var(--color-background-section)', color: 'var(--color-label-alternative)' }}>{task.agents.length}</span>}
+              {id === 'run' && task.status === 'running' && <span className="dot dot--running" />}
+              {id === 'result' && task.result?.state === 'pending' && <span className="dot dot--waiting" />}
+            </button>
+          ));
+        })()}
       </div>
 
       <div className="rpanel__body">
-        {tab === 'detail'    && <TabDetail task={task} project={project} updateProject={updateProject} />}
-        {tab === 'agents'    && <TabAgents task={task} project={project} updateProject={updateProject} openModal={openModal} extraAgentIds={extraAgentIds} />}
+        {tab === 'detail'    && <TabDetail task={task} project={project} updateProject={updateProject} setTab={setTab} />}
+        {tab === 'agents'    && <TabAgents task={task} project={project} updateProject={updateProject} openModal={openModal} extraAgentIds={extraAgentIds} onEditAgent={onEditAgent} />}
         {tab === 'knowledge' && <TabKnowledge task={task} />}
-        {tab === 'run'       && <TabRun task={task} project={project} updateProject={updateProject} />}
+        {tab === 'run'       && <TabRun task={task} project={project} updateProject={updateProject}
+                                        onFinish={() => {
+                                          updateProject(p => ({ ...p, tasks: p.tasks.map(t => t.id === task.id ? { ...t, status: 'waiting_approval', result: buildResultFor(t) } : t) }));
+                                          setTab('result');
+                                        }} />}
+        {tab === 'result'    && <TabResult task={task} updateProject={updateProject} setTab={setTab} />}
         {tab === 'history'   && <TabHistory task={task} />}
       </div>
 
@@ -710,14 +758,15 @@ function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds }
   );
 }
 
-function TabDetail({ task, project }) {
+function TabDetail({ task, project, updateProject, setTab }) {
   const steps = task.steps || [];
   return (
     <>
       <div className="rpanel__section">
-        <div className="rpanel__section-label">세부 단계</div>
+        <div className="rpanel__section-label">에이전트 실행 흐름</div>
         {steps.length > 0 ? steps.map((s, i) => {
           const agent = getAgent(s.agent);
+          const delta = agent && hasDelta(task.agentMeta?.[agent.id]);
           return (
             <div key={i} className={`step step--${s.status}`}>
               <div className="step__index">
@@ -729,6 +778,8 @@ function TabDetail({ task, project }) {
                   {agent ? <>
                     <span style={{ color: `var(--accent-${agent.color}, var(--color-label-alternative))` }}>●</span>{' '}
                     {agent.name} 에이전트
+                    <span className="step__base">{agent.catalogId}@{agent.version}</span>
+                    {delta && <span className="chip__delta-mark" title="원본에서 변형됨 (delta)">*</span>}
                   </> : (s.approval ? '시스템 승인 필요' : '—')}
                 </div>
               </div>
@@ -744,10 +795,45 @@ function TabDetail({ task, project }) {
           );
         }) : (
           <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-alternative)' }}>
-            실행 전에는 세부 단계가 자동으로 만들어집니다.
+            실행 전에는 에이전트 실행 흐름이 자동으로 만들어집니다.
           </div>
         )}
       </div>
+
+      {task.children?.length > 0 && (
+        <div className="rpanel__section">
+          <div className="rpanel__section-label">자식 Task — {task.children.length}</div>
+          <div className="childtask-list">
+            {task.children.map(c => {
+              const real = project.tasks.find(t => t.id === c.id);
+              return (
+                <div key={c.id} className={`childtask${real ? ' is-link' : ''}`}
+                     onClick={() => real && updateProject(p => ({ ...p, selectedTaskId: c.id }))}>
+                  <Icon name="GitBranch" size={13} className="childtask__icon" />
+                  <span className="childtask__title">{c.title}</span>
+                  <StatusPill status={c.status} />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {task.result && (
+        <div className="rpanel__section">
+          <div className="rpanel__section-label">최근 Result</div>
+          <button className="result-preview" onClick={() => setTab && setTab('result')}>
+            <div className="result-preview__top">
+              <span className={`pill ${task.result.state === 'pending' ? 'pill--waiting' : task.result.state === 'rejected' ? 'pill--conflict' : 'pill--completed'}`}>
+                {task.result.state === 'pending' ? '확정 대기' : task.result.state === 'rejected' ? '거부됨' : '확정됨'}
+              </span>
+              <span className="result-preview__exec">{task.result.execution?.id} · {task.result.execution?.when}</span>
+            </div>
+            <div className="result-preview__summary">{task.result.summary}</div>
+            <div className="result-preview__more">Result 보기 <Icon name="ChevronRight" size={12} /></div>
+          </button>
+        </div>
+      )}
 
       <div className="rpanel__section">
         <div className="rpanel__section-label">입력 자료 — {task.inputs?.length || 0}</div>
@@ -795,12 +881,17 @@ function TabDetail({ task, project }) {
   );
 }
 
-function TabAgents({ task, project, updateProject, openModal, extraAgentIds }) {
+const AGENT_SOURCE_LABEL = { template: '템플릿 기본', proposal: '제안에서 배정', user: '사용자 추가' };
+
+function TabAgents({ task, project, updateProject, openModal, extraAgentIds, onEditAgent }) {
   const tpl = WS_DATA.TEMPLATES.find(t => t.id === project.template);
   const defaultAgents = (tpl?.agents || []).map(n => Object.values(WS_DATA.AGENTS).find(a => a.name === n)?.id).filter(Boolean);
   const assigned = task.agents || [];
   const extraAvailable = (extraAgentIds || []).map(id => WS_DATA.AGENTS[id]).filter(Boolean);
   const available = Object.values(WS_DATA.AGENTS).filter(a => !assigned.includes(a.id) && (defaultAgents.includes(a.id) || a.color === tpl?.accent || extraAvailable.includes(a)));
+
+  const metaFor = (id) => task.agentMeta?.[id] || { source: defaultAgents.includes(id) ? 'template' : 'user', inherited: false, delta: { add: [], replace: [], remove: [] } };
+  const usedInNames = (id) => project.tasks.filter(t => (t.agents || []).includes(id)).map(t => t.title);
 
   const toggle = (id, addRemove) => {
     updateProject(p => ({
@@ -821,27 +912,43 @@ function TabAgents({ task, project, updateProject, openModal, extraAgentIds }) {
         {assigned.map((id, i) => {
           const a = getAgent(id);
           if (!a) return null;
-          const isDefault = defaultAgents.includes(id);
+          const meta = metaFor(id);
+          const delta = hasDelta(meta);
           return (
-            <div key={id} className="agent-row is-assigned">
+            <div key={id} className="agent-row is-assigned agent-row--rich">
               <div className="agent-row__avatar" style={{ background: `var(--accent-${a.color}, var(--color-background-section))20`, color: `var(--accent-${a.color}, var(--color-label-strong))`, fontWeight: 700 }}>
                 {i + 1}
               </div>
-              <div>
-                <div className="agent-row__name">{a.name} 에이전트</div>
-                <div className="agent-row__role">{a.role}</div>
+              <div className="agent-row__main">
+                <div className="agent-row__name">
+                  {a.name} 에이전트
+                  <span className="agent-row__base">{a.catalogId}@{a.version}</span>
+                </div>
+                <div className={`agent-row__delta${delta ? ' is-delta' : ''}`}>{deltaSummary(meta)}</div>
+                <div className="agent-row__tags">
+                  <span className="agent-row__source">{AGENT_SOURCE_LABEL[meta.source] || '사용자 추가'}</span>
+                  {meta.inherited && <span className="agent-row__source agent-row__source--inherit">부모 Task에서 상속됨</span>}
+                  {a.updateAvailable && <span className="agent-row__update">{a.updateAvailable} 가능</span>}
+                </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                {isDefault && <span className="agent-row__badge">템플릿 기본</span>}
-                <button className="agent-row__action" title="위로 이동"><Icon name="ChevronDown" size={14} style={{ transform: 'rotate(180deg)' }} /></button>
+              <div className="agent-row__ops">
+                <button className="btn btn--sm" onClick={() => onEditAgent && onEditAgent(task.id, id, { ...meta, usedIn: usedInNames(id) })}>
+                  <Icon name="Sliders" size={12} /> 편집
+                </button>
                 <button className="agent-row__action agent-row__action--remove" onClick={() => toggle(id, 'remove')} title="배정 해제"><Icon name="X" size={14} /></button>
               </div>
             </div>
           );
         })}
         {assigned.length === 0 && (
-          <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-alternative)', padding: 8 }}>
-            이 태스크에 배정된 에이전트가 없습니다.
+          <div className="agent-empty">
+            <Icon name="Bot" size={18} style={{ color: 'var(--color-label-alternative)' }} />
+            <div className="agent-empty__title">아직 Agent가 배정되지 않았습니다</div>
+            <div className="agent-empty__sub">시스템에 Task 제안을 요청하거나 Catalog에서 직접 추가할 수 있습니다.</div>
+            <div className="agent-empty__actions">
+              <button className="btn btn--sm btn--primary" onClick={() => openModal && openModal('task-proposal', { phaseId: task.phaseId })}><Icon name="Sparkles" size={12} /> Task 제안 받기</button>
+              <button className="btn btn--sm" onClick={() => available[0] && toggle(available[0].id, 'add')}><Icon name="Plus" size={12} /> Catalog에서 추가</button>
+            </div>
           </div>
         )}
       </div>
@@ -922,7 +1029,7 @@ function TabKnowledge({ task }) {
   );
 }
 
-function TabRun({ task, project, updateProject }) {
+function TabRun({ task, project, updateProject, onFinish }) {
   const running = task.status === 'running';
   const currentStep = (task.steps || []).find(s => s.status === 'running');
   const currentAgent = currentStep ? getAgent(currentStep.agent) : null;
@@ -1004,6 +1111,15 @@ function TabRun({ task, project, updateProject }) {
               </div>
             </div>
           </div>
+
+          <div className="rpanel__section">
+            <button className="btn btn--primary" style={{ width: '100%', justifyContent: 'center' }} onClick={onFinish}>
+              <Icon name="CheckCircle" size={14} /> 실행 완료 처리 → Result
+            </button>
+            <div style={{ font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)', marginTop: 6, textAlign: 'center' }}>
+              실행이 끝나면 Result(작업 요약·자료 변경)가 만들어집니다.
+            </div>
+          </div>
         </>
       )}
 
@@ -1014,6 +1130,114 @@ function TabRun({ task, project, updateProject }) {
           <div className="run-card__meta">2시간 전 · session #214</div>
         </div>
       )}
+    </>
+  );
+}
+
+// ─────────────────────── S18: Result View ───────────────────────
+
+const OP_META = {
+  create: { label: '새 파일' },
+  update: { label: '업데이트' },
+  append: { label: '내용 추가' },
+  delete: { label: '삭제' },
+};
+
+function TabResult({ task, updateProject, setTab }) {
+  const r = task.result;
+  if (!r) return null;
+  const pending = r.state === 'pending';
+
+  const confirm = () => updateProject(p => ({
+    ...p, tasks: p.tasks.map(t => t.id === task.id ? { ...t, status: 'completed', result: { ...t.result, state: 'confirmed' } } : t),
+  }));
+  const reject = () => updateProject(p => ({
+    ...p, tasks: p.tasks.map(t => t.id === task.id ? { ...t, status: 'ready', result: { ...t.result, state: 'rejected' } } : t),
+  }));
+
+  return (
+    <>
+      <div className={`result-banner result-banner--${r.state}`}>
+        <Icon name={r.state === 'confirmed' ? 'CheckCircle' : r.state === 'rejected' ? 'X' : 'Inbox'} size={14} />
+        {r.state === 'confirmed' && '확정 완료 — Task 완료됨'}
+        {r.state === 'pending' && '확정 대기 — 검토 후 확정하세요'}
+        {r.state === 'rejected' && '거부됨 — 재실행할 수 있습니다'}
+        <span className="result-banner__exec">{r.execution?.id} · {r.execution?.when}</span>
+      </div>
+
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">작업 요약</div>
+        <div className="result-summary">{r.summary}</div>
+      </div>
+
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">자료 변경 — {r.changelog?.length || 0}</div>
+        <div className="result-changelog">
+          {(r.changelog || []).map((c, i) => (
+            <div key={i} className="result-change">
+              <span className={`op-badge op-badge--${c.op}`}>{OP_META[c.op]?.label || c.op}</span>
+              <div className="result-change__body">
+                <div className="result-change__target">{c.target}</div>
+                <div className="result-change__note">{c.note}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {r.artifacts?.length > 0 && (
+        <div className="rpanel__section">
+          <div className="rpanel__section-label">신규 산출물 — {r.artifacts.length}</div>
+          <div className="kref-list">
+            {r.artifacts.map((a, i) => (
+              <div key={i} className="kref kref--link">
+                <Icon name="FileText" size={14} className="kref__icon" />
+                <span style={{ flex: 1 }}>{a.name}</span>
+                <Icon name="ChevronRight" size={14} style={{ color: 'var(--color-label-assistive)' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {r.decision && (
+        <div className="rpanel__section">
+          <div className="rpanel__section-label">결정</div>
+          <div className="result-decision"><Icon name="Check" size={14} /> {r.decision}</div>
+        </div>
+      )}
+
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">Memory 후보</div>
+        {(r.memoryCandidates || []).map((m, i) => (
+          <div key={i} className="result-memory">
+            <span className={`pill ${m.scope === 'user' ? 'pill--waiting' : 'pill--completed'}`}>
+              {m.scope === 'user' ? 'User · 승인 필요' : 'Project · 자동'}
+            </span>
+            <div className="result-memory__text">{m.text}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">Source Execution</div>
+        <div className="result-exec">
+          <div>{r.execution?.id} · {r.execution?.when} · {(r.execution?.agentNames || []).join(', ')}</div>
+          <div className="result-exec__inputs">입력 자료 — {(r.execution?.inputs || []).join(' · ') || '없음'}</div>
+        </div>
+      </div>
+
+      {pending ? (
+        <div className="result-actions">
+          <button className="btn btn--lg btn--primary" onClick={confirm}><Icon name="Check" size={14} /> 확정 (Task 완료)</button>
+          <button className="btn" onClick={confirm}>부분 승인</button>
+          <button className="btn btn--danger" onClick={reject}>거부</button>
+        </div>
+      ) : r.state === 'rejected' ? (
+        <div className="result-actions">
+          <button className="btn btn--primary" onClick={() => setTab('run')}><Icon name="Play" size={14} /> 다시 실행</button>
+        </div>
+      ) : null}
     </>
   );
 }

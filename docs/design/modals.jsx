@@ -267,53 +267,152 @@ function AddPhaseModal({ open, onClose, project, onCreate }) {
   );
 }
 
-// ─────────────────────── Task Proposal (stub) ───────────────────────
+// ─────────────────────── S17: Agent Editor (side drawer) ───────────────────────
+// 원본(versioned) + delta(add/replace/remove) 편집. S16 카드 / S06 Agents 탭에서 호출.
+// ctx = { agentId, delta, inherited, usedIn:[Task명], scope:'proposal'|'task' }.
 
-function TaskProposalModal({ open, onClose, project, phaseId, onCreateDraft }) {
-  const tplMeta = TYPE_META[project.template];
-  const phase = (project.phases || []).find(p => p.id === phaseId);
-  const [intent, setIntent] = useMS('');
+const REMOVABLE_POLICIES = ['기본 검색 도구', '출력 길이 제한', '예시 자동 추가'];
 
-  useMEf(() => { if (open) setIntent(''); }, [open]);
+function AgentEditor({ open, ctx, onClose, onApply }) {
+  const agent = ctx ? getAgent(ctx.agentId) : null;
+  const [addText, setAddText] = useMS('');
+  const [replace, setReplace] = useMS([]);
+  const [remove, setRemove] = useMS([]);
+  const [inherited, setInherited] = useMS(true);
+
+  useMEf(() => {
+    if (open && ctx) {
+      const d = ctx.delta || { add: [], replace: [], remove: [] };
+      setAddText((d.add || []).join('\n'));
+      setReplace((d.replace || []).map(r => ({ ...r })));
+      setRemove([...(d.remove || [])]);
+      setInherited(ctx.inherited !== false);
+    }
+  }, [open, ctx]);
+
+  useMEf(() => {
+    if (!open) return;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!open || !ctx || !agent) return null;
+
+  const tools = WS_DATA.TOOL_CATALOG || [];
+  const toggleRemove = (label) =>
+    setRemove(prev => prev.includes(label) ? prev.filter(x => x !== label) : [...prev, label]);
+  const addReplaceRow = () => setReplace(prev => [...prev, { from: tools[0], to: tools[1] || tools[0] }]);
+  const setReplaceField = (i, key, val) =>
+    setReplace(prev => prev.map((r, idx) => idx === i ? { ...r, [key]: val } : r));
+  const removeReplaceRow = (i) => setReplace(prev => prev.filter((_, idx) => idx !== i));
+
+  const handleApply = () => {
+    const delta = {
+      add: addText.split('\n').map(s => s.trim()).filter(Boolean),
+      replace: replace.filter(r => r.from && r.to && r.from !== r.to),
+      remove: [...remove],
+    };
+    onApply(delta, inherited);
+    onClose();
+  };
 
   return (
-    <Modal open={open} onClose={onClose}>
-      <div className="modal__head">
-        <div className={`modal__head-icon project-card__icon--${tplMeta.accent}`}>
-          <Icon name="Sparkles" size={18} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <div className="modal__title">Task 제안 받기</div>
-          <div className="modal__sub">{phase ? `${phase.name} · ` : ''}의도를 입력하면 시스템이 자식 Task를 제안합니다</div>
-        </div>
-        <button className="btn btn--icon" onClick={onClose} aria-label="닫기"><Icon name="X" size={18} /></button>
-      </div>
-
-      <div className="modal__body">
-        <div className="field">
-          <label className="field__label">무엇을 하고 싶나요?</label>
-          <textarea className="field__input field__input--textarea"
-                    value={intent} onChange={(e) => setIntent(e.target.value)}
-                    placeholder="예: 2장 초안을 위해 자료 조사 → 초안 작성 → 비평까지 묶어줘." autoFocus />
-        </div>
-        <div style={{ padding: 14, borderRadius: 12, background: 'var(--color-background-section)', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
-          <Icon name="Sparkles" size={16} style={{ marginTop: 2, color: 'var(--color-label-alternative)', flexShrink: 0 }} />
-          <div style={{ font: 'var(--typo-label-2)', color: 'var(--color-label-neutral)' }}>
-            대화형 제안 검토(Project Architect Assistant·제안 검토 화면)는 다음 단계에서 제공됩니다.
-            지금은 캔버스에 <strong style={{ color: 'var(--color-label-strong)' }}>제안 검토 대기</strong> 초안 카드를 만들어 흐름만 미리 볼 수 있습니다.
+    <>
+      <div className="drawer-overlay is-open" onClick={onClose} />
+      <div className="drawer drawer--agent is-open" role="dialog" aria-modal="true">
+        <div className="drawer__head">
+          <div className="agent-row__avatar"
+               style={{ background: `color-mix(in oklab, var(--accent-${agent.color}, var(--color-label-alternative)) 14%, white)`,
+                        color: `var(--accent-${agent.color}, var(--color-label-alternative))`, fontWeight: 700 }}>
+            {agent.name[0]}
           </div>
+          <div style={{ flex: 1 }}>
+            <div className="drawer__title">{agent.name} 에이전트</div>
+            <div className="drawer__sub">에이전트 편집 · 원본 + 변형(delta)</div>
+          </div>
+          <button className="btn btn--icon" onClick={onClose} aria-label="닫기"><Icon name="X" size={18} /></button>
+        </div>
+
+        <div className="drawer__body">
+          <div className="agent-editor__base">
+            <div className="agent-editor__base-row">
+              <span className="agent-editor__base-label">Base</span>
+              <span className="agent-editor__base-id">{agent.catalogId} @ {agent.version}</span>
+            </div>
+            <div className="agent-editor__base-role">{agent.role}</div>
+            {agent.updateAvailable && (
+              <div className="agent-editor__update">
+                <Icon name="RefreshCw" size={12} /> 원본 {agent.updateAvailable} 가능
+                <button className="btn btn--sm btn--ghost" onClick={() => {}}>비교 보기</button>
+              </div>
+            )}
+          </div>
+
+          <div className="agent-editor__section">
+            <div className="agent-editor__section-label">추가 지침 <span className="agent-editor__key">add</span></div>
+            <textarea className="field__input field__input--textarea" value={addText}
+                      placeholder="한 줄에 하나씩. 예: 검색 출처 — 메이저 언론사 위주"
+                      onChange={e => setAddText(e.target.value)} />
+          </div>
+
+          <div className="agent-editor__section">
+            <div className="agent-editor__section-label">도구 교체 <span className="agent-editor__key">replace</span></div>
+            {replace.length === 0 && <div className="agent-editor__empty">교체할 도구가 없습니다.</div>}
+            {replace.map((r, i) => (
+              <div key={i} className="agent-editor__replace-row">
+                <select className="field__input field__input--select" value={r.from}
+                        onChange={e => setReplaceField(i, 'from', e.target.value)}>
+                  {tools.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <Icon name="ArrowRight" size={14} style={{ color: 'var(--color-label-alternative)', flexShrink: 0 }} />
+                <select className="field__input field__input--select" value={r.to}
+                        onChange={e => setReplaceField(i, 'to', e.target.value)}>
+                  {tools.map(t => <option key={t} value={t}>{t}</option>)}
+                </select>
+                <button className="btn btn--icon" title="제거" onClick={() => removeReplaceRow(i)}><Icon name="X" size={14} /></button>
+              </div>
+            ))}
+            <button className="btn btn--sm" onClick={addReplaceRow}><Icon name="Plus" size={12} /> 도구 교체 추가</button>
+          </div>
+
+          <div className="agent-editor__section">
+            <div className="agent-editor__section-label">제외 항목 <span className="agent-editor__key">remove</span></div>
+            {REMOVABLE_POLICIES.map(label => {
+              const on = remove.includes(label);
+              return (
+                <div key={label} className={`pickrow${on ? ' is-selected' : ''}`} onClick={() => toggleRemove(label)}>
+                  <span className="pickrow__check">{on && <Icon name="Check" size={12} />}</span>
+                  <div className="pickrow__title">{label}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="agent-editor__section">
+            <label className="agent-editor__inherit">
+              <span className={`toggle${inherited ? ' is-on' : ''}`} onClick={() => setInherited(v => !v)}>
+                <span className="toggle__knob" />
+              </span>
+              <div>
+                <div className="agent-editor__inherit-title">자식 Task 자동 상속</div>
+                <div className="agent-editor__inherit-sub">이 변경은 자식 Task에 자동 적용됩니다.</div>
+              </div>
+            </label>
+          </div>
+
+          {ctx.usedIn && ctx.usedIn.length > 0 && (
+            <div className="agent-editor__usedin">현재 {ctx.usedIn.join(', ')}에서 사용 중</div>
+          )}
+        </div>
+
+        <div className="drawer__foot">
+          <div className="drawer__foot-hint">새 에이전트 원본 등록은 다음 버전에서 제공됩니다.</div>
+          <button className="btn" onClick={onClose}>취소</button>
+          <button className="btn btn--primary" onClick={handleApply}><Icon name="Check" size={14} /> 적용</button>
         </div>
       </div>
-
-      <div className="modal__foot">
-        <div className="modal__foot-hint">초안 카드는 확정 전까지 점선(초안) 톤으로 표시됩니다.</div>
-        <button className="btn" onClick={onClose}>취소</button>
-        <button className="btn btn--primary"
-                onClick={() => { onCreateDraft({ phaseId, name: intent.trim() ? intent.trim().slice(0, 20) : '제안 받는 중인 Task' }); onClose(); }}>
-          <Icon name="Sparkles" size={14} /> 초안 카드 만들기
-        </button>
-      </div>
-    </Modal>
+    </>
   );
 }
 
@@ -547,4 +646,4 @@ function AddAgentModal({ open, onClose, project, onCreate }) {
   );
 }
 
-Object.assign(window, { Modal, AddTaskModal, AddPhaseModal, TaskProposalModal, AddAgentModal });
+Object.assign(window, { Modal, AddTaskModal, AddPhaseModal, AgentEditor, AddAgentModal });

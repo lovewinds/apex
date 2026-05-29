@@ -56,6 +56,23 @@ function AgentChip({ agent, compact, delta }) {
 
 function getAgent(id) { return WS_DATA.AGENTS[id]; }
 
+// Agent Instance delta 유틸. delta = { add:[], replace:[], remove:[] }.
+// 인자는 meta({source,inherited,delta}) 또는 delta 자체 모두 허용.
+function hasDelta(x) {
+  const d = x && (x.delta || x);
+  if (!d) return false;
+  return !!((d.add && d.add.length) || (d.replace && d.replace.length) || (d.remove && d.remove.length));
+}
+function deltaSummary(x) {
+  const d = x && (x.delta || x);
+  if (!d) return '변경 없음';
+  const parts = [];
+  if (d.add && d.add.length)         parts.push('추가 지침 ' + d.add.length);
+  if (d.replace && d.replace.length) parts.push('도구 교체 ' + d.replace.length);
+  if (d.remove && d.remove.length)   parts.push('제외 ' + d.remove.length);
+  return parts.length ? parts.join(' · ') : '변경 없음';
+}
+
 // ─────────────────────────── TopBar ───────────────────────────
 
 function TopBar({ approvalCount, syncWarnings, onApprovalClick }) {
@@ -210,8 +227,13 @@ function App() {
   const [projectTab, setProjectTab] = useState('canvas'); // home | canvas | knowledge | artifacts | memory
   const [approvalOpen, setApprovalOpen] = useState(false);
 
-  // Modal state: null | { kind: 'add-task'|'task-proposal', phaseId? } | { kind: 'add-phase' } | { kind: 'add-agent' }
+  // Modal state: null | { kind: 'add-task', phaseId? } | { kind: 'add-phase' } | { kind: 'add-agent' }
   const [modal, setModal] = useState(null);
+
+  // Task 제안 모드 (S16 + S19). null이면 비활성, 객체면 ProposalReview/Assistant 표시.
+  const [proposal, setProposal] = useState(null);
+  // S17 Agent 편집 drawer 컨텍스트. { agentId, delta, inherited, usedIn, onApply } | null
+  const [agentEditor, setAgentEditor] = useState(null);
 
   // Runtime-added agents (per-project agent library). Keyed by project id.
   const [extraAgents, setExtraAgents] = useState({});
@@ -277,8 +299,14 @@ function App() {
 
   // ── Modal handlers ──
 
-  const openModal = (kind, extra) => setModal({ kind, ...(extra || {}) });
+  // 'task-proposal' 은 모달이 아니라 제안 모드(S16+S19)로 진입한다.
+  const openModal = (kind, extra) => {
+    if (kind === 'task-proposal') { startProposal(extra?.phaseId); return; }
+    setModal({ kind, ...(extra || {}) });
+  };
   const closeModal = () => setModal(null);
+
+  const handleTabChange = (t) => { setProposal(null); setProjectTab(t); };
 
   const handleCreateTask = (data) => {
     if (!selectedProject) return;
@@ -299,21 +327,71 @@ function App() {
     setProjectTab('canvas');
   };
 
-  // Stub for "Task 제안 받기" — drops a proposal_pending draft card into the phase.
-  const handleProposalDraft = (data) => {
-    if (!selectedProject) return;
-    const id = 'np-' + Date.now();
+  // ── Task 제안 모드 (S16 + S19) ──
+
+  const startProposal = (phaseId) => {
+    const demo = WS_DATA.PROPOSAL_DEMO;
+    setProposal({
+      containerId: demo.containerId,
+      containerName: demo.containerName,
+      phaseId: phaseId || demo.phaseId,
+      tasks: JSON.parse(JSON.stringify(demo.tasks)),
+      messages: JSON.parse(JSON.stringify(demo.initialMessages)),
+      usedScript: [],
+      highlightId: null,
+      archived: false,
+    });
+    setView('project');
+  };
+
+  const confirmProposal = () => {
+    if (!proposal || !selectedProject) return;
+    const phaseId = proposal.phaseId;
+    const base = Date.now();
+    const newTasks = proposal.tasks.filter(t => !t.excluded).map((t, i) => ({
+      id: 'pt-' + base + '-' + i,
+      title: t.name, status: 'ready', phaseId,
+      x: 80 + i * 260, y: 80,
+      agents: t.agents.map(a => a.agentId),
+      agentMeta: Object.fromEntries(t.agents.map(a => [a.agentId, { source: 'proposal', inherited: false, delta: a.delta }])),
+      objective: t.objective || '',
+      inputs: [], outputs: [], steps: [], approvals: 0,
+    }));
     updateProject(selectedProject.id, p => ({
       ...p,
-      tasks: [...p.tasks, {
-        id, title: data.name || '제안 받는 중인 Task', status: 'proposal_pending',
-        phaseId: data.phaseId, x: 80, y: 80, agents: [],
-        objective: '자식 Task 구성을 제안받는 중입니다.',
-        inputs: [], outputs: [], steps: [], approvals: 0,
-      }],
+      tasks: [...p.tasks.filter(t => t.id !== proposal.containerId), ...newTasks],
+      selectedTaskId: newTasks[0]?.id || p.selectedTaskId,
     }));
+    setProposal(null);
     setProjectTab('canvas');
   };
+
+  const rejectProposal = () => { setProposal(null); setProjectTab('canvas'); };
+
+  const rePropose = () => setProposal(p => ({
+    ...p,
+    tasks: JSON.parse(JSON.stringify(WS_DATA.PROPOSAL_DEMO.tasks)),
+    usedScript: [], highlightId: null,
+    messages: [...p.messages, { role: 'system', text: '제안을 다시 구성했어요. 다시 검토해 주세요.' }],
+  }));
+
+  // ── S17 Agent 편집 drawer 진입 ──
+
+  const openProposalAgentEditor = (taskId, inst) => setAgentEditor({
+    agentId: inst.agentId, delta: inst.delta, inherited: false, usedIn: [],
+    onApply: (delta) => setProposal(p => ({
+      ...p, tasks: p.tasks.map(t => t.id === taskId
+        ? { ...t, agents: t.agents.map(a => a.agentId === inst.agentId ? { ...a, delta } : a) } : t),
+    })),
+  });
+
+  const openTaskAgentEditor = (taskId, agentId, meta) => setAgentEditor({
+    agentId, delta: meta.delta, inherited: meta.inherited, usedIn: meta.usedIn || [],
+    onApply: (delta, inherited) => updateProject(selectedProject.id, p => ({
+      ...p, tasks: p.tasks.map(t => t.id === taskId
+        ? { ...t, agentMeta: { ...(t.agentMeta || {}), [agentId]: { source: t.agentMeta?.[agentId]?.source || 'user', inherited, delta } } } : t),
+    })),
+  });
 
   const handleCreatePhase = (data) => {
     if (!selectedProject) return;
@@ -402,11 +480,18 @@ function App() {
             project={selectedProject}
             extraAgentIds={extraAgents[selectedProject.id] || []}
             tab={projectTab}
-            onTabChange={setProjectTab}
+            onTabChange={handleTabChange}
             tweaks={tweaks}
             openModal={openModal}
             onCompletePhase={handleCompletePhase}
             onDeletePhase={handleDeletePhase}
+            proposal={proposal}
+            setProposal={setProposal}
+            onConfirmProposal={confirmProposal}
+            onRejectProposal={rejectProposal}
+            onRePropose={rePropose}
+            onEditProposalAgent={openProposalAgentEditor}
+            onEditTaskAgent={openTaskAgentEditor}
             updateProject={(updater) => updateProject(selectedProject.id, updater)} />
         )}
       </div>
@@ -432,17 +517,16 @@ function App() {
             onClose={closeModal}
             project={selectedProject}
             onCreate={handleCreatePhase} />
-          <TaskProposalModal
-            open={modal?.kind === 'task-proposal'}
-            onClose={closeModal}
-            project={selectedProject}
-            phaseId={modal?.phaseId}
-            onCreateDraft={handleProposalDraft} />
           <AddAgentModal
             open={modal?.kind === 'add-agent'}
             onClose={closeModal}
             project={selectedProject}
             onCreate={handleCreateAgent} />
+          <AgentEditor
+            open={!!agentEditor}
+            ctx={agentEditor}
+            onClose={() => setAgentEditor(null)}
+            onApply={(delta, inherited) => agentEditor?.onApply?.(delta, inherited)} />
         </>
       )}
       <TweaksPanel title="Tweaks">
@@ -478,3 +562,5 @@ window.StatusPill = StatusPill;
 window.TypePill = TypePill;
 window.AgentChip = AgentChip;
 window.getAgent = getAgent;
+window.hasDelta = hasDelta;
+window.deltaSummary = deltaSummary;
