@@ -4,12 +4,14 @@
 
 이 디렉토리는 myspace의 기획·제품 정의·디자인을 담고 있다. 아래 문서들이 단계별 상세를 다루므로, 필요한 깊이에 맞춰 진입하면 된다.
 
+각 번호 문서(01·02·03)는 **anchor**(요약 + 섹션 목차 + 링크)이고, 상세는 같은 이름의 하위 폴더(`docs/01-project-overview/`, `docs/02-product-definition/`, `docs/03-wireframe-hifi-prd/` — 화면 스펙은 `03-wireframe-hifi-prd/screens/`)에 섹션별 문서로 분리되어 있다. anchor에서 전체 흐름을 훑고 필요한 섹션 문서만 펼쳐 보면 된다.
+
 ## 문서 안내
 
 | 파일 | 다루는 범위 | 언제 본다 |
 | --- | --- | --- |
 | [`01-project-overview.md`](./docs/01-project-overview.md) | 비전, 1차 사용자, 핵심 문제, 제품 목표/비목표, 핵심 개념(Project / Phase / Task / Result / Agent Instance, 그리고 내부 구현 개념인 Container·Execution Loop), 내부↔사용자 용어 매핑 단일 출처(§7.9), 차별화 전략, 대표 MVP 시나리오 | 프로젝트가 **무엇이고 왜 만드는지** 이해하고 싶을 때 |
-| [`02-mvp-product-definition.md`](./docs/02-mvp-product-definition.md) | MVP 범위, 정보 구조, 화면별 역할, 템플릿·Task·Memory 정책, Task 제안·실행 lifecycle(내부: Container/Execution Loop), 기능 우선순위(P0/P1/P2), 사용자 흐름, UX 원칙 | MVP에서 **무엇을 만들고 어떻게 동작시킬지** 정해야 할 때 |
+| [`02-product-definition.md`](./docs/02-product-definition.md) | 제품 단계(Release, **R0=MVP**) 정의, R0 범위, 정보 구조, 화면별 역할, 템플릿·Task·Memory 정책, Task 제안·실행 lifecycle(내부: Container/Execution Loop), 기능 로드맵(R0/R1/R2), 사용자 흐름, UX 원칙 | 제품(특히 **R0/MVP**)에서 **무엇을 만들고 어떻게 동작시킬지** 정해야 할 때 |
 | [`03-wireframe-hifi-prd.md`](./docs/03-wireframe-hifi-prd.md) | 화면 스펙(S01–S19, Task 제안 검토 / 에이전트 편집 / Result View 포함), 핵심 컴포넌트, 상태/빈 화면, hi-fi 비주얼 방향, 프로토타입 콘텐츠·인터랙션 요구, 접근성, Quality Gate | **UI를 그리거나 프로토타입을 만들 때** |
 | [`04-changelog-concepts.md`](./docs/04-changelog-concepts.md) | 2026-05-26 개념 모델 개편(Phase 신설, Task 재귀, Result 1급, Agent Instance 상속, Container/Execution Loop) 변경 사항 정리 | **이전 정의와 무엇이 어떻게 달라졌는지** 빠르게 확인하고 싶을 때. 본문 정합성 검토용. |
 | [`design/`](./docs/design/) | 위 PRD를 구현한 React/JSX 컴포넌트, 디자인 시스템 토큰이 적용된 `styles.css`, 단일 파일로 묶인 `apex-myspace.html` 프로토타입 | 실제 **동작하는 화면**을 보거나 디자인을 수정할 때. 브라우저로 `design/apex-myspace.html`을 열어 확인. 현재 design/은 2026-05-26 개념 개편 이전 버전이며, 다음 단계에서 본문 정의에 맞춰 수정 예정. |
@@ -18,4 +20,4 @@
 
 - 처음 보는 사람: `01` → `02` → `03` 순서로 읽으면 비전 → 제품 정의 → 화면 스펙 흐름이 자연스럽다.
 - 디자인을 만지려는 사람: `03`과 `docs/design/`을 함께 본다.
-- MVP 범위·우선순위만 빠르게 확인: `02`의 "MVP 범위"와 "기능 우선순위" 섹션.
+- R0(MVP) 범위·로드맵만 빠르게 확인: [`02` R0 범위](./docs/02-product-definition/02-mvp-scope.md)와 [기능 로드맵](./docs/02-product-definition/11-feature-priority.md) 문서.
