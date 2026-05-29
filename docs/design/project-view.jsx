@@ -5,7 +5,7 @@ const { useState: useSt, useRef: useR, useEffect: useEf, useMemo: useMe } = Reac
 
 // ─────────────────────── ProjectView (router) ───────────────────────
 
-function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds }) {
+function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase }) {
   const meta = TYPE_META[project.template];
   const showRightPanel = tab === 'canvas';
 
@@ -51,7 +51,7 @@ function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openMod
         {tab === 'home' && <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} updateProject={updateProject} />}
         {tab === 'canvas' && (
           <>
-            <CanvasView project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} />
+            <PhaseFlowCanvas key={project.id} project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} onCompletePhase={onCompletePhase} onDeletePhase={onDeletePhase} />
             <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} />
           </>
         )}
@@ -82,7 +82,7 @@ function ProjectHome({ project, tweaks, onTab, updateProject }) {
             <div className="phome__hero-meta">
               <TypePill type={project.template} />
               <span style={{ color: 'var(--color-label-assistive)' }}>·</span>
-              현재 단계 — <strong style={{ color: 'var(--color-label-strong)', fontWeight: 600 }}>{project.stage}</strong>
+              현재 Phase — <strong style={{ color: 'var(--color-label-strong)', fontWeight: 600 }}>{project.phases?.find(ph => ph.status === 'active')?.name || project.stage}</strong>
               <span style={{ color: 'var(--color-label-assistive)' }}>·</span>
               {project.updated} 업데이트
             </div>
@@ -253,9 +253,210 @@ function MiniCanvas({ project }) {
   );
 }
 
-// ─────────────────────── S04: Canvas View ───────────────────────
+// ─────────────────────── S04: Phase + Task Flow Canvas (PhaseFlowCanvas) ───────────────────────
 
-function CanvasView({ project, tweaks, updateProject, openModal }) {
+function PhaseFlowCanvas({ project, tweaks, updateProject, openModal, onCompletePhase, onDeletePhase }) {
+  const phases = [...(project.phases || [])].sort((a, b) => a.order - b.order);
+
+  // Collapse everything except the active phase by default.
+  const [collapsed, setCollapsed] = useSt(() =>
+    Object.fromEntries(phases.map(ph => [ph.id, ph.status !== 'active']))
+  );
+  const [addMenu, setAddMenu] = useSt(null); // phaseId whose Task-add menu is open
+
+  const toggle = (id) => setCollapsed(c => ({ ...c, [id]: !c[id] }));
+  const allCollapsed = phases.length > 0 && phases.every(ph => collapsed[ph.id]);
+  const toggleAll = () => {
+    const v = !allCollapsed;
+    setCollapsed(Object.fromEntries(phases.map(ph => [ph.id, v])));
+  };
+  const selectTask = (id) => updateProject(p => ({ ...p, selectedTaskId: id }));
+
+  return (
+    <div className="canvas-wrap">
+      <div className="canvas-toolbar">
+        <div className="canvas-toolbar__heading">
+          Phase 흐름 <span className="canvas-toolbar__count">· {phases.length}개</span>
+        </div>
+        <button className="btn btn--sm" style={{ marginLeft: 8 }} onClick={() => openModal('add-phase')}>
+          <Icon name="Plus" size={14} /> Phase 추가
+        </button>
+        <button className="btn btn--sm btn--ghost" onClick={toggleAll}>
+          <Icon name={allCollapsed ? 'ChevronDown' : 'ChevronRight'} size={14} /> {allCollapsed ? '모두 펼치기' : '모두 접기'}
+        </button>
+        <button className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto' }} onClick={() => openModal('add-agent')}>
+          <Icon name="Bot" size={14} /> 새 에이전트
+        </button>
+      </div>
+
+      <div className="phase-canvas">
+        {phases.length === 0 && (
+          <div className="phase-canvas__empty">
+            <div className="empty__title">아직 Phase가 없습니다</div>
+            <div className="empty__sub">Phase를 추가해 작업 흐름을 만들어보세요.</div>
+            <button className="btn btn--primary btn--sm" style={{ marginTop: 12 }} onClick={() => openModal('add-phase')}>
+              <Icon name="Plus" size={14} /> Phase 추가
+            </button>
+          </div>
+        )}
+        {phases.map((ph, i) => (
+          <PhaseBlock
+            key={ph.id}
+            phase={ph}
+            index={i}
+            isLast={i === phases.length - 1}
+            tasks={project.tasks.filter(t => t.phaseId === ph.id)}
+            collapsed={!!collapsed[ph.id]}
+            onToggle={() => toggle(ph.id)}
+            selectedTaskId={project.selectedTaskId}
+            onSelectTask={selectTask}
+            addMenuOpen={addMenu === ph.id}
+            onToggleAddMenu={() => setAddMenu(m => m === ph.id ? null : ph.id)}
+            onCloseAddMenu={() => setAddMenu(null)}
+            openModal={openModal}
+            onComplete={() => onCompletePhase(ph.id)}
+            onDelete={() => onDeletePhase(ph.id)}
+          />
+        ))}
+        {phases.length > 0 && (
+          <button className="phase-add" onClick={() => openModal('add-phase')}>
+            <Icon name="Plus" size={16} /> Phase 추가
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PhaseBlock({ phase, index, isLast, tasks, collapsed, onToggle, selectedTaskId, onSelectTask, addMenuOpen, onToggleAddMenu, onCloseAddMenu, openModal, onComplete, onDelete }) {
+  const total = tasks.length;
+  const done = tasks.filter(t => t.status === 'completed').length;
+  const proposals = tasks.filter(t => t.status === 'proposal_pending').length;
+  const approvals = tasks.reduce((s, t) => s + (t.approvals || 0) + (t.status === 'waiting_approval' ? 1 : 0), 0);
+
+  return (
+    <div className={`phase phase--${phase.status}${collapsed ? ' is-collapsed' : ''}${isLast ? ' is-last' : ''}`}>
+      <div className="phase__header" onClick={onToggle}>
+        <button className="phase__toggle" aria-label={collapsed ? '펼치기' : '접기'}>
+          <Icon name={collapsed ? 'ChevronRight' : 'ChevronDown'} size={16} />
+        </button>
+        <span className="phase__index">{index + 1}</span>
+        <div className="phase__title-wrap">
+          <div className="phase__title">{phase.name}</div>
+          <div className="phase__progress">
+            Task {done}/{total} 완료
+            {proposals > 0 && <> · <span className="phase__progress-accent phase__progress-accent--proposal">제안 대기 {proposals}</span></>}
+            {approvals > 0 && <> · <span className="phase__progress-accent phase__progress-accent--approval">승인 대기 {approvals}</span></>}
+          </div>
+        </div>
+        <StatusPill status={phase.status} animated={phase.status === 'active'} />
+        <div className="phase__actions" onClick={(e) => e.stopPropagation()}>
+          {phase.status === 'active' && (
+            <button className="btn btn--sm" onClick={onComplete} title="이 Phase 마무리">
+              <Icon name="CheckCircle" size={14} /> 마무리
+            </button>
+          )}
+          <button className="btn btn--icon" onClick={onDelete} title="Phase 삭제"><Icon name="X" size={16} /></button>
+        </div>
+      </div>
+
+      {!collapsed && (
+        <div className="phase__body">
+          {tasks.length > 0 ? (
+            <div className="phase__tasks">
+              {tasks.map(t => (
+                <TaskCard key={t.id} task={t} isSelected={t.id === selectedTaskId} onSelect={() => onSelectTask(t.id)} />
+              ))}
+            </div>
+          ) : (
+            <div className="phase__empty">아직 Task가 없습니다. 직접 추가하거나 제안을 받아보세요.</div>
+          )}
+
+          <div className="taskadd">
+            <button className={`taskadd__trigger${addMenuOpen ? ' is-open' : ''}`} onClick={onToggleAddMenu}>
+              <Icon name="Plus" size={14} /> Task 추가
+            </button>
+            {addMenuOpen && (
+              <div className="taskadd-menu">
+                <button className="taskadd-menu__item" onClick={() => { onCloseAddMenu(); openModal('add-task', { phaseId: phase.id }); }}>
+                  <span className="taskadd-menu__icon"><Icon name="PlusCircle" size={16} /></span>
+                  <div>
+                    <div className="taskadd-menu__title">직접 Task 추가</div>
+                    <div className="taskadd-menu__sub">이름·설명·에이전트를 직접 정합니다. 의도가 명확할 때.</div>
+                  </div>
+                </button>
+                <button className="taskadd-menu__item" onClick={() => { onCloseAddMenu(); openModal('task-proposal', { phaseId: phase.id }); }}>
+                  <span className="taskadd-menu__icon"><Icon name="Sparkles" size={16} /></span>
+                  <div>
+                    <div className="taskadd-menu__title">Task 제안 받기</div>
+                    <div className="taskadd-menu__sub">시스템이 자식 Task·에이전트 구성을 제안합니다.</div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TaskCard({ task, isSelected, onSelect }) {
+  const agents = (task.agents || []).map(getAgent).filter(Boolean);
+  const isRunning = task.status === 'running';
+  const isProposal = task.status === 'proposal_pending';
+  return (
+    <div
+      className={['task-card', isSelected ? 'is-selected' : '', isRunning ? 'is-running' : '', isProposal ? 'task-card--proposal' : ''].filter(Boolean).join(' ')}
+      onClick={onSelect}
+    >
+      {isRunning && <div className="node__progress" />}
+
+      <div className="task-card__head">
+        <div className="task-card__title">{task.title}</div>
+        <StatusPill status={task.status} animated={isRunning} />
+      </div>
+
+      {(agents.length > 0 || task.childCount > 0) && (
+        <div className="task-card__agents">
+          {agents.slice(0, 3).map(a => (
+            <AgentChip key={a.id} agent={a} delta={(task.agentDeltas || []).includes(a.id)} />
+          ))}
+          {agents.length > 3 && <span className="chip">+{agents.length - 3}</span>}
+          {task.childCount > 0 && (
+            <span className="task-card__childbadge"><Icon name="GitBranch" size={11} /> 하위 {task.childCount}</span>
+          )}
+        </div>
+      )}
+
+      {isProposal ? (
+        <div className="task-card__draft">제안 검토 대기 — 확정 전 초안</div>
+      ) : (
+        <div className="task-card__meta">
+          <span>입력 {task.inputs?.length || 0}</span>
+          <span className="node__meta-sep">·</span>
+          <span>출력 {task.outputs?.length || 0}</span>
+          {task.approvals > 0 && (
+            <>
+              <span className="node__meta-sep">·</span>
+              <span style={{ color: 'var(--color-atomic-orange-40)' }}>승인 {task.approvals}</span>
+            </>
+          )}
+          {task.sync === 'conflict' && (
+            <span className="node__warning"><Icon name="AlertTriangle" size={11} /> 충돌</span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─────────────────────── Free-drag canvas (preserved) ───────────────────────
+// 자유 드래그 노드 캔버스. S04 프로젝트 흐름은 위의 Phase 블록 스택(PhaseFlowCanvas)으로 대체했고,
+// 이 캔버스 메커니즘은 향후 "Task 내부 Agent 배치 / Agent 실행 흐름"(§5.6) 시각화에
+// 재사용하기 위해 보존한다. 현재는 어떤 화면에도 연결되어 있지 않다.
+
+function AgentFlowCanvas({ project, tweaks, updateProject, openModal }) {
   const canvasRef = useR(null);
   const [dragging, setDragging] = useSt(null); // { id, dx, dy }
   const [zoom] = useSt(1);
@@ -1004,5 +1205,5 @@ function MemoryPlaceholder({ project }) {
 }
 
 Object.assign(window, {
-  ProjectView, ProjectHome, CanvasView, RightPanel, KnowledgeView,
+  ProjectView, ProjectHome, PhaseFlowCanvas, AgentFlowCanvas, RightPanel, KnowledgeView,
 });

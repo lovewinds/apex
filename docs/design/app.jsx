@@ -15,7 +15,11 @@ const STATUS_META = {
   waiting_user:  { label: '사용자 답변 대기', cls: 'waiting'   },
   waiting_approval:{ label: '승인 대기',     cls: 'waiting'   },
   completed:     { label: '완료',           cls: 'completed' },
+  done:          { label: '완료',           cls: 'completed' },
+  ready:         { label: '준비됨',          cls: 'pending'   },
   pending:       { label: '대기',           cls: 'pending'   },
+  not_started:   { label: '시작 전',         cls: 'pending'   },
+  proposal_pending: { label: '제안 검토 대기', cls: 'proposal' },
   blocked:       { label: '준비 필요',       cls: 'blocked'   },
 };
 
@@ -39,12 +43,13 @@ function TypePill({ type }) {
   );
 }
 
-function AgentChip({ agent, compact }) {
+function AgentChip({ agent, compact, delta }) {
   if (!agent) return null;
   return (
-    <span className="chip chip--agent" style={{ color: `var(--accent-${agent.color}, var(--color-label-alternative))` }}>
+    <span className={`chip chip--agent${delta ? ' chip--delta' : ''}`} style={{ color: `var(--accent-${agent.color}, var(--color-label-alternative))` }}>
       <span className="chip__dot" />
       <span style={{ color: 'var(--color-label-strong)', fontWeight: 500 }}>{agent.name}</span>
+      {delta && <span className="chip__delta-mark" title="원본에서 변형됨 (delta)">*</span>}
     </span>
   );
 }
@@ -205,7 +210,7 @@ function App() {
   const [projectTab, setProjectTab] = useState('canvas'); // home | canvas | knowledge | artifacts | memory
   const [approvalOpen, setApprovalOpen] = useState(false);
 
-  // Modal state: null | { kind: 'add-task', predecessorId? } | { kind: 'add-agent' }
+  // Modal state: null | { kind: 'add-task'|'task-proposal', phaseId? } | { kind: 'add-phase' } | { kind: 'add-agent' }
   const [modal, setModal] = useState(null);
 
   // Runtime-added agents (per-project agent library). Keyed by project id.
@@ -239,10 +244,18 @@ function App() {
       waiting: 0, syncWarning: 0,
       updated: '방금 전',
       folder: data.folder,
+      phases: tpl.flow.map((title, i) => ({
+        id: 'nph' + i,
+        name: title,
+        description: title,
+        status: i === 0 ? 'active' : 'not_started',
+        order: i + 1,
+      })),
       tasks: tpl.flow.map((title, i) => ({
         id: 'nt' + i,
         title,
-        status: 'pending',
+        status: i === 0 ? 'ready' : 'pending',
+        phaseId: 'nph' + i,
         x: 80 + i * 260, y: i % 2 === 0 ? 80 : 260,
         agents: tpl.agents.slice(0, 1 + (i % 2)).map(a => {
           const found = Object.values(WS_DATA.AGENTS).find(ag => ag.name === a);
@@ -270,30 +283,65 @@ function App() {
   const handleCreateTask = (data) => {
     if (!selectedProject) return;
     const id = 'nt-' + Date.now();
-    // Position: right of predecessor (if any), else top-left of canvas
-    let x = 80, y = 80;
-    if (data.predecessorId) {
-      const pred = selectedProject.tasks.find(t => t.id === data.predecessorId);
-      if (pred) {
-        x = pred.x + (data.parallel ? 0 : 260);
-        y = pred.y + (data.parallel ? 180 : 0);
-      }
-    } else {
-      const maxX = Math.max(...selectedProject.tasks.map(t => t.x));
-      x = maxX + 260;
-    }
+    const maxX = selectedProject.tasks.length ? Math.max(...selectedProject.tasks.map(t => t.x || 0)) : 80;
     const newTask = {
-      id, title: data.name, status: 'pending',
-      x, y, agents: data.agentIds, objective: data.objective,
+      id, title: data.name, status: 'ready',
+      phaseId: data.phaseId,
+      x: maxX + 260, y: 80,
+      agents: data.agentIds || [], objective: data.objective,
       inputs: [], outputs: [], steps: [], approvals: 0,
     };
     updateProject(selectedProject.id, p => ({
       ...p,
       tasks: [...p.tasks, newTask],
-      edges: data.predecessorId ? [...p.edges, [data.predecessorId, id]] : p.edges,
       selectedTaskId: id,
     }));
     setProjectTab('canvas');
+  };
+
+  // Stub for "Task 제안 받기" — drops a proposal_pending draft card into the phase.
+  const handleProposalDraft = (data) => {
+    if (!selectedProject) return;
+    const id = 'np-' + Date.now();
+    updateProject(selectedProject.id, p => ({
+      ...p,
+      tasks: [...p.tasks, {
+        id, title: data.name || '제안 받는 중인 Task', status: 'proposal_pending',
+        phaseId: data.phaseId, x: 80, y: 80, agents: [],
+        objective: '자식 Task 구성을 제안받는 중입니다.',
+        inputs: [], outputs: [], steps: [], approvals: 0,
+      }],
+    }));
+    setProjectTab('canvas');
+  };
+
+  const handleCreatePhase = (data) => {
+    if (!selectedProject) return;
+    const id = 'nph-' + Date.now();
+    updateProject(selectedProject.id, p => {
+      const phases = [...(p.phases || [])].sort((a, b) => a.order - b.order);
+      const newPhase = { id, name: data.name, description: data.description || '', status: 'not_started', order: 0 };
+      const idx = data.position === 'start' ? 0 : phases.length;
+      phases.splice(idx, 0, newPhase);
+      return { ...p, phases: phases.map((ph, i) => ({ ...ph, order: i + 1 })) };
+    });
+  };
+
+  const handleCompletePhase = (phaseId) => {
+    if (!selectedProject) return;
+    updateProject(selectedProject.id, p => ({
+      ...p,
+      phases: (p.phases || []).map(ph => ph.id === phaseId ? { ...ph, status: 'done' } : ph),
+    }));
+  };
+
+  const handleDeletePhase = (phaseId) => {
+    if (!selectedProject) return;
+    updateProject(selectedProject.id, p => ({
+      ...p,
+      phases: (p.phases || []).filter(ph => ph.id !== phaseId),
+      tasks: p.tasks.filter(t => t.phaseId !== phaseId),
+    }));
   };
 
   const handleCreateAgent = (data) => {
@@ -357,6 +405,8 @@ function App() {
             onTabChange={setProjectTab}
             tweaks={tweaks}
             openModal={openModal}
+            onCompletePhase={handleCompletePhase}
+            onDeletePhase={handleDeletePhase}
             updateProject={(updater) => updateProject(selectedProject.id, updater)} />
         )}
       </div>
@@ -375,8 +425,19 @@ function App() {
             open={modal?.kind === 'add-task'}
             onClose={closeModal}
             project={selectedProject}
-            prefillPredecessor={modal?.predecessorId}
+            prefillPhaseId={modal?.phaseId}
             onCreate={handleCreateTask} />
+          <AddPhaseModal
+            open={modal?.kind === 'add-phase'}
+            onClose={closeModal}
+            project={selectedProject}
+            onCreate={handleCreatePhase} />
+          <TaskProposalModal
+            open={modal?.kind === 'task-proposal'}
+            onClose={closeModal}
+            project={selectedProject}
+            phaseId={modal?.phaseId}
+            onCreateDraft={handleProposalDraft} />
           <AddAgentModal
             open={modal?.kind === 'add-agent'}
             onClose={closeModal}

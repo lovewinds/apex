@@ -14,7 +14,7 @@
 | [`02-product-definition.md`](./docs/02-product-definition.md) | 제품 단계(Release, **R0=MVP**) 정의, R0 범위, 정보 구조, 화면별 역할, 템플릿·Task·Memory 정책, Task 제안·실행 lifecycle(내부: Container/Execution Loop), 기능 로드맵(R0/R1/R2), 사용자 흐름, UX 원칙 | 제품(특히 **R0/MVP**)에서 **무엇을 만들고 어떻게 동작시킬지** 정해야 할 때 |
 | [`03-wireframe-hifi-prd.md`](./docs/03-wireframe-hifi-prd.md) | 화면 스펙(S01–S19, Task 제안 검토 / 에이전트 편집 / Result View 포함), 핵심 컴포넌트, 상태/빈 화면, hi-fi 비주얼 방향, 프로토타입 콘텐츠·인터랙션 요구, 접근성, Quality Gate | **UI를 그리거나 프로토타입을 만들 때** |
 | [`04-changelog-concepts.md`](./docs/04-changelog-concepts.md) | 2026-05-26 개념 모델 개편(Phase 신설, Task 재귀, Result 1급, Agent Instance 상속, Container/Execution Loop) 변경 사항 정리 | **이전 정의와 무엇이 어떻게 달라졌는지** 빠르게 확인하고 싶을 때. 본문 정합성 검토용. |
-| [`design/`](./docs/design/) | 위 PRD를 구현한 React/JSX 컴포넌트, 디자인 시스템 토큰이 적용된 `styles.css`, 단일 파일로 묶인 `apex-myspace.html` 프로토타입 | 실제 **동작하는 화면**을 보거나 디자인을 수정할 때. 브라우저로 `design/apex-myspace.html`을 열어 확인. 현재 design/은 2026-05-26 개념 개편 이전 버전이며, 다음 단계에서 본문 정의에 맞춰 수정 예정. |
+| [`design/`](./docs/design/) | 위 PRD를 구현한 React/JSX 컴포넌트, 디자인 시스템 토큰이 적용된 `styles.css`, 단일 파일로 묶인 `apex-myspace.html` 프로토타입 | 실제 **동작하는 화면**을 보거나 디자인을 수정할 때. 브라우저로 `design/apex-myspace.html`을 열어 확인. 2026-05-26 개념 개편 반영을 진행 중이다 — Canvas(S04)는 Phase 블록 스택(`PhaseFlowCanvas`)으로 Phase 목록·진척·펼침/접힘과 Task 생성 두 진입점(직접 추가 / Task 제안 받기, 제안은 stub)을 반영했고, 기존 자유 드래그 캔버스는 향후 Task 내부 Agent 배치용으로 `AgentFlowCanvas`로 보존(미연결). 미반영: Task 제안 검토(S16)·Project Architect Assistant(S19)·Agent 편집(S17)·실행/Result 화면. |
 
 ## 읽는 순서
 

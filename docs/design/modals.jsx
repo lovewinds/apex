@@ -26,27 +26,25 @@ function Modal({ open, onClose, children, size }) {
 
 // ─────────────────────── Add Task Modal ───────────────────────
 
-function AddTaskModal({ open, onClose, project, onCreate, prefillPredecessor }) {
+function AddTaskModal({ open, onClose, project, onCreate, prefillPhaseId }) {
   const tpl = WS_DATA.TEMPLATES.find(t => t.id === project.template);
   const defaultAgentIds = (tpl?.agents || [])
     .map(n => Object.values(WS_DATA.AGENTS).find(a => a.name === n)?.id)
     .filter(Boolean);
+  const phases = [...(project.phases || [])].sort((a, b) => a.order - b.order);
+  const firstPhaseId = prefillPhaseId || phases[0]?.id || '';
 
   const [name, setName] = useMS('');
   const [objective, setObjective] = useMS('');
-  const [predecessorId, setPredecessorId] = useMS(prefillPredecessor || (project.tasks[project.tasks.length - 1]?.id || ''));
-  const [parallel, setParallel] = useMS(false);
+  const [phaseId, setPhaseId] = useMS(firstPhaseId);
   const [agentIds, setAgentIds] = useMS(defaultAgentIds.slice(0, 2));
-  const [step, setStep] = useMS(1); // 1: 기본 정보 + 위치, 2: 에이전트 배정
 
   // Reset when opened
   useMEf(() => {
     if (open) {
       setName(''); setObjective('');
-      setPredecessorId(prefillPredecessor || (project.tasks[project.tasks.length - 1]?.id || ''));
-      setParallel(false);
+      setPhaseId(prefillPhaseId || phases[0]?.id || '');
       setAgentIds(defaultAgentIds.slice(0, 2));
-      setStep(1);
     }
   }, [open]);
 
@@ -60,8 +58,7 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPredecessor }) 
     onCreate({
       name: name.trim() || '새 태스크',
       objective: objective.trim(),
-      predecessorId,
-      parallel,
+      phaseId,
       agentIds,
     });
     onClose();
@@ -75,7 +72,8 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPredecessor }) 
     .map(n => Object.values(WS_DATA.AGENTS).find(a => a.name === n))
     .filter(Boolean);
   // Add a couple of cross-template agents as alternatives
-  const moreAgents = Object.values(WS_DATA.AGENTS).filter(a => !availableAgents.includes(a)).slice(0, 4);
+  const moreAgents = Object.values(WS_DATA.AGENTS).filter(a => !availableAgents.includes(a)).slice(0, 3);
+  const selectedPhase = phases.find(p => p.id === phaseId);
 
   return (
     <Modal open={open} onClose={onClose} size="lg">
@@ -84,114 +82,67 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPredecessor }) 
           <Icon name="PlusCircle" size={18} />
         </div>
         <div style={{ flex: 1 }}>
-          <div className="modal__title">새 태스크 추가</div>
-          <div className="modal__sub">{project.name} · {tplMeta.label} · 단계 {step} / 2</div>
+          <div className="modal__title">직접 Task 추가</div>
+          <div className="modal__sub">{project.name} · {tplMeta.label} · 이름·설명·에이전트를 직접 정합니다</div>
         </div>
         <button className="btn btn--icon" onClick={onClose} aria-label="닫기"><Icon name="X" size={18} /></button>
       </div>
 
-      {step === 1 ? (
-        <div className="modal__body modal__body--grid">
-          <div>
-            <div className="field">
-              <label className="field__label">태스크 이름</label>
-              <input className="field__input"
-                     value={name} onChange={(e) => setName(e.target.value)}
-                     placeholder="예: 2장 초안 작성" autoFocus />
-            </div>
-
-            <div className="field">
-              <label className="field__label">목표 <span style={{ color: 'var(--color-label-alternative)', fontWeight: 400 }}>(선택)</span></label>
-              <textarea className="field__input field__input--textarea"
-                        value={objective} onChange={(e) => setObjective(e.target.value)}
-                        placeholder="에이전트가 이해할 한두 문장. 예: 전체 구성과 2장 세부 내용을 바탕으로 초안을 만든다." />
-              <div className="field__hint">목표는 에이전트가 처음 작업을 받을 때 컨텍스트로 사용됩니다.</div>
-            </div>
-
-            <div className="field">
-              <label className="field__label">선행 태스크</label>
-              <div style={{ maxHeight: 200, overflowY: 'auto' }}>
-                {project.tasks.map(t => (
-                  <div key={t.id}
-                       className={`pickrow${predecessorId === t.id ? ' is-selected' : ''}`}
-                       onClick={() => setPredecessorId(t.id)}>
-                    <span className="pickrow__check pickrow__check--radio">
-                      {predecessorId === t.id ? <span style={{ width: 8, height: 8, background: '#fff', borderRadius: 999 }} /> : null}
-                    </span>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div className="pickrow__title">{t.title}</div>
-                      <div className="pickrow__sub">{STATUS_META[t.status]?.label}</div>
-                    </div>
-                  </div>
-                ))}
-                <div className={`pickrow${predecessorId === '' ? ' is-selected' : ''}`}
-                     onClick={() => setPredecessorId('')}>
-                  <span className="pickrow__check pickrow__check--radio">
-                    {predecessorId === '' ? <span style={{ width: 8, height: 8, background: '#fff', borderRadius: 999 }} /> : null}
-                  </span>
-                  <div>
-                    <div className="pickrow__title">선행 없음 — 독립 태스크</div>
-                    <div className="pickrow__sub">캔버스에 연결 없이 추가됩니다.</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="field">
-              <label className="field__label">실행 방식</label>
-              <div className="seg">
-                <button className={`seg__btn${!parallel ? ' is-on' : ''}`} onClick={() => setParallel(false)}>순차 — 선행이 끝나면 실행</button>
-                <button className={`seg__btn${parallel ? ' is-on' : ''}`} onClick={() => setParallel(true)}>병렬 — 같이 진행</button>
-              </div>
-            </div>
+      <div className="modal__body modal__body--grid">
+        <div>
+          <div className="field">
+            <label className="field__label">Task 이름</label>
+            <input className="field__input"
+                   value={name} onChange={(e) => setName(e.target.value)}
+                   placeholder="예: 2장 초안 작성" autoFocus />
           </div>
 
-          <div>
-            <div className="modal-preview" style={{ marginBottom: 16 }}>
-              <div className="modal-preview__label">캔버스 미리보기</div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                {predecessorId ? (
-                  <>
-                    <div style={{ flex: 1, padding: '8px 10px', border: '1px solid var(--color-line-normal-normal)', borderRadius: 8, background: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {project.tasks.find(t => t.id === predecessorId)?.title || ''}
-                    </div>
-                    <Icon name="ArrowRight" size={14} style={{ color: 'var(--color-label-alternative)' }} />
-                  </>
-                ) : null}
-                <div style={{ flex: 1, padding: '8px 10px', border: '2px dashed var(--color-primary-normal)', borderRadius: 8, background: 'rgba(0,94,235,0.04)', color: 'var(--color-primary-normal)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {name || '새 태스크'}
-                </div>
-              </div>
-              {parallel && (
-                <div style={{ font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)', marginTop: 8 }}>
-                  병렬 실행 — 선행 태스크와 같은 단계에서 함께 진행됩니다.
-                </div>
-              )}
-            </div>
+          <div className="field">
+            <label className="field__label">목표 <span style={{ color: 'var(--color-label-alternative)', fontWeight: 400 }}>(선택)</span></label>
+            <textarea className="field__input field__input--textarea"
+                      value={objective} onChange={(e) => setObjective(e.target.value)}
+                      placeholder="에이전트가 이해할 한두 문장. 예: 전체 구성과 2장 세부 내용을 바탕으로 초안을 만든다." />
+            <div className="field__hint">목표는 에이전트가 처음 작업을 받을 때 컨텍스트로 사용됩니다.</div>
+          </div>
 
-            {suggestions.length > 0 && (
-              <div className="modal-preview">
-                <div className="modal-preview__label">템플릿 흐름에서 빠진 단계</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  {suggestions.slice(0, 4).map(s => (
-                    <button key={s} className="btn btn--sm" style={{ justifyContent: 'flex-start' }} onClick={() => { setName(s); }}>
-                      <Icon name="Plus" size={12} /> {s}
-                    </button>
-                  ))}
+          <div className="field">
+            <label className="field__label">소속 Phase</label>
+            <div style={{ maxHeight: 200, overflowY: 'auto' }}>
+              {phases.map(ph => (
+                <div key={ph.id}
+                     className={`pickrow${phaseId === ph.id ? ' is-selected' : ''}`}
+                     onClick={() => setPhaseId(ph.id)}>
+                  <span className="pickrow__check pickrow__check--radio">
+                    {phaseId === ph.id ? <span style={{ width: 8, height: 8, background: '#fff', borderRadius: 999 }} /> : null}
+                  </span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="pickrow__title">{ph.name}</div>
+                    <div className="pickrow__sub">{STATUS_META[ph.status]?.label}</div>
+                  </div>
                 </div>
-              </div>
-            )}
+              ))}
+            </div>
+            <div className="field__hint">선택한 Phase의 마지막에 추가됩니다.</div>
           </div>
         </div>
-      ) : (
-        <div className="modal__body">
-          <div className="field">
-            <label className="field__label">참여 에이전트 — {agentIds.length}명 배정됨</label>
-            <div className="field__hint">에이전트는 실행 순서대로 작업합니다. 배정은 나중에 캔버스에서도 수정할 수 있습니다.</div>
+
+        <div>
+          <div className="modal-preview" style={{ marginBottom: 16 }}>
+            <div className="modal-preview__label">추가 위치</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+              <div style={{ padding: '6px 10px', borderRadius: 999, background: 'var(--color-background-section)', font: 'var(--typo-caption-1)', fontWeight: 600 }}>
+                {selectedPhase?.name || '—'}
+              </div>
+              <Icon name="ChevronRight" size={14} style={{ color: 'var(--color-label-alternative)' }} />
+              <div style={{ flex: 1, padding: '8px 10px', border: '2px dashed var(--color-primary-normal)', borderRadius: 8, background: 'rgba(0,94,235,0.04)', color: 'var(--color-primary-normal)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                {name || '새 Task'}
+              </div>
+            </div>
           </div>
 
-          <div style={{ font: 'var(--typo-caption-1)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-label-alternative)', fontWeight: 600, marginTop: 12, marginBottom: 8 }}>
-            템플릿 기본 — {tplMeta.label}
+          <div className="field">
+            <label className="field__label">참여 에이전트 — {agentIds.length}명</label>
+            <div className="field__hint">실행 순서대로 작업합니다. 캔버스에서도 수정할 수 있습니다.</div>
           </div>
           {availableAgents.map(a => {
             const on = agentIds.includes(a.id);
@@ -209,10 +160,6 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPredecessor }) 
               </div>
             );
           })}
-
-          <div style={{ font: 'var(--typo-caption-1)', textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-label-alternative)', fontWeight: 600, marginTop: 18, marginBottom: 8 }}>
-            다른 에이전트
-          </div>
           {moreAgents.map(a => {
             const on = agentIds.includes(a.id);
             return (
@@ -230,32 +177,141 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPredecessor }) 
             );
           })}
 
-          <div style={{ padding: 14, marginTop: 16, borderRadius: 12, border: '1px dashed var(--color-line-normal-normal)', textAlign: 'center', color: 'var(--color-label-alternative)' }}>
-            <Icon name="Bot" size={16} style={{ marginBottom: 4 }} />
-            <div style={{ font: 'var(--typo-label-1-normal)', color: 'var(--color-label-normal)' }}>필요한 에이전트가 없나요?</div>
-            <div style={{ font: 'var(--typo-caption-1)', marginTop: 2 }}>이 화면을 닫고 Agents 탭에서 새 에이전트를 만들 수 있습니다.</div>
-          </div>
+          {suggestions.length > 0 && (
+            <div className="modal-preview" style={{ marginTop: 16 }}>
+              <div className="modal-preview__label">템플릿 흐름에서 빠진 단계</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {suggestions.slice(0, 3).map(s => (
+                  <button key={s} className="btn btn--sm" style={{ justifyContent: 'flex-start' }} onClick={() => { setName(s); }}>
+                    <Icon name="Plus" size={12} /> {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <div className="modal__foot">
-        {step === 1 ? (
-          <>
-            <div className="modal__foot-hint">2단계에서 참여 에이전트를 배정합니다.</div>
-            <button className="btn" onClick={onClose}>취소</button>
-            <button className="btn btn--primary" onClick={() => setStep(2)} disabled={!canCreate} style={!canCreate ? { opacity: 0.5, cursor: 'not-allowed' } : {}}>
-              다음 <Icon name="ArrowRight" size={14} />
-            </button>
-          </>
-        ) : (
-          <>
-            <div className="modal__foot-hint">{agentIds.length === 0 ? '에이전트 없이도 만들 수 있어요 — 나중에 배정하면 됩니다.' : `${agentIds.length}명의 에이전트가 실행 순서대로 참여합니다.`}</div>
-            <button className="btn" onClick={() => setStep(1)}><Icon name="ChevronLeft" size={14} /> 이전</button>
-            <button className="btn btn--primary" onClick={handleCreate}>
-              <Icon name="Plus" size={14} /> 태스크 만들기
-            </button>
-          </>
-        )}
+        <div className="modal__foot-hint">{agentIds.length === 0 ? '에이전트 없이도 만들 수 있어요 — 나중에 배정하면 됩니다.' : `${agentIds.length}명의 에이전트가 실행 순서대로 참여합니다.`}</div>
+        <button className="btn" onClick={onClose}>취소</button>
+        <button className="btn btn--primary" onClick={handleCreate} disabled={!canCreate} style={!canCreate ? { opacity: 0.5, cursor: 'not-allowed' } : {}}>
+          <Icon name="Plus" size={14} /> Task 만들기
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+// ─────────────────────── Add Phase Modal ───────────────────────
+
+function AddPhaseModal({ open, onClose, project, onCreate }) {
+  const tplMeta = TYPE_META[project.template];
+  const [name, setName] = useMS('');
+  const [description, setDescription] = useMS('');
+  const [position, setPosition] = useMS('end'); // 'start' | 'end'
+
+  useMEf(() => {
+    if (open) { setName(''); setDescription(''); setPosition('end'); }
+  }, [open]);
+
+  const canCreate = name.trim().length > 0;
+  const phaseCount = (project.phases || []).length;
+
+  return (
+    <Modal open={open} onClose={onClose}>
+      <div className="modal__head">
+        <div className={`modal__head-icon project-card__icon--${tplMeta.accent}`}>
+          <Icon name="Layers" size={18} />
+        </div>
+        <div style={{ flex: 1 }}>
+          <div className="modal__title">새 Phase 추가</div>
+          <div className="modal__sub">{project.name} · 현재 {phaseCount}개 Phase</div>
+        </div>
+        <button className="btn btn--icon" onClick={onClose} aria-label="닫기"><Icon name="X" size={18} /></button>
+      </div>
+
+      <div className="modal__body">
+        <div className="field">
+          <label className="field__label">Phase 이름</label>
+          <input className="field__input"
+                 value={name} onChange={(e) => setName(e.target.value)}
+                 placeholder="예: 2장 집필" autoFocus />
+        </div>
+        <div className="field">
+          <label className="field__label">설명 <span style={{ color: 'var(--color-label-alternative)', fontWeight: 400 }}>(선택)</span></label>
+          <textarea className="field__input field__input--textarea"
+                    value={description} onChange={(e) => setDescription(e.target.value)}
+                    placeholder="이 Phase에서 다루는 작업을 한 줄로." />
+        </div>
+        <div className="field">
+          <label className="field__label">삽입 위치</label>
+          <div className="seg">
+            <button className={`seg__btn${position === 'end' ? ' is-on' : ''}`} onClick={() => setPosition('end')}>맨 뒤</button>
+            <button className={`seg__btn${position === 'start' ? ' is-on' : ''}`} onClick={() => setPosition('start')}>맨 앞</button>
+          </div>
+          <div className="field__hint">Phase는 위→아래 순서로 진행됩니다. 추가 후 순서는 캔버스에서 조정할 수 있습니다.</div>
+        </div>
+      </div>
+
+      <div className="modal__foot">
+        <div className="modal__foot-hint">Phase는 Task 제안을 쓰지 않고 단순 생성됩니다.</div>
+        <button className="btn" onClick={onClose}>취소</button>
+        <button className="btn btn--primary"
+                onClick={() => { onCreate({ name: name.trim(), description: description.trim(), position }); onClose(); }}
+                disabled={!canCreate} style={!canCreate ? { opacity: 0.5, cursor: 'not-allowed' } : {}}>
+          <Icon name="Plus" size={14} /> Phase 추가
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+// ─────────────────────── Task Proposal (stub) ───────────────────────
+
+function TaskProposalModal({ open, onClose, project, phaseId, onCreateDraft }) {
+  const tplMeta = TYPE_META[project.template];
+  const phase = (project.phases || []).find(p => p.id === phaseId);
+  const [intent, setIntent] = useMS('');
+
+  useMEf(() => { if (open) setIntent(''); }, [open]);
+
+  return (
+    <Modal open={open} onClose={onClose}>
+      <div className="modal__head">
+        <div className={`modal__head-icon project-card__icon--${tplMeta.accent}`}>
+          <Icon name="Sparkles" size={18} />
+        </div>
+        <div style={{ flex: 1 }}>
+          <div className="modal__title">Task 제안 받기</div>
+          <div className="modal__sub">{phase ? `${phase.name} · ` : ''}의도를 입력하면 시스템이 자식 Task를 제안합니다</div>
+        </div>
+        <button className="btn btn--icon" onClick={onClose} aria-label="닫기"><Icon name="X" size={18} /></button>
+      </div>
+
+      <div className="modal__body">
+        <div className="field">
+          <label className="field__label">무엇을 하고 싶나요?</label>
+          <textarea className="field__input field__input--textarea"
+                    value={intent} onChange={(e) => setIntent(e.target.value)}
+                    placeholder="예: 2장 초안을 위해 자료 조사 → 초안 작성 → 비평까지 묶어줘." autoFocus />
+        </div>
+        <div style={{ padding: 14, borderRadius: 12, background: 'var(--color-background-section)', display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+          <Icon name="Sparkles" size={16} style={{ marginTop: 2, color: 'var(--color-label-alternative)', flexShrink: 0 }} />
+          <div style={{ font: 'var(--typo-label-2)', color: 'var(--color-label-neutral)' }}>
+            대화형 제안 검토(Project Architect Assistant·제안 검토 화면)는 다음 단계에서 제공됩니다.
+            지금은 캔버스에 <strong style={{ color: 'var(--color-label-strong)' }}>제안 검토 대기</strong> 초안 카드를 만들어 흐름만 미리 볼 수 있습니다.
+          </div>
+        </div>
+      </div>
+
+      <div className="modal__foot">
+        <div className="modal__foot-hint">초안 카드는 확정 전까지 점선(초안) 톤으로 표시됩니다.</div>
+        <button className="btn" onClick={onClose}>취소</button>
+        <button className="btn btn--primary"
+                onClick={() => { onCreateDraft({ phaseId, name: intent.trim() ? intent.trim().slice(0, 20) : '제안 받는 중인 Task' }); onClose(); }}>
+          <Icon name="Sparkles" size={14} /> 초안 카드 만들기
+        </button>
       </div>
     </Modal>
   );
@@ -491,4 +547,4 @@ function AddAgentModal({ open, onClose, project, onCreate }) {
   );
 }
 
-Object.assign(window, { Modal, AddTaskModal, AddAgentModal });
+Object.assign(window, { Modal, AddTaskModal, AddPhaseModal, TaskProposalModal, AddAgentModal });
