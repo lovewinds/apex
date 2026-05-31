@@ -6,10 +6,13 @@ const { useState: useSt, useRef: useR, useEffect: useEf, useMemo: useMe } = Reac
 // ─────────────────────── ProjectView (router) ───────────────────────
 
 function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase,
-                       proposal, setProposal, onConfirmProposal, onRejectProposal, onRePropose, onEditProposalAgent, onEditTaskAgent }) {
+                       proposal, setProposal, onConfirmProposal, onRejectProposal, onRePropose, onEditProposalAgent, onEditTaskAgent,
+                       consoleTaskId, onOpenConsole, onCloseConsole }) {
   const meta = TYPE_META[project.template];
   const inProposal = !!proposal;
-  const gridMode = tab === 'canvas' || inProposal;
+  const consoleTask = consoleTaskId ? project.tasks.find(t => t.id === consoleTaskId) : null;
+  const inConsole = !!consoleTask && !inProposal;
+  const gridMode = tab === 'canvas' || inProposal || inConsole;
 
   return (
     <main className="main" style={gridMode ? { gridColumn: 'span 1' } : {}}>
@@ -57,13 +60,21 @@ function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openMod
                             onConfirm={onConfirmProposal} onReject={onRejectProposal} onRePropose={onRePropose} />
             <ArchitectAssistant proposal={proposal} setProposal={setProposal} />
           </>
+        ) : inConsole ? (
+          <ExecutionConsoleView
+            project={project} task={consoleTask} updateProject={updateProject}
+            onClose={onCloseConsole}
+            onFinish={() => {
+              updateProject(p => ({ ...p, selectedTaskId: consoleTask.id, tasks: p.tasks.map(t => t.id === consoleTask.id ? { ...t, status: 'waiting_approval', result: buildResultFor(t) } : t) }));
+              onCloseConsole();
+            }} />
         ) : (
           <>
             {tab === 'home' && <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} updateProject={updateProject} />}
             {tab === 'canvas' && (
               <>
                 <PhaseFlowCanvas key={project.id} project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} onCompletePhase={onCompletePhase} onDeletePhase={onDeletePhase} />
-                <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} onEditAgent={onEditTaskAgent} />
+                <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} onEditAgent={onEditTaskAgent} onOpenConsole={onOpenConsole} />
               </>
             )}
             {tab === 'knowledge' && <KnowledgeView project={project} updateProject={updateProject} />}
@@ -720,7 +731,7 @@ function buildResultFor(task) {
   };
 }
 
-function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, onEditAgent }) {
+function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, onEditAgent, onOpenConsole }) {
   const [tab, setTab] = useSt('detail');
   const task = project.tasks.find(t => t.id === project.selectedTaskId);
 
@@ -759,7 +770,11 @@ function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, 
               <Icon name="AlertTriangle" size={11} /> 파일 충돌
             </span>
           )}
-          <button className="btn btn--icon" style={{ marginLeft: 'auto' }} title="더보기"><Icon name="Grip" size={16} /></button>
+          <button className="btn btn--sm" style={{ marginLeft: 'auto' }} title="Task 실행 콘솔 열기 (S20)"
+                  onClick={() => onOpenConsole && onOpenConsole(task.id)}>
+            <Icon name="Maximize" size={13} /> 실행 콘솔
+          </button>
+          <button className="btn btn--icon" title="더보기"><Icon name="Grip" size={16} /></button>
         </div>
         {task.objective && <div className="rpanel__obj">{task.objective}</div>}
       </div>
@@ -786,7 +801,7 @@ function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, 
         {tab === 'detail'    && <TabDetail task={task} project={project} updateProject={updateProject} setTab={setTab} />}
         {tab === 'agents'    && <TabAgents task={task} project={project} updateProject={updateProject} openModal={openModal} extraAgentIds={extraAgentIds} onEditAgent={onEditAgent} />}
         {tab === 'knowledge' && <TabKnowledge task={task} />}
-        {tab === 'run'       && <TabRun task={task} project={project} updateProject={updateProject}
+        {tab === 'run'       && <TabRun task={task} project={project} updateProject={updateProject} onOpenConsole={onOpenConsole}
                                         onFinish={() => {
                                           updateProject(p => ({ ...p, tasks: p.tasks.map(t => t.id === task.id ? { ...t, status: 'waiting_approval', result: buildResultFor(t) } : t) }));
                                           setTab('result');
@@ -1106,13 +1121,18 @@ function TabKnowledge({ task }) {
   );
 }
 
-function TabRun({ task, project, updateProject, onFinish }) {
+function TabRun({ task, project, updateProject, onFinish, onOpenConsole }) {
   const running = task.status === 'running';
   const currentStep = (task.steps || []).find(s => s.status === 'running');
   const currentAgent = currentStep ? getAgent(currentStep.agent) : null;
 
   return (
     <>
+      <button className="console-open-link" onClick={() => onOpenConsole && onOpenConsole(task.id)}>
+        <Icon name="Maximize" size={13} /> 콘솔에서 자세히 보기
+        <span className="console-open-link__sub">도구·파일·허용 이벤트와 에이전트별 요청/응답을 대화형으로</span>
+        <Icon name="ChevronRight" size={14} style={{ marginLeft: 'auto' }} />
+      </button>
       <div className={`run-card ${running ? 'run-card--active' : ''}`}>
         <div className="run-card__title">
           {running ? (
@@ -1342,6 +1362,413 @@ function TabHistory({ task }) {
   );
 }
 
+// ─────────────────────── S20: Task 실행 콘솔 (Task Execution Console) ───────────────────────
+// 고급 사용자가 Task 실행 내부 동작(도구·파일·허용·에이전트 요청/응답)을 대화형으로 보고
+// 실행 진행자에게 자연어로 조율하는 포커스 모드. 정적 프로토타입이라 이벤트 스트림은 스크립트.
+
+const CIRCLED = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨'];
+
+const CEVENT_META = {
+  conductor:    { icon: 'Workflow',      label: '실행 진행자', cls: 'conductor' },
+  user:         { icon: null,            label: '나',          cls: 'user' },
+  step:         { icon: 'ChevronRight',  label: '단계',        cls: 'step' },
+  agent_request:{ icon: 'Send',          label: '실행 요청',    cls: 'request' },
+  agent_result: { icon: 'CheckCircle',   label: '완료 응답',    cls: 'result' },
+  tool:         { icon: 'Sliders',       label: '도구',        cls: 'tool' },
+  file:         { icon: 'FileText',      label: '자료',        cls: 'file' },
+  reasoning:    { icon: 'Brain',         label: '추론',        cls: 'reasoning' },
+  permission:   { icon: 'AlertTriangle', label: '허용 요청',    cls: 'permission' },
+  clarification:{ icon: 'Inbox',         label: '질문',        cls: 'clarification' },
+  artifact:     { icon: 'FileText',      label: '산출물',      cls: 'artifact' },
+  error:        { icon: 'AlertTriangle', label: '오류',        cls: 'error' },
+};
+
+// 실행 중 에이전트 목록 + 단계 기반 상태(실행 중 / 완료 / 대기).
+function consoleAgents(task) {
+  const steps = task.steps || [];
+  return (task.agents || []).map(id => {
+    const mine = steps.filter(s => s.agent === id);
+    let status = 'pending';
+    if (mine.some(s => s.status === 'running')) status = 'running';
+    else if (mine.length && mine.every(s => s.status === 'completed')) status = 'completed';
+    return { id, status };
+  });
+}
+
+// 스크립트 이벤트 스트림(데모). 실제 AI 실행은 없음 — 정적 프로토타입.
+// 각 이벤트는 level('task'|'agent')을 갖는다.
+//  - level 'task'(오케스트레이션): State A에 표시. 진행자↔에이전트 의뢰/응답·단계·대화·사용자 개입(허용/질문).
+//  - level 'agent'(에이전트 내부): 드릴인(State B)에서만. 도구·파일·추론·진행 중 산출.
+//  - 허용/질문/의뢰/응답은 agent도 함께 가져 드릴인에도 표시되고, State A엔 귀속 표시로 bubble up.
+function buildConsoleEvents(task) {
+  const ev = [];
+  const names = (task.agents || []).map(a => getAgent(a)?.name).filter(Boolean);
+  ev.push({ id:'c0', level:'task', kind:'conductor', text:`"${task.title}" 실행을 시작합니다.${names.length>1?` ${names.join(' → ')} 순서로 각 에이전트를 조율할게요.`:''}` });
+
+  const steps = task.steps || [];
+  const runningStep = steps.find(s => s.status === 'running');
+  const firstAgentId = runningStep?.agent || (task.agents || [])[0];
+  const firstAgent = getAgent(firstAgentId);
+  const aname = firstAgent ? `${firstAgent.name} 에이전트` : '에이전트';
+  const idxOf = (s) => CIRCLED[steps.indexOf(s)] || (steps.indexOf(s) + 1);
+
+  const doneSteps = steps.filter(s => s.status === 'completed');
+  doneSteps.forEach((s, i) => ev.push({ id:'s'+i, level:'task', kind:'step', agent:s.agent, text:`${idxOf(s)} ${s.name}`, meta:'완료' }));
+
+  if (runningStep && firstAgent) {
+    // 의뢰(Task 레벨 + 드릴인)
+    ev.push({ id:'req1', level:'task', kind:'agent_request', agent:firstAgentId,
+      text:`${aname}에 의뢰 — "${task.objective || runningStep.name}"`,
+      meta: task.inputs?.length ? `전달 입력: ${task.inputs.join(', ')}` : null });
+    ev.push({ id:'st1', level:'task', kind:'step', agent:firstAgentId, text:`${idxOf(runningStep)} ${runningStep.name} 진행 중`, meta:aname });
+
+    // 에이전트 내부(드릴인 전용)
+    ev.push({ id:'f1', level:'agent', kind:'file', agent:firstAgentId, text:`${(task.inputs || []).slice(0,2).join(', ') || '프로젝트 자료'} 읽음`, meta:'읽기 · 버전 기록됨' });
+    ev.push({ id:'t1', level:'agent', kind:'tool', agent:firstAgentId, text:`web.search("${task.title} 참고 사례")`, meta:'→ 12건 수집' });
+    ev.push({ id:'rs1', level:'agent', kind:'reasoning', agent:firstAgentId, text:`도입부를 사례 중심으로 재구성하는 중 — 본문 4절 구성 검토` });
+    ev.push({ id:'art1', level:'agent', kind:'artifact', agent:firstAgentId, text:`${(task.outputs || ['산출물'])[0]} 작성 중 (1,200자)` });
+
+    // 사용자 개입 필요 → Task 레벨로 bubble up(귀속) + 드릴인에도 표시
+    ev.push({ id:'p1', level:'task', kind:'permission', agent:firstAgentId, perm:true, text:`외부에서 찾은 자료의 출처 링크를 본문에 삽입할까요?`, meta:'외부 자료 인용 — 위험도 낮음' });
+    ev.push({ id:'q1', level:'task', kind:'clarification', agent:firstAgentId, text:`이 글에서 "회사"라는 단어를 그대로 쓸까요, "조직"으로 바꿀까요?`, choices:['"회사" 유지','"조직"으로'] });
+
+    // 완료 응답: Task 레벨엔 rollup 한 줄, 드릴인엔 full result
+    ev.push({ id:'ar1', level:'task', kind:'agent_result', agent:firstAgentId,
+      text:`${aname} 완료 응답`,
+      rollup:`자료 ${task.inputs?.length || 0}건 참조 · 도구 1회 · ${(task.outputs || ['산출물'])[0]} 생성`,
+      result:[`${(task.outputs || ['산출물'])[0]} 생성 (1,200자)`, '도입부를 사례 중심으로 재구성, 본문 4절 구성'] });
+  }
+
+  const pendingNames = (task.agents || []).filter(id => {
+    const mine = steps.filter(s => s.agent === id);
+    return mine.length && mine.every(s => s.status === 'pending');
+  }).map(id => getAgent(id)?.name).filter(Boolean);
+  if (pendingNames.length) ev.push({ id:'c1', level:'task', kind:'conductor', text:`초안이 끝나면 ${pendingNames.join(', ')} 에이전트를 이어서 조율할게요. 각 완료 응답(Result)은 최종 Task Result로 모읍니다.` });
+
+  return ev;
+}
+
+function ConsoleEvent({ ev, resolved, onResolve, view }) {
+  const m = CEVENT_META[ev.kind] || CEVENT_META.conductor;
+  if (ev.kind === 'conductor' || ev.kind === 'user') {
+    return (
+      <div className={`cmsg cmsg--${m.cls}`}>
+        <div className="cmsg__role">{m.label}</div>
+        <div className="cmsg__text">{ev.text}</div>
+      </div>
+    );
+  }
+  // Task 레벨에서 다른 에이전트로 bubble up된 허용/질문은 어느 에이전트인지 귀속 표시.
+  const attrAgent = view === 'task' && ev.agent && (ev.kind === 'permission' || ev.kind === 'clarification') ? getAgent(ev.agent) : null;
+  return (
+    <div className={`cevent cevent--${m.cls}`}>
+      <span className="cevent__icon">{m.icon ? <Icon name={m.icon} size={13} /> : null}</span>
+      <div className="cevent__body">
+        <div className="cevent__line">
+          <span className="cevent__kind">{m.label}</span>
+          {attrAgent && <span className="cevent__attr">{attrAgent.name} 에이전트</span>}
+          <span className="cevent__text">{ev.text}</span>
+          {ev.kind === 'artifact' && <span className="pill pill--running pill--animated cevent__pill">작성 중</span>}
+        </div>
+        {ev.meta && <div className="cevent__meta">{ev.meta}</div>}
+        {ev.kind === 'agent_result' && (
+          view === 'task'
+            ? (ev.rollup && (
+                <div className="cevent__rollup">{ev.rollup} <span className="cevent__result-converge">→ Task Result로 수렴</span></div>
+              ))
+            : (ev.result && (
+                <ul className="cevent__result">
+                  {ev.result.map((r, i) => <li key={i}>{r}</li>)}
+                  <li className="cevent__result-converge">→ Task Result로 수렴 (확정은 Result 탭 · S18)</li>
+                </ul>
+              ))
+        )}
+        {ev.kind === 'permission' && (resolved ? (
+          <div className="cevent__resolved">{resolved === 'allow' ? '허용함' : '거부함'}</div>
+        ) : (
+          <div className="cevent__actions">
+            <button className="btn btn--sm btn--primary" onClick={() => onResolve('allow')}>허용</button>
+            <button className="btn btn--sm" onClick={() => onResolve('deny')}>거부</button>
+          </div>
+        ))}
+        {ev.kind === 'clarification' && ev.choices && (resolved ? (
+          <div className="cevent__resolved">{resolved} 선택</div>
+        ) : (
+          <div className="cevent__actions">
+            {ev.choices.map((c, i) => <button key={i} className={`btn btn--sm${i === 0 ? ' btn--primary' : ''}`} onClick={() => onResolve(c)}>{c}</button>)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// 콘솔에서 보여줄 에이전트 1개의 Result(전체). 데모 — 단계 상태로 진행도 추정.
+function consoleAgentResult(task, agentId) {
+  const a = getAgent(agentId);
+  const steps = (task.steps || []).filter(s => s.agent === agentId);
+  let status = 'pending';
+  if (steps.some(s => s.status === 'running')) status = 'running';
+  else if (steps.length && steps.every(s => s.status === 'completed')) status = 'completed';
+  const out0 = (task.outputs || ['산출물'])[0];
+  if (status === 'pending') return { status, agent: a };
+  return {
+    status, agent: a,
+    summary: status === 'running'
+      ? `${a.name} 에이전트가 "${task.objective || task.title}" 작업을 진행 중입니다. 현재까지의 산출을 정리했습니다.`
+      : `${a.name} 에이전트가 "${task.objective || task.title}" 작업을 마쳤습니다.`,
+    rollup: `자료 ${task.inputs?.length || 0}건 참조 · 도구 1회 · ${out0} ${status === 'running' ? '작성 중' : '생성'}`,
+    artifacts: [{ name: out0 + (status === 'running' ? ' (작성 중)' : '') }],
+    changelog: [{ target: out0, op: 'update', note: status === 'running' ? '초안 1,200자 작성 중' : '초안 반영' }],
+    decision: null,
+  };
+}
+
+// 콘솔에서 보여줄 Task Result(구성 중). 에이전트 Result들을 모아 구성. 확정은 S18.
+function consoleTaskResult(task) {
+  const contributors = (task.agents || []).map(id => consoleAgentResult(task, id));
+  const out0 = (task.outputs || ['산출물'])[0];
+  return {
+    summary: `"${task.title}" 실행이 진행 중입니다. 완료된 에이전트의 응답(Result)을 모아 Task Result를 구성하고 있습니다. 확정은 실행 완료 후 Result(S18)에서 합니다.`,
+    contributors,
+    changelog: [{ target: out0, op: 'update', note: '글 작성 에이전트 초안 반영(진행 중)' }],
+    artifacts: (task.outputs || []).map(n => ({ name: n })),
+    decision: null,
+  };
+}
+
+function ResultChangelog({ items }) {
+  return (
+    <div className="result-changelog">
+      {(items || []).map((c, i) => (
+        <div key={i} className="result-change">
+          <span className={`op-badge op-badge--${c.op}`}>{OP_META[c.op]?.label || c.op}</span>
+          <div className="result-change__body">
+            <div className="result-change__target">{c.target}</div>
+            <div className="result-change__note">{c.note}</div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// 드릴인 하단: 그 에이전트의 Result 전체
+function AgentResultBlock({ task, agentId }) {
+  const r = consoleAgentResult(task, agentId);
+  if (r.status === 'pending') {
+    return <div className="agent-result agent-result--pending">아직 실행 전 — 이 에이전트는 차례를 기다리는 중입니다. 실행되면 완료 응답(Result)이 여기 쌓입니다.</div>;
+  }
+  return (
+    <div className="agent-result">
+      <div className="agent-result__head">
+        <Icon name="CheckCircle" size={14} /> 이 에이전트의 Result
+        <span className={`pill ${r.status === 'running' ? 'pill--running' : 'pill--completed'}`} style={{ marginLeft: 'auto' }}>{r.status === 'running' ? '진행 중' : '완료'}</span>
+      </div>
+      <div className="result-summary">{r.summary}</div>
+      <ResultChangelog items={r.changelog} />
+      {r.artifacts?.length > 0 && (
+        <div className="kref-list" style={{ marginTop: 8 }}>
+          {r.artifacts.map((a, i) => (
+            <div key={i} className="kref"><Icon name="FileText" size={14} className="kref__icon" /><span>{a.name}</span></div>
+          ))}
+        </div>
+      )}
+      <div className="agent-result__converge">→ 이 응답은 실행 진행자가 <strong>Task Result</strong>로 수렴합니다 (확정은 S18).</div>
+    </div>
+  );
+}
+
+// 중앙 Task Result 뷰(구성 중)
+function TaskResultPanel({ task, onOpenAgent }) {
+  const r = consoleTaskResult(task);
+  return (
+    <div className="cresult">
+      <div className="result-banner result-banner--pending">
+        <Icon name="Inbox" size={14} /> 구성 중 — 에이전트 응답을 모으는 중. 확정은 실행 완료 후 Result(S18)에서.
+      </div>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">작업 요약 (구성 중)</div>
+        <div className="result-summary">{r.summary}</div>
+      </div>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">기여 에이전트 Result — {r.contributors.length}</div>
+        {r.contributors.map(c => (
+          <div key={c.agent.id} className="contrib">
+            <div className="contrib__row">
+              <span className="chip__dot" style={{ background: `var(--accent-${c.agent.color}, var(--color-label-alternative))` }} />
+              <span className="contrib__name" style={{ color: `var(--accent-${c.agent.color}, var(--color-label-strong))` }}>{c.agent.name} 에이전트</span>
+              <span className={`pill ${c.status === 'running' ? 'pill--running' : c.status === 'completed' ? 'pill--completed' : 'pill--pending'}`}>{c.status === 'running' ? '진행 중' : c.status === 'completed' ? '완료' : '대기'}</span>
+              <button className="btn btn--sm" style={{ marginLeft: 'auto' }} onClick={() => onOpenAgent(c.agent.id)}>드릴인 보기</button>
+            </div>
+            {c.summary && <div className="contrib__summary">{c.rollup || c.summary}</div>}
+          </div>
+        ))}
+      </div>
+      <div className="rpanel__section">
+        <div className="rpanel__section-label">자료 변경 — 누적</div>
+        <ResultChangelog items={r.changelog} />
+      </div>
+      {r.artifacts?.length > 0 && (
+        <div className="rpanel__section">
+          <div className="rpanel__section-label">신규 산출물 — {r.artifacts.length}</div>
+          <div className="kref-list">
+            {r.artifacts.map((a, i) => (
+              <div key={i} className="kref kref--link">
+                <Icon name="FileText" size={14} className="kref__icon" />
+                <span style={{ flex: 1 }}>{a.name}</span>
+                <Icon name="ChevronRight" size={14} style={{ color: 'var(--color-label-assistive)' }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+      <div className="cresult__foot">전체 Task Result는 실행 완료 후 <strong>Result 탭(S18)</strong>에서 확정합니다.</div>
+    </div>
+  );
+}
+
+function ExecutionConsoleView({ project, task, updateProject, onClose, onFinish }) {
+  const [agentId, setAgentId] = useSt(null);   // null = Task 레벨(State A), 값 있으면 드릴인(State B)
+  const [resultOpen, setResultOpen] = useSt(false); // Task Result(구성 중) 뷰
+  const [extra, setExtra] = useSt([]);          // 사용자 지시로 추가된 이벤트
+  const [resolved, setResolved] = useSt({});    // 권한/질문 해소 상태
+  const [draft, setDraft] = useSt('');
+  const streamRef = useR(null);
+
+  // 중앙 컨텍스트는 셋 중 하나(상호 배타): Task 흐름 / 에이전트 드릴인 / Task Result.
+  const openAgent = (id) => { setResultOpen(false); setAgentId(cur => cur === id ? null : id); };
+  const openResult = () => { setAgentId(null); setResultOpen(true); };
+  const backToFlow = () => { setAgentId(null); setResultOpen(false); };
+
+  const base = useMe(() => buildConsoleEvents(task), [task.id, task.status]);
+  const events = extra.length ? [...base, ...extra] : base;
+  // State A(Task 레벨) = 오케스트레이션(level 'task')만. State B(드릴인) = 그 에이전트 이벤트만.
+  const visible = agentId ? events.filter(e => e.agent === agentId) : events.filter(e => e.level === 'task');
+
+  useEf(() => { if (streamRef.current) streamRef.current.scrollTop = streamRef.current.scrollHeight; }, [visible.length]);
+
+  const agents = consoleAgents(task);
+  const drillAgent = agentId ? getAgent(agentId) : null;
+  const drillMeta = agentId ? task.agentMeta?.[agentId] : null;
+
+  const send = () => {
+    const text = draft.trim();
+    if (!text) return;
+    const n = extra.length;
+    setExtra(x => [...x,
+      { id:'u'+n, level:'task', kind:'user', text },
+      { id:'cr'+n, level:'task', kind:'conductor', text:`알겠습니다 — ${drillAgent ? `${drillAgent.name} 에이전트에 ` : ''}반영했어요. "${text.length > 30 ? text.slice(0,30)+'…' : text}" 지침을 실행 흐름에 적용합니다.` },
+    ]);
+    setDraft('');
+  };
+
+  return (
+    <>
+      <div className="exec-console">
+        <div className="exec-console__head">
+          {resultOpen ? (
+            <button className="console-bread" onClick={backToFlow}>
+              <Icon name="ChevronLeft" size={14} /> Task 흐름
+              <span className="console-bread__sep">›</span>
+              <span className="console-bread__cur">Task Result <span className="console-bread__tag">구성 중</span></span>
+            </button>
+          ) : agentId ? (
+            <button className="console-bread" onClick={backToFlow}>
+              <Icon name="ChevronLeft" size={14} /> Task 흐름
+              <span className="console-bread__sep">›</span>
+              <span className="console-bread__cur" style={{ color:`var(--accent-${drillAgent?.color}, var(--color-label-strong))` }}>{drillAgent?.name} 에이전트</span>
+            </button>
+          ) : (
+            <div className="exec-console__title">
+              <span className="exec-console__persona"><Icon name="Workflow" size={14} /> 실행 진행자</span>
+              <span className="exec-console__goal">{task.title} 실행 흐름 조율 중</span>
+            </div>
+          )}
+          <div className="exec-console__steps" aria-hidden="true">
+            {(task.steps || []).map((s, i) => (
+              <span key={i} className={`cstep cstep--${s.status}`} title={s.name}>{CIRCLED[i] || i + 1}</span>
+            ))}
+          </div>
+          <button className="btn btn--sm btn--ghost" style={{ marginLeft:'auto' }} onClick={onClose}>
+            <Icon name="X" size={14} /> 콘솔 닫기
+          </button>
+        </div>
+
+        {agentId && drillAgent && !resultOpen && (
+          <div className="agent-card">
+            <span className="chip__dot" style={{ background:`var(--accent-${drillAgent.color}, var(--color-label-alternative))` }} />
+            <span className="agent-card__name">{drillAgent.name} 에이전트</span>
+            <span className="agent-row__base">{drillAgent.catalogId}@{drillAgent.version}</span>
+            {hasDelta(drillMeta) && <span className="agent-card__delta">+ {deltaSummary(drillMeta)}</span>}
+          </div>
+        )}
+
+        {resultOpen ? (
+          <TaskResultPanel task={task} onOpenAgent={openAgent} />
+        ) : (
+          <>
+            <div className="cstream" ref={streamRef}>
+              {visible.map(e => (
+                <ConsoleEvent key={e.id} ev={e} view={agentId ? 'agent' : 'task'} resolved={resolved[e.id]}
+                              onResolve={(v) => setResolved(r => ({ ...r, [e.id]: v }))} />
+              ))}
+              {visible.length === 0 && <div className="cstream__empty">이 에이전트의 작업 기록이 아직 없습니다.</div>}
+              {agentId && <AgentResultBlock task={task} agentId={agentId} />}
+            </div>
+
+            <div className="console-compose">
+              <input value={draft} onChange={e => setDraft(e.target.value)}
+                     onKeyDown={e => { if (e.key === 'Enter') send(); }}
+                     placeholder="실행 진행자에게 지시 — 예: 작가는 1장 도입부를 짧게" />
+              <button className="btn btn--primary btn--sm" onClick={send}><Icon name="Send" size={13} /> 보내기</button>
+            </div>
+          </>
+        )}
+      </div>
+
+      <aside className="console-rail">
+        <div className="console-rail__head">산출 (Result)</div>
+        <button className={`crail-result${resultOpen ? ' is-active' : ''}`} onClick={openResult}>
+          <Icon name="Layers" size={14} />
+          <div className="crail-result__body">
+            <div className="crail-result__title">Task Result <span className="crail-result__tag">구성 중</span></div>
+            <div className="crail-result__sub">에이전트 응답을 모은 전체 결과</div>
+          </div>
+          <Icon name="ChevronRight" size={14} style={{ marginLeft: 'auto', color: 'var(--color-label-assistive)' }} />
+        </button>
+
+        <div className="console-rail__head">실행 중 에이전트 · {agents.length}</div>
+        <div className="console-rail__list">
+          {agents.map(a => {
+            const ag = getAgent(a.id);
+            if (!ag) return null;
+            const meta = STATUS_META[a.status] || {};
+            return (
+              <button key={a.id} className={`crail-agent${agentId === a.id ? ' is-active' : ''}`}
+                      onClick={() => openAgent(a.id)}>
+                <span className={`pill__dot dot--${meta.cls || 'pending'}${a.status === 'running' ? ' dot--running' : ''}`} />
+                <span className="crail-agent__name" style={{ color:`var(--accent-${ag.color}, var(--color-label-strong))` }}>{ag.name}</span>
+                {hasDelta(task.agentMeta?.[a.id]) && <span className="chip__delta-mark" title="원본에서 변형됨">*</span>}
+                <span className="crail-agent__status">{a.status === 'running' ? '실행 중' : a.status === 'completed' ? '완료' : '대기'}</span>
+              </button>
+            );
+          })}
+          {agents.length === 0 && <div className="console-rail__empty">배정된 에이전트가 없습니다.</div>}
+        </div>
+        <div className="console-rail__hint">
+          <Icon name="Workflow" size={13} /> 에이전트를 고르면 그 에이전트의 도구·파일·추론·완료 응답(Result)을, 위 Task Result에서 전체 결과를 봅니다. 지시는 실행 진행자를 통해 전달돼요.
+        </div>
+        <div className="console-rail__foot">
+          <button className="btn btn--primary" style={{ width:'100%', justifyContent:'center' }} onClick={onFinish}>
+            <Icon name="CheckCircle" size={14} /> 실행 완료 처리 → Result
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}
+
 // ─────────────────────── S08: Knowledge View ───────────────────────
 
 function KnowledgeView({ project, updateProject }) {
@@ -1507,4 +1934,6 @@ function MemoryPlaceholder({ project }) {
 
 Object.assign(window, {
   ProjectView, ProjectHome, PhaseFlowCanvas, AgentFlowCanvas, RightPanel, KnowledgeView,
+  ExecutionConsoleView, ConsoleEvent, consoleAgents, buildConsoleEvents,
+  AgentResultBlock, TaskResultPanel, consoleAgentResult, consoleTaskResult,
 });

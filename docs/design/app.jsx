@@ -232,6 +232,8 @@ function App() {
 
   // Task 제안 모드 (S16 + S19). null이면 비활성, 객체면 ProposalReview/Assistant 표시.
   const [proposal, setProposal] = useState(null);
+  // S20 Task 실행 콘솔. taskId면 콘솔(포커스 모드) 활성, null이면 비활성.
+  const [consoleTaskId, setConsoleTaskId] = useState(null);
   // S17 Agent 편집 drawer 컨텍스트. { agentId, delta, inherited, usedIn, onApply } | null
   const [agentEditor, setAgentEditor] = useState(null);
 
@@ -246,7 +248,12 @@ function App() {
   const handleSelectProject = (id) => {
     setSelectedProjectId(id);
     setView('project');
+    setConsoleTaskId(null);
   };
+
+  // S20 실행 콘솔 진입/종료
+  const openConsole = (taskId) => { setProposal(null); setConsoleTaskId(taskId); setProjectTab('canvas'); };
+  const closeConsole = () => setConsoleTaskId(null);
 
   const updateProject = useCallback((id, updater) => {
     setProjects(prev => prev.map(p => p.id === id ? updater(p) : p));
@@ -306,7 +313,7 @@ function App() {
   };
   const closeModal = () => setModal(null);
 
-  const handleTabChange = (t) => { setProposal(null); setProjectTab(t); };
+  const handleTabChange = (t) => { setProposal(null); setConsoleTaskId(null); setProjectTab(t); };
 
   const handleCreateTask = (data) => {
     if (!selectedProject) return;
@@ -331,6 +338,7 @@ function App() {
 
   const startProposal = (phaseId) => {
     const demo = WS_DATA.PROPOSAL_DEMO;
+    setConsoleTaskId(null);
     setProposal({
       containerId: demo.containerId,
       containerName: demo.containerName,
@@ -492,6 +500,9 @@ function App() {
             onRePropose={rePropose}
             onEditProposalAgent={openProposalAgentEditor}
             onEditTaskAgent={openTaskAgentEditor}
+            consoleTaskId={consoleTaskId}
+            onOpenConsole={openConsole}
+            onCloseConsole={closeConsole}
             updateProject={(updater) => updateProject(selectedProject.id, updater)} />
         )}
       </div>

@@ -2532,3 +2532,248 @@ input, textarea { font-family: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .proposal-card.is-pulse { animation: none; outline: 2px solid var(--color-primary-normal); outline-offset: 2px; }
 }
+
+/* ───────────────────────── S20: Task 실행 콘솔 (Task Execution Console) ─────────────────────────
+   포커스 모드: 중앙 .exec-console(이벤트 스트림) + 우측 .console-rail(실행 중 에이전트).
+   .main__body가 gridMode일 때 grid-template-columns: 1fr var(--rightpanel-w) 안에서 두 컬럼으로 놓인다. */
+
+.exec-console {
+  display: flex; flex-direction: column;
+  min-width: 0; overflow: hidden;
+  background: var(--color-background-section);
+}
+
+.exec-console__head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 18px;
+  background: #fff;
+  border-bottom: 1px solid var(--color-line-normal-normal);
+}
+.exec-console__title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.exec-console__persona {
+  display: inline-flex; align-items: center; gap: 5px;
+  font: var(--typo-label-1-normal); font-weight: var(--fw-semibold);
+  color: var(--color-primary-normal);
+  background: rgba(0,94,235,0.08);
+  padding: 4px 9px; border-radius: var(--radius-full); white-space: nowrap;
+}
+.exec-console__goal {
+  font: var(--typo-label-1-normal); color: var(--color-label-alternative);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.exec-console__steps { display: flex; gap: 3px; }
+.cstep {
+  width: 18px; height: 18px; border-radius: var(--radius-full);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  background: var(--color-background-section); color: var(--color-label-assistive);
+}
+.cstep--completed { background: var(--status-completed-soft, rgba(0,191,64,0.12)); color: var(--color-status-positive); }
+.cstep--running   { background: rgba(0,94,235,0.12); color: var(--color-primary-normal); }
+
+.console-bread {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: transparent; border: 0; cursor: pointer; padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  font: var(--typo-label-1-normal); font-weight: var(--fw-semibold);
+  color: var(--color-label-alternative);
+}
+.console-bread:hover { background: var(--color-background-section); }
+.console-bread__sep { color: var(--color-label-assistive); }
+.console-bread__cur { color: var(--color-label-strong); }
+
+/* 드릴인 헤더의 에이전트 원본+delta 카드 */
+.agent-card {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin: 12px 18px 0; padding: 8px 12px;
+  background: #fff; border: 1px solid var(--color-line-normal-normal);
+  border-radius: var(--radius-md);
+}
+.agent-card__name { font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); color: var(--color-label-strong); }
+.agent-card__delta {
+  font: var(--typo-caption-1); color: var(--color-primary-normal);
+  background: rgba(0,94,235,0.07); padding: 2px 8px; border-radius: var(--radius-full);
+}
+
+/* 이벤트 스트림 */
+.cstream {
+  flex: 1; overflow-y: auto;
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+}
+.cstream__empty { font: var(--typo-label-1-normal); color: var(--color-label-alternative); padding: 24px 0; text-align: center; }
+
+/* 진행자/사용자 대화 메시지 */
+.cmsg { display: flex; flex-direction: column; gap: 2px; max-width: 760px; }
+.cmsg__role { font: var(--typo-caption-1); font-weight: 700; color: var(--color-label-assistive); }
+.cmsg--user { align-self: flex-end; align-items: flex-end; }
+.cmsg--user .cmsg__role { color: var(--color-primary-normal); }
+.cmsg__text {
+  font: var(--typo-body-2-reading); color: var(--color-label-normal);
+  background: #fff; border: 1px solid var(--color-line-normal-normal);
+  padding: 8px 12px; border-radius: var(--radius-md);
+}
+.cmsg--user .cmsg__text { background: rgba(0,94,235,0.06); border-color: rgba(0,94,235,0.18); color: var(--color-label-strong); }
+.cmsg--conductor .cmsg__text { background: #fff; }
+
+/* 시스템 이벤트(도구·자료·허용·요청·완료 등) */
+.cevent {
+  display: flex; gap: 10px; align-items: flex-start;
+  padding: 8px 12px; max-width: 760px;
+  background: #fff; border: 1px solid var(--color-line-normal-normal);
+  border-left: 3px solid var(--color-line-normal-normal);
+  border-radius: var(--radius-md);
+}
+.cevent__icon {
+  flex-shrink: 0; width: 22px; height: 22px; border-radius: var(--radius-sm);
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--color-background-section); color: var(--color-label-alternative);
+}
+.cevent__body { min-width: 0; flex: 1; }
+.cevent__line { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.cevent__kind {
+  font: var(--typo-caption-1); font-weight: 700; letter-spacing: 0.02em;
+  color: var(--color-label-assistive); white-space: nowrap;
+  text-transform: uppercase;
+}
+.cevent__text { font: var(--typo-label-1-normal); color: var(--color-label-strong); }
+.cevent__meta { font: var(--typo-caption-1); color: var(--color-label-alternative); margin-top: 3px; }
+.cevent__pill { margin-left: auto; }
+
+.cevent__result { margin: 6px 0 0; padding-left: 16px; display: flex; flex-direction: column; gap: 2px; }
+.cevent__result li { font: var(--typo-label-1-normal); color: var(--color-label-neutral); }
+.cevent__result-converge { list-style: none; margin-left: -16px; color: var(--color-status-positive) !important; font-weight: var(--fw-semibold); }
+
+.cevent__actions { display: flex; gap: 6px; margin-top: 8px; }
+.cevent__resolved { font: var(--typo-caption-1); color: var(--color-label-alternative); margin-top: 6px; font-weight: var(--fw-semibold); }
+
+/* 이벤트 종류별 accent */
+.cevent--request    { border-left-color: var(--color-primary-normal); }
+.cevent--request    .cevent__icon { background: rgba(0,94,235,0.1); color: var(--color-primary-normal); }
+.cevent--result     { border-left-color: var(--color-status-positive); }
+.cevent--result     .cevent__icon { background: rgba(0,191,64,0.12); color: var(--color-status-positive); }
+.cevent--permission { border-left-color: var(--color-status-cautionary); background: var(--status-waiting-soft); }
+.cevent--permission .cevent__icon { background: rgba(255,146,0,0.15); color: var(--color-status-cautionary); }
+.cevent--clarification { border-left-color: var(--color-status-cautionary); }
+.cevent--clarification .cevent__icon { background: rgba(255,146,0,0.13); color: var(--color-status-cautionary); }
+.cevent--tool       .cevent__icon { background: rgba(101,65,242,0.1); color: var(--accent-novel); }
+.cevent--artifact   { border-left-color: var(--color-primary-normal); }
+.cevent--error      { border-left-color: var(--color-status-negative); background: var(--status-conflict-soft); }
+.cevent--error      .cevent__icon { background: rgba(255,66,66,0.12); color: var(--color-status-negative); }
+.cevent--step       { background: transparent; border-style: dashed; }
+.cevent--step       .cevent__icon { background: transparent; }
+.cevent--reasoning  .cevent__icon { background: rgba(112,115,124,0.1); color: var(--color-label-alternative); }
+.cevent--reasoning  .cevent__text { color: var(--color-label-neutral); font-style: italic; }
+
+/* bubble up된 허용/질문의 에이전트 귀속 칩 */
+.cevent__attr {
+  font: var(--typo-caption-1); font-weight: 700;
+  color: var(--color-label-alternative);
+  background: var(--color-background-section);
+  padding: 1px 7px; border-radius: var(--radius-full); white-space: nowrap;
+}
+/* Task 레벨 완료 응답의 한 줄 롤업 */
+.cevent__rollup { margin-top: 4px; font: var(--typo-label-1-normal); color: var(--color-label-neutral); }
+
+/* 드릴인 하단 — 그 에이전트의 Result 전체 */
+.agent-result {
+  margin: 4px 18px 16px; padding: 14px;
+  border: 1px solid var(--color-status-positive); border-radius: var(--radius-md);
+  background: rgba(0,191,64,0.05);
+}
+.agent-result--pending {
+  border-color: var(--color-line-normal-normal); background: var(--color-background-section);
+  color: var(--color-label-alternative); font: var(--typo-label-1-normal);
+}
+.agent-result__head {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 8px;
+  font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); color: var(--color-status-positive);
+}
+.agent-result .result-summary { margin-bottom: 10px; }
+.agent-result__converge { margin-top: 10px; font: var(--typo-caption-1); color: var(--color-label-neutral); }
+
+/* 중앙 Task Result 뷰(구성 중) */
+.cresult { flex: 1; overflow-y: auto; padding: 16px 18px; }
+.cresult__foot {
+  margin-top: 8px; padding: 12px; border-radius: var(--radius-md);
+  background: var(--color-background-section); font: var(--typo-caption-1); color: var(--color-label-alternative);
+}
+.contrib { padding: 8px 0; border-bottom: 1px solid var(--color-line-normal-alternative); }
+.contrib__row { display: flex; align-items: center; gap: 8px; }
+.contrib__name { font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); }
+.contrib__summary { margin: 4px 0 0 14px; font: var(--typo-caption-1); color: var(--color-label-alternative); }
+
+/* 우측 레일 — Task Result 진입 카드 */
+.crail-result {
+  display: flex; align-items: center; gap: 10px; width: calc(100% - 16px); margin: 8px;
+  padding: 10px 12px; border-radius: var(--radius-md);
+  border: 1px solid var(--color-line-normal-normal); background: #fff; cursor: pointer; text-align: left;
+  color: var(--color-label-strong);
+}
+.crail-result:hover { background: var(--color-background-section); }
+.crail-result.is-active { background: rgba(0,94,235,0.07); border-color: rgba(0,94,235,0.25); }
+.crail-result__title { font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); display: flex; align-items: center; gap: 6px; }
+.crail-result__tag, .console-bread__tag {
+  font: var(--typo-caption-1); font-weight: 600; color: var(--color-status-cautionary);
+  background: var(--status-waiting-soft); padding: 0 6px; border-radius: var(--radius-full);
+}
+.crail-result__sub { font: var(--typo-caption-1); color: var(--color-label-alternative); margin-top: 2px; }
+
+/* 하단 조율 입력 */
+.console-compose {
+  display: flex; gap: 8px; align-items: center;
+  padding: 12px 18px; background: #fff;
+  border-top: 1px solid var(--color-line-normal-normal);
+}
+.console-compose input {
+  flex: 1; height: 40px; padding: 0 14px;
+  border: 1px solid var(--color-line-normal-normal); border-radius: var(--radius-md);
+  font: var(--typo-body-2-normal); color: var(--color-label-strong);
+  background: var(--color-background-section);
+}
+.console-compose input:focus { outline: 2px solid var(--color-primary-normal); outline-offset: -1px; background: #fff; }
+
+/* 우측 실행 중 에이전트 레일 */
+.console-rail {
+  border-left: 1px solid var(--color-line-normal-normal);
+  background: #fff; display: flex; flex-direction: column; overflow: hidden;
+}
+.console-rail__head {
+  padding: 14px 16px 10px; font: var(--typo-label-2);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--color-label-alternative); font-weight: 700;
+  border-bottom: 1px solid var(--color-line-normal-alternative);
+}
+.console-rail__list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.console-rail__empty { font: var(--typo-label-1-normal); color: var(--color-label-alternative); padding: 16px; }
+.crail-agent {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 10px; border-radius: var(--radius-md);
+  background: transparent; border: 1px solid transparent; cursor: pointer; text-align: left;
+}
+.crail-agent:hover { background: var(--color-background-section); }
+.crail-agent.is-active { background: rgba(0,94,235,0.07); border-color: rgba(0,94,235,0.25); }
+.crail-agent__name { font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); }
+.crail-agent__status { margin-left: auto; font: var(--typo-caption-1); color: var(--color-label-alternative); }
+.console-rail__hint {
+  display: flex; gap: 8px; align-items: flex-start;
+  padding: 12px 16px; margin: 8px; border-radius: var(--radius-md);
+  background: var(--color-background-section);
+  font: var(--typo-caption-1); color: var(--color-label-alternative);
+}
+.console-rail__hint svg { flex-shrink: 0; margin-top: 1px; color: var(--color-primary-normal); }
+.console-rail__foot { padding: 12px 16px; border-top: 1px solid var(--color-line-normal-alternative); }
+
+/* Run 탭의 "콘솔에서 자세히" 진입 링크 */
+.console-open-link {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 10px 12px; margin-bottom: 12px;
+  border: 1px solid rgba(0,94,235,0.25); border-radius: var(--radius-md);
+  background: rgba(0,94,235,0.05); cursor: pointer; text-align: left;
+  font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); color: var(--color-primary-normal);
+}
+.console-open-link:hover { background: rgba(0,94,235,0.09); }
+.console-open-link__sub { font: var(--typo-caption-1); font-weight: 400; color: var(--color-label-alternative); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cevent--artifact .pill--animated { animation: none; }
+}
