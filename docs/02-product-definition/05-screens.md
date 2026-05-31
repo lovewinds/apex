@@ -292,7 +292,7 @@ Task Execution View는 Task 안에서 Agent들이 실행되는 1회 인스턴스
 
 > 이전 문서의 "Execution Session" 용어는 "Task Execution"으로 정정한다. 채팅 뉘앙스를 가진 "Session"은 제품 모델과 거리가 멀다.
 
-일반 사용자에게는 agent loop, tool call, DAG, MCP 같은 내부 용어를 전면 노출하지 않는다. 필요한 경우 고급 로그로 분리한다.
+일반 사용자에게는 agent loop, tool call, DAG, MCP 같은 내부 용어를 전면 노출하지 않는다. 내부 동작을 깊게 보거나 실행 중 조율하려는 고급 사용자는 **[Task 실행 콘솔(§ 5.15)](#515-task-실행-콘솔-task-execution-console)** 로 opt-in 진입한다. Task Execution View는 그 콘솔의 **요약 글랜스**이며, [§ 8.4](./08-task-execution-policy.md#84-execution-visibility)의 가시성 3계층(글랜스 → 콘솔 → raw 고급 로그)을 따른다.
 
 ### 5.11 Result View
 
@@ -419,4 +419,36 @@ Project Architect Assistant는 **Task 제안을 위한 의도 수렴과 자연�
 - delta 편집은 **form + 자유 텍스트** 혼합. 사전 정의된 항목 (검색 출처, 도구 ID 등)은 선택지로 제공하고, 자유 텍스트(추가 지침)는 textarea.
 - 새 원본을 System Catalog에 등록하는 entry는 placeholder만 둠 (R2).
 - 원본 갱신 알림의 [비교 보기]는 R1 — MVP는 알림 표시 + 명시적 "v0.3으로 갱신" 버튼만.
+
+### 5.15 Task 실행 콘솔 (Task Execution Console)
+
+Task 실행 콘솔은 Task 실행의 **내부 동작을 대화형으로 노출**하고, 사용자가 실행 흐름에 능동적으로 개입하는 심화 화면이다 ([03 § 8 S20](../03-wireframe-hifi-prd/screens/S20-task-execution-console.md)). § 5.10 Task Execution View가 **요약 글랜스**라면, 이 콘솔은 같은 실행을 깊게 들여다보는 계층이다. 진입은 **opt-in** — 진입하지 않은 사용자의 기본 경로(캔버스 + 글랜스)는 그대로다.
+
+#### 위치 (포커스 모드)
+
+- Task 실행 또는 "실행 콘솔 열기" 시 중앙 Phase + Task 캔버스를 **전체 폭 포커스 모드**가 대체한다. 좌측 Sidebar는 유지, **우측은 "실행 중 에이전트 목록"** 으로 전환된다.
+- 닫으면 캔버스로 복귀. 진입점: Task Detail / Task Execution View의 진입 액션, 또는 실행 시작 시 자동 진입(선택).
+
+#### 조율자 — 실행 진행자
+
+- 실행을 이끄는 대화 상대는 **실행 진행자**다. 각 Agent의 입력과 응답(Result)을 조율해 전체 실행 흐름을 이끈다.
+- 제안 단계의 **Project Architect**(§ 5.13)와는 **별도 역할**이다. 사용자 노출 어휘는 [01 §7.9 매핑 표](../01-project-overview/07-core-concepts.md#79-container-loop--execution-loop-내부-구현-개념)를 단일 출처로 따른다.
+
+#### 두 상태
+
+- **Task 레벨(기본)**: 실행 진행자가 이끄는 대화형 **이벤트 스트림** — **에이전트 실행 요청 ↔ 완료 응답(에이전트 Result)**, 도구 사용·파일 접근·실시간 허용 요청(인라인 허용/거부)·명확화 질문·사용자 입력↔진행자 응답·단계 전환·산출물 후보·오류.
+- **에이전트 드릴인**: 우측 목록에서 에이전트 선택 → 중앙이 그 에이전트의 개별 스트림(원본 + delta 지침, **실행 요청(받은 의뢰)**, 도구 호출, 파일 접근, 추론 요약, 진행 중 입·출력, **완료 응답(에이전트 Result)**)으로 전환. 브레드크럼으로 Task 레벨 복귀.
+
+각 에이전트의 한 실행은 **실행 요청 → 완료 응답(에이전트 Result)** 한 쌍을 남긴다. 에이전트 Result는 Task Result와 같은 **1급 시민**([01 §7.6](../01-project-overview/07-core-concepts.md#76-result))이며, 실행 진행자가 이를 조율해 최종 **Task Result**(§ 5.11, S18 확정 대상)를 구성한다. 에이전트 Result의 **개별 확정 게이트는 MVP 제외** — 사용자 확정은 Task Result 한 곳이다.
+
+#### 개입 범위 (능동 조율형)
+
+- 관전 + 응답(권한 허용/거부, 명확화 답변, Result 확정)에 더해, 하단 입력창에서 **실행 진행자에게 자연어로 지시**해 흐름을 바꿀 수 있다 — 재지시 / 우선순위 변경 / 단계 건너뛰기 / 특정 에이전트에 추가 지침 주입 / 일시정지·재개.
+- 지시는 **항상 실행 진행자를 통해** 반영된다. 개별 에이전트와의 직접 turn-by-turn 채팅은 MVP 제외.
+- 완료 시 Result View(§ 5.11)로 전환한다.
+
+#### MVP 제약
+
+- 콘솔이 노출하는 것은 **curated 이벤트**(사람이 읽는 도구/파일/허용/추론 요약)다. raw model message·임베딩/검색 debug·DAG raw 구조 등 저수준 로그는 고급 실행 로그([§ 8.4](./08-task-execution-policy.md#84-execution-visibility), R2)로 분리한다.
+- 단일 활성 Execution Loop 전제([§ 8.6](./08-task-execution-policy.md#86-실행-동시성과-쓰기-권한))를 따르므로, 콘솔도 한 번에 하나의 실행을 다룬다.
 

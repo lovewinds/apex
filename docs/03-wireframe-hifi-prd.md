@@ -28,7 +28,7 @@
 
 - **Personal Project-first AI**: 채팅 목록이 아니라 개인 프로젝트가 중심.
 - **Template-based but Customizable**: 템플릿으로 시작하되 프로젝트별 Phase·Task·Agent를 수정.
-- **Phase + Task Canvas with Hidden Flow**: 큰 흐름은 Phase, 실행 단위는 Task. 에이전트 실행 흐름은 Task 상세에서만.
+- **Phase + Task Canvas with Layered Disclosure**: 큰 흐름은 Phase, 실행 단위는 Task. 캔버스는 기본적으로 흐름 지도에 집중하고, 에이전트 실행 흐름과 내부 동작(도구·파일·실시간 허용 이벤트)은 Task 상세와 **실행 콘솔(S20)에서 opt-in으로** 점진 노출한다 (고급 사용자 대상, 기본 경로는 그대로).
 - **Structured Knowledge Schema**: 프로젝트 유형별 자료 구조를 작업 지식으로 관리.
 - **Inherit-then-Customize Agent**: System Catalog의 원본을 상속한 에이전트(원본 + delta)로 Task에 배정.
 - **Proposal-then-Approve Agentic Loop**: 시스템 제안은 항상 "제안 → 사용자 승인" 모델.
@@ -92,6 +92,7 @@ General User / Advanced User별 정보·기능 노출 수준.
 | S17 | 에이전트 편집 (Agent Editor) | R0 | 에이전트의 원본(versioned) + delta(add/replace/remove) 편집. S16 또는 S06에서 drawer로 진입 |
 | S18 | Result View | R0 | Task 완료 시 Result(작업 요약 + 자료 변경 changelog + 결정) 확인·확정 |
 | S19 | Project Architect Assistant | R0 | Task 제안을 위한 의도 수집 + 자연어 수정 대화 인터페이스. Right Panel의 Assistant tab |
+| S20 | Task 실행 콘솔 (Task Execution Console) | R0 | Task 실행 내부 동작(도구·파일·허용 이벤트)을 대화형으로 노출하고 실행 진행자에게 자연어로 조율. 중앙 포커스 모드 + 우측 에이전트 드릴인 |
 
 High-fidelity prototype은 R0 화면을 우선한다. R1 화면은 drawer, modal, tab, side panel 수준으로 포함해도 된다.
 
@@ -103,7 +104,7 @@ Top Bar · Left Sidebar · Main Workspace · Right Context Panel 등 전역 앱 
 
 ## 8. Screen Specifications
 
-와이어프레임 + high-fidelity 화면 스펙. 각 화면(S01–S19)은 개별 문서로 분리되어 있다. (우선순위·목적은 §6 표 참고.)
+와이어프레임 + high-fidelity 화면 스펙. 각 화면(S01–S20)은 개별 문서로 분리되어 있다. (우선순위·목적은 §6 표 참고.)
 
 - [S01. Workspace Home](./03-wireframe-hifi-prd/screens/S01-workspace-home.md)
 - [S02. Project Create / Template Select](./03-wireframe-hifi-prd/screens/S02-project-create.md)
@@ -124,10 +125,11 @@ Top Bar · Left Sidebar · Main Workspace · Right Context Panel 등 전역 앱 
 - [S17. 에이전트 편집 (Agent Editor)](./03-wireframe-hifi-prd/screens/S17-agent-editor.md)
 - [S18. Result View](./03-wireframe-hifi-prd/screens/S18-result-view.md)
 - [S19. Project Architect Assistant](./03-wireframe-hifi-prd/screens/S19-architect-assistant.md)
+- [S20. Task 실행 콘솔 (Task Execution Console)](./03-wireframe-hifi-prd/screens/S20-task-execution-console.md)
 
 ## 9. 핵심 컴포넌트
 
-Project List Item, Template Card, Phase/Task Node, 에이전트 Chip, Agent Flow Step, Knowledge Item Row, Proposal Card(+inline edit/assistant block), 에이전트 Detail Block, Approval Card, Result/Changelog Item, Artifact Card, Context Panel Tabs 등 핵심 컴포넌트 스펙.
+Project List Item, Template Card, Phase/Task Node, 에이전트 Chip, Agent Flow Step, Knowledge Item Row, Proposal Card(+inline edit/assistant block), 에이전트 Detail Block, Approval Card, Result/Changelog Item, Artifact Card, Context Panel Tabs, 실행 콘솔 Event Stream(도구/파일/허용 이벤트 라인), 실행 중 Agent 목록, Agent 드릴인 Stream 등 핵심 컴포넌트 스펙.
 
 → 자세히: [핵심 컴포넌트 (§9)](./03-wireframe-hifi-prd/09-components.md)
 
@@ -175,6 +177,12 @@ Tone, Layout Density, Typography, Color Tokens, Icons, Motion 등 디자인 시�
 - Agent Assignment에서 에이전트 추가/제거
 - 에이전트 편집 (S17) 진입 (S06에서도 동일하게 drawer)
 - Run 버튼 클릭 시 Task Execution View 표시 (running state)
+- **"실행 콘솔 열기"** (S05/S07 진입점) 클릭 → 중앙이 S20 Task 실행 콘솔(포커스 모드)로 전환, 우측이 실행 중 에이전트 목록으로 전환
+- **S20** 이벤트 스트림에 도구/파일/허용 이벤트가 시간순으로 쌓이는 demo (mock)
+- **S20** 권한 요청(⚠) 카드 [허용]/[거부] 인라인 처리
+- **S20** 하단 입력창에 자연어 지시 → 실행 진행자 응답(mock) + 흐름 반영
+- **S20** 우측 에이전트 선택 → 중앙이 그 에이전트 드릴인 스트림으로 전환, 브레드크럼으로 복귀
+- **S20** 콘솔 닫기 → 캔버스(S04)로 복귀
 - running state에서 completed로 전환하는 demo action → Result View (S18) 표시
 - Result View에서 "확정" 액션 → Task completed로 전환
 - Approval Inbox에서 승인/거부/프로젝트에만 저장 액션 처리

@@ -101,26 +101,49 @@ Execution Loop은 확정된 Task에서 동작한다.
 9. Task가 completed 상태로 전환된다.
 ```
 
+#### 오케스트레이션과 능동 조율
+
+Execution Loop의 진행은 **실행 진행자**(내부: Execution Conductor)가 오케스트레이션한다 — 각 Agent에 **실행을 요청**하고 그 **완료 응답(에이전트 Result)** 을 조율해 위 흐름을 이끈다. 이는 제안 단계의 Project Architect(Container Loop 페르소나, [§ 5.13](./05-screens.md#513-project-architect-assistant))와 **별도 역할**이다.
+
+각 에이전트의 1회 실행은 **실행 요청 → 완료 응답(에이전트 Result)** 한 쌍을 **1급 기록**으로 남긴다([01 §7.6](../01-project-overview/07-core-concepts.md#76-result)). 실행 진행자가 이 에이전트 Result들을 조율해 **Task Result**([§ 5.11](./05-screens.md#511-result-view))를 구성한다. **사용자 확정 게이트는 Task Result 한 곳**이며, 개별 에이전트 Result의 확정은 단일 활성 실행·단일 확정 원칙([§ 8.6](#86-실행-동시성과-쓰기-권한))과 같은 선상에서 **MVP 제외**다.
+
+고급 사용자는 Task 실행 콘솔([§ 5.15](./05-screens.md#515-task-실행-콘솔-task-execution-console))에서 이 진행을 대화형으로 보며 **능동적으로 조율**할 수 있다 — 관전·응답(권한 허용/거부, 명확화 답변, Result 확정)을 넘어, 실행 진행자에게 자연어로 재지시·우선순위 변경·단계 건너뛰기·특정 Agent 지침 주입·일시정지/재개를 지시한다. 모든 지시는 실행 진행자를 통해 반영되며, 개별 Agent와의 직접 채팅은 MVP 제외다. 사용자 노출 어휘는 [01 §7.9 매핑 표](../01-project-overview/07-core-concepts.md#79-container-loop--execution-loop-내부-구현-개념)를 따른다.
+
 #### 입력 자료 접근
 
 MVP에서 Task는 입력 자료를 사전에 일일이 연결(wiring)하지 않는다. Execution Loop이 실행 중 필요한 Project 자료(소스 트리 + `knowledge/`)에 **직접 접근**하고, 실제로 읽은 파일과 그 버전만 Task Execution의 `used_input_versions`에 기록한다. 따라서 Task Detail의 "입력 자료"는 사전 선언 목록이 아니라 **실행 후 참조한 자료 목록**으로 표시된다. (입력/출력 자료의 명시적 편집은 R1 — [§ 11.2](./11-feature-priority.md#112-r1).) 출력 측은 Result의 자료 변경 changelog([§ 5.11](./05-screens.md#511-result-view))가 담당한다.
 
 ### 8.4 Execution Visibility
 
-일반 사용자에게 보여줄 정보:
+실행 가시성은 **3계층(layered disclosure)** 으로 둔다. 기본 표면은 조용하게 유지하되, 고급 사용자는 더 깊은 계층으로 opt-in 진입한다.
 
-- 현재 DAG의 어느 단계
+#### 계층 1 — 요약 글랜스 (Task Execution View, [§ 5.10](./05-screens.md#510-task-execution-view))
+
+기본 경로에서 모든 사용자에게 보여주는 정보. 우측 패널에서 빠르게 확인한다.
+
+- 현재 단계 (에이전트 실행 흐름의 어느 노드)
 - 어떤 Agent가 작업 중인지
-- 어떤 자료를 사용 중인지
-- 어떤 산출물이 생성되는지
+- 어떤 자료를 사용 중인지 / 어떤 산출물이 생성되는지
 - 사용자 확인이 필요한 항목
 - 완료 후 업데이트된 자료
 - Result의 작업 요약 + 자료 변경 changelog + (선택) 결정
 
-고급 로그로 분리할 정보:
+#### 계층 2 — Task 실행 콘솔 (curated, [§ 5.15](./05-screens.md#515-task-실행-콘솔-task-execution-console))
+
+고급 사용자가 opt-in으로 진입하는 **대화형 콘솔**. 내부 동작을 **사람이 읽을 수 있는 curated 이벤트**로 노출하고, 실행 진행자에게 자연어로 조율한다.
+
+- 도구 사용 (한 줄 요약 + 결과 — raw 인자/응답은 숨김)
+- 파일 접근 (읽은/쓴 자료와 버전)
+- 실시간 허용 요청 (인라인 허용/거부)
+- 단계 전환 / 명확화 질문 / 사용자 지시 ↔ 진행자 응답
+- 에이전트 드릴인: 그 에이전트의 도구 호출·파일 접근·추론 요약·진행 중 입·출력
+
+#### 계층 3 — 고급 실행 로그 (raw, [03 § 8 S14](../03-wireframe-hifi-prd/screens/S14-advanced-execution-log.md), R2)
+
+가장 깊은 디버그 계층. 콘솔의 curated 이벤트로도 부족한 저수준 정보.
 
 - raw model messages
-- tool call detail
+- tool call의 raw 인자/응답 detail
 - retry detail
 - internal planner state
 - embedding/search debug data

@@ -4,9 +4,11 @@
 
 ### Purpose
 
-Task의 1회 실행 인스턴스에서 Agent들이 어떤 단계로 실행 중인지, 어떤 산출물 후보를 만들고 있는지 확인한다.
+Task의 1회 실행 인스턴스에서 Agent들이 어떤 단계로 실행 중인지, 어떤 산출물 후보를 만들고 있는지 **빠르게 글랜스**한다.
 
 > 이전 명세의 "Task Execution Session"은 **Task Execution**으로 정정한다.
+
+> **역할 분담**: S07은 우측 패널의 **요약 글랜스**(현재 단계·진행 자료·산출물 후보)다. 내부 동작(도구 사용·파일 접근·실시간 허용 이벤트)을 대화형으로 깊게 보거나 실행 진행자에게 자연어로 조율하려면 [S20 Task 실행 콘솔](./S20-task-execution-console.md)로 진입한다. 가시성 3계층(S07 글랜스 → S20 콘솔 → S14 raw 로그)은 [02 § 8.4](../../02-product-definition/08-task-execution-policy.md#84-execution-visibility) 참고.
 
 ### Primary Content
 
@@ -25,6 +27,7 @@ Task의 1회 실행 인스턴스에서 Agent들이 어떤 단계로 실행 중�
 - 현재 단계가 가장 잘 보여야 한다.
 - 사용 중인 자료와 생성 중인 산출물은 별도 summary row로 보여준다.
 - 사용자 승인 또는 답변이 필요하면 해당 위치에서 바로 처리할 수 있어야 한다.
+- **[콘솔에서 자세히]** 액션으로 [S20 Task 실행 콘솔](./S20-task-execution-console.md)에 진입할 수 있다.
 - 완료 시 S18 Result View로 자연스럽게 전환된다.
 
 ### High-Fidelity Requirements

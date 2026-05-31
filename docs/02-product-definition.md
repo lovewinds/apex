@@ -82,7 +82,7 @@ MVP 첫 화면은 프로젝트 중심 구조로 한다.
 
 ## 5. 화면별 역할
 
-Top Bar·Sidebar·Project Home·Task Flow Canvas·Task Detail·에이전트 패널·Task 제안 검토·Knowledge·Task 실행 뷰·Result·승인함·Project Architect Assistant·에이전트 편집 등 화면별 역할(03의 S01–S19에 대응).
+Top Bar·Sidebar·Project Home·Task Flow Canvas·Task Detail·에이전트 패널·Task 제안 검토·Knowledge·Task 실행 뷰·Result·승인함·Project Architect Assistant·에이전트 편집·Task 실행 콘솔 등 화면별 역할(03의 S01–S20에 대응).
 
 → 자세히: [화면별 역할 (§5)](./02-product-definition/05-screens.md)
 
@@ -100,7 +100,7 @@ Template Instance, 커스터마이즈 레벨, 템플릿 개선 정책.
 
 ## 8. Task Execution Policy
 
-Task 상태, Task 제안(내부: Container Loop)·실행(내부: Execution Loop) lifecycle, 실행 가시성, Phase 완료, 동시성·쓰기 권한, 실패·재시도 정책.
+Task 상태, Task 제안(내부: Container Loop)·실행(내부: Execution Loop) lifecycle, 실행 진행자 오케스트레이션·능동 조율, 실행 가시성 3계층(글랜스→실행 콘솔→raw 로그), Phase 완료, 동시성·쓰기 권한, 실패·재시도 정책.
 
 → 자세히: [Task Execution 정책 (§8)](./02-product-definition/08-task-execution-policy.md)
 
@@ -138,6 +138,8 @@ R0(MVP)·R1·R2 기능 로드맵.
 - Task 노드에는 참여 에이전트가 명확히 보여야 한다.
 - Task 상세에서 에이전트 실행 흐름(내부: DAG)을 친화적으로 시각화하되, "DAG"라는 용어는 노출하지 않는다.
 - 일반 사용자에게 agent loop, MCP, tool call, Container Loop, Execution Loop 같은 내부 용어를 전면 노출하지 않는다. 사용자 노출 어휘 매핑은 **[01 §7.9 표](./01-project-overview/07-core-concepts.md#79-container-loop--execution-loop-내부-구현-개념)**를 단일 출처로 따른다.
+- 실행 가시성은 **점진적 노출(layered disclosure)** 로 둔다. 기본 표면은 Task-first·조용함을 유지하되(요약 글랜스), 내부 동작(도구·파일·실시간 허용 이벤트)을 깊게 보거나 실행 중 조율하려는 고급 사용자는 **Task 실행 콘솔(S20)** 로 opt-in 진입한다. 내부를 숨기는 것이 아니라, 원하는 사용자에게 단계적으로 연다. 3계층 정의는 [§ 8.4](./02-product-definition/08-task-execution-policy.md#84-execution-visibility).
+- Task 실행을 이끄는 **실행 진행자**는 제안 단계의 "Project Architect"와 **별도 역할**이다. 각 Agent의 입력·응답(Result)을 조율하며, 사용자는 실행 콘솔에서 자연어로 능동 조율한다(개별 Agent 직접 채팅은 MVP 제외).
 - Agent는 기술 단위가 아니라 역할 단위로 표현한다. 에이전트의 "원본 + delta"는 사용자에게 가시화한다.
 - 시스템이 만든 모든 제안(Task 제안 / Phase 제안)은 항상 **제안(proposal)** 으로 표시되고, 사용자가 **그대로 받기 / 수정 / 거부** 중 선택할 수 있어야 한다. 자동 확정은 금지.
 - Task 제안 요청은 **대화(Assistant tab) + 검토 화면(S16)** 의 혼합 인터페이스로 동작한다. "현재 안(current proposal)"의 single source of truth는 항상 S16이며, 대화는 의도 수집과 자연어 수정 채널이다.

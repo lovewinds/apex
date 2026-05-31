@@ -24,7 +24,11 @@ R0 기능은 MVP 데모와 검증에 반드시 필요하다.
 - S16 카드 inline 편집 (이름·목표·Agent·순서·입출력 자료)
 - 자연어 수정 → S16 자동 갱신 (highlight pulse)
 - Task 상세 조회 + Agent 실행 흐름 친화적 시각화
-- Task Execution 생성/실행 상태 표시
+- Task Execution 생성/실행 상태 표시 (요약 글랜스)
+- **Task 실행 콘솔 (S20) — 대화형 실행 노출 + 능동 조율 (고급 사용자 opt-in)**
+  - 실행 진행자가 이끄는 이벤트 스트림 (도구 사용·파일 접근·실시간 허용 요청·단계 전환)
+  - 실행 진행자에게 자연어 지시 (재지시·우선순위·단계 스킵·특정 Agent 지침 주입)
+  - 우측 실행 중 에이전트 목록 + 에이전트 드릴인 (개별 작업 스트림)
 - Result 생성 + 작업 요약 + 자료 변경 changelog + (선택) 결정
 - Result 확정 → Task 완료
 - 프로젝트 자료 자동 업데이트
@@ -51,7 +55,7 @@ R1 기능은 제품 차별화를 강화한다.
 - Project 자유 시작 시 Phase 제안 (R0는 템플릿 기반만)
 - 템플릿 개선 제안
 - 사용자 전역 memory 관리 화면
-- 고급 실행 로그 제한 공개
+- 고급 실행 로그 raw 계층 일부 제한 공개 (curated 실행 콘솔은 R0 S20, raw 전체 로그는 R2 S14 — [§ 8.4](./08-task-execution-policy.md#84-execution-visibility) 3계층)
 - 프로젝트별 스타일/규칙 관리 (Project Default Agent Layer)
 - 외부 자료 링크 관리
 - Phase 단위 결과 요약 메모

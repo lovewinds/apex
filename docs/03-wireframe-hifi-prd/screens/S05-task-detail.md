@@ -25,14 +25,14 @@
 
 - 우측 panel 또는 full detail page로 표현할 수 있다.
 - MVP prototype에서는 캔버스 우측 panel이 적합하다.
-- 상단에는 Task 제목, 상태, 주요 action(실행 / 제안 받기)이 있다.
+- 상단에는 Task 제목, 상태, 주요 action(실행 / 제안 받기 / **실행 콘솔 열기**)이 있다. "실행 콘솔 열기"는 중앙을 [S20 Task 실행 콘솔](./S20-task-execution-console.md)로 전환한다.
 - 중앙에는 **Agent 실행 흐름**이 친화적 다이어그램으로 표시된다. 기본 선형, 분기/병렬이 있을 때만 분기 표시.
 - 하단에는 입력/출력 자료와 최근 Execution / Result preview가 있다.
 - 재귀 자식 Task는 별도 섹션에 list로 표시되고, 클릭하면 해당 자식 Task Detail로 전환된다.
 
 ### High-Fidelity Requirements
 
-- "대화"보다 "Task 실행 준비와 상태"가 주인공이어야 한다.
+- 기본 표면에서는 "대화"보다 "Task 실행 준비와 상태"가 주인공이어야 한다. 내부 동작(도구·파일·허용 이벤트)을 더 깊게 보거나 실행 중 조율하려는 고급 사용자는 [실행 콘솔(S20)](./S20-task-execution-console.md)로 opt-in 진입한다 (점진적 노출).
 - Agent 실행 흐름은 사용자에게 "Agent 실행 흐름" 또는 "단계"로 표시한다. "DAG"라는 용어는 노출하지 않는다.
 - 각 step에는 담당 에이전트와 input/output hint를 표시한다.
 - delta가 적용된 에이전트는 step에서도 표시된다 (예: "조사 에이전트* — 메이저 언론사 출처").

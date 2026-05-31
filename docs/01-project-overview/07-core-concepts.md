@@ -142,7 +142,12 @@ Task의 핵심 특성:
 
 ### 7.6 Result
 
-Result는 Task 실행 후 **반드시 존재**하는 1급 시민 속성이다.
+Result는 **실행 단위가 남기는 1급 시민**이다. 실행에는 두 계층이 있고, 각 실행 후 Result가 **반드시 존재**한다.
+
+- **에이전트 Result** — 한 에이전트의 1회 실행이 남기는 산출/응답. 실행 진행자가 그 에이전트에 보낸 **실행 요청(받은 의뢰)에 대한 완료 응답**이다.
+- **Task Result** — Task 실행이 남기는 Result. 실행 진행자가 참여 에이전트들의 Result를 **조율해 구성**하며, 사용자 확정([03 § 8 S18](../03-wireframe-hifi-prd/screens/S18-result-view.md)) 대상이다.
+
+아래 정의(포함 요소·운용)는 두 계층 공통이되, **사용자 확정·Phase 진척·Memory 추출은 Task Result 기준**으로 운용한다. 에이전트 Result는 1급 기록으로 남고 실행 콘솔([03 § 8 S20](../03-wireframe-hifi-prd/screens/S20-task-execution-console.md))에서 검토되지만, MVP에서 **개별 확정 게이트는 두지 않는다**.
 
 Result는 다음을 포함한다.
 
@@ -154,7 +159,7 @@ Result는 다음을 포함한다.
 
 Result의 운용:
 
-- Task 완료 시 사용자가 Result를 확인하고 확정한다.
+- **Task 완료 = Task Result 확정** — 사용자가 Task Result를 확인하고 확정한다. (에이전트 Result는 1급 기록이지만 개별 확정하지 않고, 실행 진행자가 조율한 Task Result 한 곳에서 확정한다.)
 - Result의 작업 요약은 단순 한 줄이 아니라, 어떤 자료가 어떻게 바뀌었는지 사람이 읽을 수 있는 changelog 형태다.
 - Phase의 진척은 하위 Task들의 Result 누적으로 본다.
 - Project Memory 자동 업데이트 후보는 Result의 작업 요약과 결정 텍스트로부터 추출된다.
@@ -174,6 +179,8 @@ Task Execution은 Task의 **1회 실행 인스턴스**다. 한 Task는 여러 �
 - 산출 Result에 대한 참조
 - 사용자 확인 요청 이력
 - 완료 보고
+
+> Execution Loop의 실제 진행은 **실행 진행자**(내부: Execution Conductor)가 오케스트레이션한다 — 각 Agent에 **실행을 요청**하고 그 **완료 응답(에이전트 Result, [§7.6](#76-result))** 을 조율해 전체 흐름을 이끌며, 이를 합쳐 **Task Result**를 구성한다. 이는 제안 단계의 **Project Architect**(Container Loop 페르소나)와 **별도 역할**이다. 고급 사용자는 이 내부 동작(도구 사용·파일 접근·실시간 허용 요청)을 **Task 실행 콘솔**([03 § 8 S20](../03-wireframe-hifi-prd/screens/S20-task-execution-console.md))에서 대화형으로 보고 자연어로 조율할 수 있다. 단, "Execution Loop / Conductor / DAG"는 내부 용어이며 사용자 노출 어휘는 [§7.9 매핑 표](#79-container-loop--execution-loop-내부-구현-개념)를 따른다.
 
 ### 7.8 Agent
 
@@ -270,6 +277,10 @@ Execution Loop
 | proposal (산출물) | **Task 제안 (초안)** | 확정 전 "초안" 톤 |
 | Container Loop 진행 중 (상태) | "Task를 구성하는 중", "필요한 에이전트를 찾는 중" | 상태 표시 카피 |
 | Execution Loop | **(Task) 실행** | 상태: "실행 중", "[Agent명] 작업 중" |
+| Execution Loop 오케스트레이션 역할 (Execution Conductor) | **실행 진행자** (제안 단계 "Project Architect"와 **별도 역할**) | 실행 콘솔(03 § 8 S20)의 대화 상대·조율자. 에이전트들의 입력·Result를 조율 |
+| Execution Loop 가시화 표면 (도구·파일·허용 이벤트 + 조율 대화) | **Task 실행 콘솔** | 03 § 8 S20. 고급 사용자 opt-in 심화 뷰 |
+| 에이전트 실행 의뢰 (Conductor → Agent) | **실행 요청** | 실행 콘솔·드릴인. "에이전트에 보낸 의뢰" |
+| 에이전트 1회 실행의 산출(=에이전트 Result) | **완료 응답** / **(에이전트) Result** | 실행 콘솔·드릴인. Task 확정 대상 **Task Result**와 구분 |
 | Task Execution (1회 실행, run) | **실행 기록** / **실행 이력** | History |
 | DAG | **에이전트 실행 흐름** | Task 상세에서만 시각화 |
 | Agent Instance | **에이전트** / **배정된 에이전트** (delta는 "원본 + 추가 지침/도구 교체"로 가시화) | 화면·카피 |
