@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apex — 스크린 카탈로그</title>
+
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    html, body { margin: 0; padding: 0; }
+    /* 각 아트보드는 고정 크기 프레임에 갇혀야 한다 — 앱이 쓰는 뷰포트 단위(100vh/100vw)를
+       프레임 기준으로 재정의해야 셸·콘솔·모달이 브라우저 창이 아니라 프레임에 맞춰진다. */
+    .catalog-frame .app { height: 100%; width: 100%; }
+    .catalog-frame .shell { height: 100%; }                    /* 원본: calc(100vh - topbar) */
+    .catalog-frame .modal__panel { max-height: calc(100% - 80px); } /* 원본: calc(100vh - 80px) */
+    /* 화면 위 고정 안내(범례). 캔버스 패닝을 방해하지 않도록 좁게. */
+    .catalog-legend {
+      position: fixed; top: 14px; left: 16px; z-index: 50;
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 14px; border-radius: 10px;
+      background: rgba(255,255,255,.92); backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.05);
+      font: 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      color: #4a443c; pointer-events: none;
+    }
+    .catalog-legend b { color: #1a1712; font-weight: 700; font-size: 13px; }
+    .catalog-legend .sep { width: 1px; height: 16px; background: rgba(0,0,0,.1); }
+    .catalog-legend .lg { display: inline-flex; align-items: center; gap: 5px; }
+    .catalog-legend .lg i { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+    .catalog-legend .hint { color: #9a9389; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <div class="catalog-legend">
+    <b>Apex 스크린 카탈로그</b>
+    <span class="sep"></span>
+    <span class="lg"><i style="background:rgba(31,122,61,.55)"></i>live</span>
+    <span class="lg"><i style="background:rgba(154,106,0,.6)"></i>scripted</span>
+    <span class="lg"><i style="background:rgba(60,50,40,.4)"></i>static</span>
+    <span class="sep"></span>
+    <span class="hint">스크롤=줌 · 드래그=이동 · 라벨/⤢ 클릭=확대(인터랙션 상세)</span>
+  </div>
+
+  <script src="data.js"></script>
+
+  <script type="text/babel" src="icons.jsx"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="screens.jsx"></script>
+  <script type="text/babel" src="modals.jsx"></script>
+  <script type="text/babel" src="project-view.jsx"></script>
+  <script type="text/babel" src="proposal.jsx"></script>
+  <script type="text/babel" src="app.jsx"></script>
+
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script src="screen-catalog.js"></script>
+  <script type="text/babel" src="screens-catalog.jsx"></script>
+
+  <script type="text/babel" data-presets="env,react">
+    const tryMount = () => {
+      if (window.CatalogApp && window.DesignCanvas && window.App && window.SCREEN_CATALOG) {
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<CatalogApp />);
+      } else {
+        setTimeout(tryMount, 30);
+      }
+    };
+    tryMount();
+  </script>
+</body>
+</html>
