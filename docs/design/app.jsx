@@ -214,28 +214,55 @@ const DEFAULT_TWEAKS = /*EDITMODE-BEGIN*/{
   "homeLayout": "summary"
 }/*EDITMODE-END*/;
 
-function App() {
+// 제안 모드(S16+S19) state 객체를 PROPOSAL_DEMO에서 구성. startProposal과 initialState가 공유.
+function buildDemoProposal(phaseId) {
+  const demo = WS_DATA.PROPOSAL_DEMO;
+  return {
+    containerId: demo.containerId,
+    containerName: demo.containerName,
+    phaseId: phaseId || demo.phaseId,
+    tasks: JSON.parse(JSON.stringify(demo.tasks)),
+    messages: JSON.parse(JSON.stringify(demo.initialMessages)),
+    usedScript: [],
+    highlightId: null,
+    archived: false,
+  };
+}
+
+// initialState (optional): 특정 화면으로 딥링크 — 스크린 카탈로그(apex-screens.html)에서 사용.
+//   { view, selectedProjectId, tab, selectTaskId, rightTab, approvalOpen,
+//     modal, proposal:true|obj, consoleTaskId, agentEditor }
+// embedded=true 이면 TweaksPanel(고정 위치 오버레이)을 숨긴다. 인자 없이 호출하면 기존 동작.
+function App({ initialState, embedded } = {}) {
   // Tweaks
   const [tweaks, setTweak] = useTweaks(DEFAULT_TWEAKS);
 
   // Deep-clone the seed data so we can mutate locally (toggle agents, advance steps).
-  const [projects, setProjects] = useState(() => JSON.parse(JSON.stringify(WS_DATA.PROJECTS)));
+  const [projects, setProjects] = useState(() => {
+    const cloned = JSON.parse(JSON.stringify(WS_DATA.PROJECTS));
+    if (initialState?.selectTaskId) {
+      const proj = cloned.find(p => p.id === (initialState.selectedProjectId || 'p-essay'));
+      if (proj) proj.selectedTaskId = initialState.selectTaskId;
+    }
+    return cloned;
+  });
 
   // 'home' | 'create' | 'project'
-  const [view, setView] = useState('project');
-  const [selectedProjectId, setSelectedProjectId] = useState('p-essay');
-  const [projectTab, setProjectTab] = useState('canvas'); // home | canvas | knowledge | artifacts | memory
-  const [approvalOpen, setApprovalOpen] = useState(false);
+  const [view, setView] = useState(initialState?.view ?? 'project');
+  const [selectedProjectId, setSelectedProjectId] = useState(initialState?.selectedProjectId ?? 'p-essay');
+  const [projectTab, setProjectTab] = useState(initialState?.tab ?? 'canvas'); // home | canvas | knowledge | artifacts | memory
+  const [approvalOpen, setApprovalOpen] = useState(initialState?.approvalOpen ?? false);
 
   // Modal state: null | { kind: 'add-task', phaseId? } | { kind: 'add-phase' } | { kind: 'add-agent' }
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(initialState?.modal ?? null);
 
   // Task 제안 모드 (S16 + S19). null이면 비활성, 객체면 ProposalReview/Assistant 표시.
-  const [proposal, setProposal] = useState(null);
+  const [proposal, setProposal] = useState(() =>
+    initialState?.proposal === true ? buildDemoProposal() : (initialState?.proposal ?? null));
   // S20 Task 실행 콘솔. taskId면 콘솔(포커스 모드) 활성, null이면 비활성.
-  const [consoleTaskId, setConsoleTaskId] = useState(null);
+  const [consoleTaskId, setConsoleTaskId] = useState(initialState?.consoleTaskId ?? null);
   // S17 Agent 편집 drawer 컨텍스트. { agentId, delta, inherited, usedIn, onApply } | null
-  const [agentEditor, setAgentEditor] = useState(null);
+  const [agentEditor, setAgentEditor] = useState(initialState?.agentEditor ?? null);
 
   // Runtime-added agents (per-project agent library). Keyed by project id.
   const [extraAgents, setExtraAgents] = useState({});
@@ -337,18 +364,8 @@ function App() {
   // ── Task 제안 모드 (S16 + S19) ──
 
   const startProposal = (phaseId) => {
-    const demo = WS_DATA.PROPOSAL_DEMO;
     setConsoleTaskId(null);
-    setProposal({
-      containerId: demo.containerId,
-      containerName: demo.containerName,
-      phaseId: phaseId || demo.phaseId,
-      tasks: JSON.parse(JSON.stringify(demo.tasks)),
-      messages: JSON.parse(JSON.stringify(demo.initialMessages)),
-      usedScript: [],
-      highlightId: null,
-      archived: false,
-    });
+    setProposal(buildDemoProposal(phaseId));
     setView('project');
   };
 
@@ -503,6 +520,7 @@ function App() {
             consoleTaskId={consoleTaskId}
             onOpenConsole={openConsole}
             onCloseConsole={closeConsole}
+            initialRightTab={initialState?.rightTab}
             updateProject={(updater) => updateProject(selectedProject.id, updater)} />
         )}
       </div>
@@ -522,16 +540,19 @@ function App() {
             onClose={closeModal}
             project={selectedProject}
             prefillPhaseId={modal?.phaseId}
+            embedded={embedded}
             onCreate={handleCreateTask} />
           <AddPhaseModal
             open={modal?.kind === 'add-phase'}
             onClose={closeModal}
             project={selectedProject}
+            embedded={embedded}
             onCreate={handleCreatePhase} />
           <AddAgentModal
             open={modal?.kind === 'add-agent'}
             onClose={closeModal}
             project={selectedProject}
+            embedded={embedded}
             onCreate={handleCreateAgent} />
           <AgentEditor
             open={!!agentEditor}
@@ -540,6 +561,7 @@ function App() {
             onApply={(delta, inherited) => agentEditor?.onApply?.(delta, inherited)} />
         </>
       )}
+      {!embedded && (
       <TweaksPanel title="Tweaks">
         <TweakSection title="캔버스">
           <TweakRadio
@@ -562,6 +584,7 @@ function App() {
             ]} />
         </TweakSection>
       </TweaksPanel>
+      )}
     </div>
   );
 }

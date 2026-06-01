@@ -26,7 +26,7 @@ function Modal({ open, onClose, children, size }) {
 
 // ─────────────────────── Add Task Modal ───────────────────────
 
-function AddTaskModal({ open, onClose, project, onCreate, prefillPhaseId }) {
+function AddTaskModal({ open, onClose, project, onCreate, prefillPhaseId, embedded }) {
   const tpl = WS_DATA.TEMPLATES.find(t => t.id === project.template);
   const defaultAgentIds = (tpl?.agents || [])
     .map(n => Object.values(WS_DATA.AGENTS).find(a => a.name === n)?.id)
@@ -94,7 +94,7 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPhaseId }) {
             <label className="field__label">Task 이름</label>
             <input className="field__input"
                    value={name} onChange={(e) => setName(e.target.value)}
-                   placeholder="예: 2장 초안 작성" autoFocus />
+                   placeholder="예: 2장 초안 작성" autoFocus={!embedded} />
           </div>
 
           <div className="field">
@@ -205,7 +205,7 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPhaseId }) {
 
 // ─────────────────────── Add Phase Modal ───────────────────────
 
-function AddPhaseModal({ open, onClose, project, onCreate }) {
+function AddPhaseModal({ open, onClose, project, onCreate, embedded }) {
   const tplMeta = TYPE_META[project.template];
   const [name, setName] = useMS('');
   const [description, setDescription] = useMS('');
@@ -236,7 +236,7 @@ function AddPhaseModal({ open, onClose, project, onCreate }) {
           <label className="field__label">Phase 이름</label>
           <input className="field__input"
                  value={name} onChange={(e) => setName(e.target.value)}
-                 placeholder="예: 2장 집필" autoFocus />
+                 placeholder="예: 2장 집필" autoFocus={!embedded} />
         </div>
         <div className="field">
           <label className="field__label">설명 <span style={{ color: 'var(--color-label-alternative)', fontWeight: 400 }}>(선택)</span></label>
@@ -450,7 +450,7 @@ const ROLE_PRESETS = {
   ],
 };
 
-function AddAgentModal({ open, onClose, project, onCreate }) {
+function AddAgentModal({ open, onClose, project, onCreate, embedded }) {
   const tpl = WS_DATA.TEMPLATES.find(t => t.id === project.template);
   const tplMeta = TYPE_META[project.template];
   const presets = ROLE_PRESETS[project.template] || [];
@@ -500,7 +500,7 @@ function AddAgentModal({ open, onClose, project, onCreate }) {
             <label className="field__label">에이전트 이름</label>
             <input className="field__input"
                    value={name} onChange={(e) => setName(e.target.value)}
-                   placeholder="예: 리서치 / 편집 / 테스트" autoFocus />
+                   placeholder="예: 리서치 / 편집 / 테스트" autoFocus={!embedded} />
             <div className="field__hint">사용자가 부르기 좋은 이름. 뒤에 "에이전트"가 자동 붙습니다.</div>
           </div>
 

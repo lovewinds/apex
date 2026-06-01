@@ -7,7 +7,7 @@ const { useState: useSt, useRef: useR, useEffect: useEf, useMemo: useMe } = Reac
 
 function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase,
                        proposal, setProposal, onConfirmProposal, onRejectProposal, onRePropose, onEditProposalAgent, onEditTaskAgent,
-                       consoleTaskId, onOpenConsole, onCloseConsole }) {
+                       consoleTaskId, onOpenConsole, onCloseConsole, initialRightTab }) {
   const meta = TYPE_META[project.template];
   const inProposal = !!proposal;
   const consoleTask = consoleTaskId ? project.tasks.find(t => t.id === consoleTaskId) : null;
@@ -74,7 +74,7 @@ function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openMod
             {tab === 'canvas' && (
               <>
                 <PhaseFlowCanvas key={project.id} project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} onCompletePhase={onCompletePhase} onDeletePhase={onDeletePhase} />
-                <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} onEditAgent={onEditTaskAgent} onOpenConsole={onOpenConsole} />
+                <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} onEditAgent={onEditTaskAgent} onOpenConsole={onOpenConsole} initialTab={initialRightTab} />
               </>
             )}
             {tab === 'knowledge' && <KnowledgeView project={project} updateProject={updateProject} />}
@@ -731,8 +731,8 @@ function buildResultFor(task) {
   };
 }
 
-function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, onEditAgent, onOpenConsole }) {
-  const [tab, setTab] = useSt('detail');
+function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, onEditAgent, onOpenConsole, initialTab }) {
+  const [tab, setTab] = useSt(initialTab || 'detail');
   const task = project.tasks.find(t => t.id === project.selectedTaskId);
 
   // 선택 Task가 바뀌면 탭 보정 — Result 있는 완료/대기 Task는 Result 탭으로.
