@@ -50,7 +50,7 @@ State B(에이전트 드릴인) — 위 우측에서 "글 작성"을 고르면 �
 | 이벤트 | 아이콘 | 표시 내용 |
 | --- | --- | --- |
 | `step_transition` | ①②③ | 에이전트 실행 흐름 단계 전환 ("② 초안 작성 시작") |
-| `agent_request` | 📨 | **에이전트 실행 요청** — 진행자가 특정 에이전트에 의뢰한 작업(목표 · 전달 입력 · 적용 원본+delta 요약) |
+| `agent_request` | 📨 | **에이전트 실행 요청** — 진행자가 특정 에이전트에 의뢰한 작업(목표 · 전달 입력 · 적용 원본+수정 요약) |
 | `agent_result` | ✅ | **에이전트 완료 응답(에이전트 Result)** — Task 레벨엔 **한 줄 롤업**("자료 3건 참조 · 도구 1회 · ch1-draft.md 생성")으로 표시. 전체 결과(산출물·요약·변경)는 드릴인에서. Task Result로 수렴 |
 | `permission_request` | ⚠ | 실시간 허용 요청 — 인라인 [허용]/[거부]. 에이전트 내부에서 발생해도 **Task 레벨로 bubble up**하고 **어느 에이전트인지 귀속 표시**(예: "허용 요청 (글 작성 에이전트)") |
 | `clarification_question` | ❓ | 명확화 질문 — 인라인 답변. 허용 요청과 같이 bubble up + 귀속 표시 |
@@ -64,7 +64,7 @@ State B(에이전트 드릴인) — 위 우측에서 "글 작성"을 고르면 �
 
 각 에이전트의 한 번의 실행은 **실행 요청(📨 받은 의뢰) → 완료 응답(✅ 에이전트 Result)** 한 쌍으로 스트림에 남는다. 에이전트 Result는 Task Result와 같은 **1급 시민**이다([01 §7.6](../../01-project-overview/07-core-concepts.md#76-result)) — 실행 진행자가 참여 에이전트들의 Result를 **조율해 최종 Task Result**([S18](./S18-result-view.md), 확정 대상)를 구성한다.
 
-- **실행 요청(📨)**: 실행 진행자가 그 에이전트에 의뢰한 작업 — 목표, 전달한 입력 자료, 적용된 원본+delta 컨텍스트.
+- **실행 요청(📨)**: 실행 진행자가 그 에이전트에 의뢰한 작업 — 목표, 전달한 입력 자료, 적용된 원본+수정 컨텍스트.
 - **완료 응답(✅, 에이전트 Result)**: 그 에이전트가 반환한 산출물 후보 + 작업 요약 + 참조/변경한 자료 (+ 선택 결정).
 - 에이전트 Result는 콘솔·드릴인에서 **읽기·검토** 대상이다. MVP에서 **개별 확정 게이트는 두지 않는다** — 사용자 확정은 Task Result(S18) 한 곳에서 일어난다. (per-agent 승인은 [02 § 8.3](../../02-product-definition/08-task-execution-policy.md#83-task-실행-lifecycle-내부-메커니즘-execution-loop) 참고, MVP 제외.)
 - 한 에이전트가 여러 단계에 걸쳐 실행되면 요청→Result 쌍이 여러 번 남는다(`실행 기록`/History와 연결).
@@ -85,8 +85,8 @@ State B(에이전트 드릴인) — 위 우측에서 "글 작성"을 고르면 �
 
 - 상단 **브레드크럼** `[Task 흐름] › 작가 에이전트` — 클릭 시 State A로 복귀.
 - 내용:
-  - **원본 + delta** — `작가 에이전트 (System.Writer@v0.3)` + 추가 지침/도구 교체 ([S17](./S17-agent-editor.md)과 동일한 가시화)
-  - **실행 요청 (📨 받은 의뢰)** — 이 에이전트가 받은 목표 · 전달 입력 · 적용 delta 컨텍스트
+  - **원본 + 수정 사항** — `작가 에이전트 (System.Writer@v0.3)` + 추가 지침/도구 교체 ([S17](./S17-agent-editor.md)과 동일한 가시화)
+  - **실행 요청 (📨 받은 의뢰)** — 이 에이전트가 받은 목표 · 전달 입력 · 적용 수정 사항 컨텍스트
   - 그 에이전트의 **도구 호출 로그** (🔧)
   - **파일 접근** (📄, 읽음/씀)
   - **추론 요약** (💭, raw chain-of-thought이 아니라 사람이 읽는 진행 설명)
@@ -146,5 +146,5 @@ State B(에이전트 드릴인) — 위 우측에서 "글 작성"을 고르면 �
 - [S04 Phase + Task Flow Canvas](./S04-task-flow-canvas.md) — 진입 전/후 복귀 대상
 - [S05 Task Detail](./S05-task-detail.md) — [실행 콘솔 열기] 진입점
 - [S07 Task Execution View](./S07-task-execution-view.md) — 빠른 글랜스(요약), S20은 심화
-- [S17 Agent Editor](./S17-agent-editor.md) — 에이전트 원본 + delta 가시화 재사용
+- [S17 Agent Editor](./S17-agent-editor.md) — 에이전트 원본 + 수정 사항 가시화 재사용
 - [S18 Result View](./S18-result-view.md) — 완료 시 전환

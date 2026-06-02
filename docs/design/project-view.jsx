@@ -483,7 +483,7 @@ function TaskCard({ task, isSelected, onSelect, childCount = 0, childOpen, onTog
           <div className="task-card--mini__agents">
             {agents.slice(0, 3).map(a => (
               <span key={a.id} className="mini-dot" style={{ background: `var(--accent-${a.color}, var(--color-label-alternative))` }}
-                    title={`${a.name} 에이전트${hasDelta(task.agentMeta?.[a.id]) ? ' (변형됨)' : ''}`} />
+                    title={`${a.name} 에이전트${hasEdits(task.agentMeta?.[a.id]) ? ' (수정됨)' : ''}`} />
             ))}
           </div>
         )}
@@ -507,7 +507,7 @@ function TaskCard({ task, isSelected, onSelect, childCount = 0, childOpen, onTog
       {(agents.length > 0 || childCount > 0) && (
         <div className="task-card__agents">
           {agents.slice(0, 3).map(a => (
-            <AgentChip key={a.id} agent={a} delta={hasDelta(task.agentMeta?.[a.id])} />
+            <AgentChip key={a.id} agent={a} edited={hasEdits(task.agentMeta?.[a.id])} />
           ))}
           {agents.length > 3 && <span className="chip">+{agents.length - 3}</span>}
           {childCount > 0 && (
@@ -843,7 +843,7 @@ function TabDetail({ task, project, updateProject, setTab }) {
         <div className="rpanel__section-label">에이전트 실행 흐름</div>
         {steps.length > 0 ? steps.map((s, i) => {
           const agent = getAgent(s.agent);
-          const delta = agent && hasDelta(task.agentMeta?.[agent.id]);
+          const edits = agent && hasEdits(task.agentMeta?.[agent.id]);
           return (
             <div key={i} className={`step step--${s.status}`}>
               <div className="step__index">
@@ -856,7 +856,7 @@ function TabDetail({ task, project, updateProject, setTab }) {
                     <span style={{ color: `var(--accent-${agent.color}, var(--color-label-alternative))` }}>●</span>{' '}
                     {agent.name} 에이전트
                     <span className="step__base">{agent.catalogId}@{agent.version}</span>
-                    {delta && <span className="chip__delta-mark" title="원본에서 변형됨 (delta)">*</span>}
+                    {edits && <span className="chip__edit-mark" title="원본에서 수정됨">*</span>}
                   </> : (s.approval ? '시스템 승인 필요' : '—')}
                 </div>
               </div>
@@ -982,7 +982,7 @@ function TabAgents({ task, project, updateProject, openModal, extraAgentIds, onE
   const extraAvailable = (extraAgentIds || []).map(id => WS_DATA.AGENTS[id]).filter(Boolean);
   const available = Object.values(WS_DATA.AGENTS).filter(a => !assigned.includes(a.id) && (defaultAgents.includes(a.id) || a.color === tpl?.accent || extraAvailable.includes(a)));
 
-  const metaFor = (id) => task.agentMeta?.[id] || { source: defaultAgents.includes(id) ? 'template' : 'user', inherited: false, delta: { add: [], replace: [], remove: [] } };
+  const metaFor = (id) => task.agentMeta?.[id] || { source: defaultAgents.includes(id) ? 'template' : 'user', inherited: false, edits: { add: [], replace: [], remove: [] } };
   const usedInNames = (id) => project.tasks.filter(t => (t.agents || []).includes(id)).map(t => t.title);
 
   const toggle = (id, addRemove) => {
@@ -1005,7 +1005,7 @@ function TabAgents({ task, project, updateProject, openModal, extraAgentIds, onE
           const a = getAgent(id);
           if (!a) return null;
           const meta = metaFor(id);
-          const delta = hasDelta(meta);
+          const edits = hasEdits(meta);
           return (
             <div key={id} className="agent-row is-assigned agent-row--rich">
               <div className="agent-row__avatar" style={{ background: `var(--accent-${a.color}, var(--color-background-section))20`, color: `var(--accent-${a.color}, var(--color-label-strong))`, fontWeight: 700 }}>
@@ -1016,7 +1016,7 @@ function TabAgents({ task, project, updateProject, openModal, extraAgentIds, onE
                   {a.name} 에이전트
                   <span className="agent-row__base">{a.catalogId}@{a.version}</span>
                 </div>
-                <div className={`agent-row__delta${delta ? ' is-delta' : ''}`}>{deltaSummary(meta)}</div>
+                <div className={`agent-row__edits${edits ? ' is-edited' : ''}`}>{editSummary(meta)}</div>
                 <div className="agent-row__tags">
                   <span className="agent-row__source">{AGENT_SOURCE_LABEL[meta.source] || '사용자 추가'}</span>
                   {meta.inherited && <span className="agent-row__source agent-row__source--inherit">부모 Task에서 상속됨</span>}
@@ -1700,7 +1700,7 @@ function ExecutionConsoleView({ project, task, updateProject, onClose, onFinish 
             <span className="chip__dot" style={{ background:`var(--accent-${drillAgent.color}, var(--color-label-alternative))` }} />
             <span className="agent-card__name">{drillAgent.name} 에이전트</span>
             <span className="agent-row__base">{drillAgent.catalogId}@{drillAgent.version}</span>
-            {hasDelta(drillMeta) && <span className="agent-card__delta">+ {deltaSummary(drillMeta)}</span>}
+            {hasEdits(drillMeta) && <span className="agent-card__edits">+ {editSummary(drillMeta)}</span>}
           </div>
         )}
 
@@ -1749,7 +1749,7 @@ function ExecutionConsoleView({ project, task, updateProject, onClose, onFinish 
                       onClick={() => openAgent(a.id)}>
                 <span className={`pill__dot dot--${meta.cls || 'pending'}${a.status === 'running' ? ' dot--running' : ''}`} />
                 <span className="crail-agent__name" style={{ color:`var(--accent-${ag.color}, var(--color-label-strong))` }}>{ag.name}</span>
-                {hasDelta(task.agentMeta?.[a.id]) && <span className="chip__delta-mark" title="원본에서 변형됨">*</span>}
+                {hasEdits(task.agentMeta?.[a.id]) && <span className="chip__edit-mark" title="원본에서 수정됨">*</span>}
                 <span className="crail-agent__status">{a.status === 'running' ? '실행 중' : a.status === 'completed' ? '완료' : '대기'}</span>
               </button>
             );

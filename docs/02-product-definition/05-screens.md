@@ -128,7 +128,7 @@ Task Detail은 선택한 Task의 세부 실행 화면이다.
 - 현재 상태
 - 입력 자료
 - 출력 자료
-- 참여 에이전트 (각각의 원본 + delta 표시)
+- 참여 에이전트 (각각의 원본 + 수정 사항 표시)
 - **Agent 실행 흐름 (DAG, 친화적 시각화)** — Task 안 Agent들의 실행 순서/병렬 관계
 - 재귀 자식 Task 목록 (있을 때, 클릭 시 자식 Task Detail로 진입)
 - Task Execution 이력
@@ -144,7 +144,7 @@ Task: 주제 선정을 위한 인터뷰
 Status: ready
 Agents:
   - 인터뷰 에이전트 (System.Interview@v0.1)
-  - 조사 에이전트 (System.Search@v0.2 + delta: 출처 지침 추가)
+  - 조사 에이전트 (System.Search@v0.2 + edits: 출처 지침 추가)
   - 검증 에이전트 (System.Verify@v0.1)
 
 Agent 실행 흐름:
@@ -163,13 +163,13 @@ MVP에서 `Inputs`는 사용자가 사전에 연결하는 항목이 아니라, �
 
 ### 5.7 Agent Assignment & Instance Panel
 
-Agent Assignment Panel은 Task에 참여할 에이전트를 배정하고, 각 에이전트의 delta를 확인/편집하는 UI다.
+Agent Assignment Panel은 Task에 참여할 에이전트를 배정하고, 각 에이전트의 수정 사항을 확인/편집하는 UI다.
 
 요소:
 
 - 현재 배정된 에이전트 목록
   - 원본 (System.X@vN)
-  - 적용된 delta (add / replace / remove)
+  - 적용된 수정 사항 (add / replace / remove)
 - 에이전트 카탈로그에서 추가 가능한 에이전트 목록
 - Agent 역할 요약
 - Task 제안의 흔적 (이 Agent가 시스템 제안으로 배정되었는지)
@@ -179,7 +179,7 @@ Agent Assignment Panel은 Task에 참여할 에이전트를 배정하고, 각 �
 MVP에서는 다음 동작에 집중한다.
 
 - 원본을 선택해 새 에이전트 추가
-- 기존 Instance에 가벼운 delta 편집 (지침 추가, 도구 교체)
+- 기존 Instance에 가벼운 수정 (지침 추가, 도구 교체)
 - Instance 제거
 - 부모 Task에서 자동 상속된 Instance 확인 (자식 Task 화면에서)
 
@@ -213,7 +213,7 @@ Task에는 두 진입점이 있다.
 - 제안된 하위 노드 목록 (Task 카드 list)
 - 각 카드의 정보 (compact 모드)
   - Task 이름
-  - 제안된 에이전트 chip 목록 (원본 + delta marker)
+  - 제안된 에이전트 chip 목록 (원본 + 수정 표시)
   - 제안된 실행 흐름 한 줄 요약 (예: "인터뷰 → 조사 → 검증 → 정리")
   - 카드 액션: [수정] / [제외]
 - 화면 단위 액션
@@ -230,20 +230,20 @@ inline 편집 가능 항목:
 
 - 이름 (text input)
 - 목표·설명 (textarea, 선택)
-- Agents (실행 순서) — drag handle로 순서 변경, 각 항목에 [원본+delta 편집] / [제거]
+- Agents (실행 순서) — drag handle로 순서 변경, 각 항목에 [수정] / [제거]
 - + Catalog에서 Agent 추가 (dropdown picker, MVP)
 - 실행 흐름 (Agent 순서 기반 자동 표시 — 병렬/분기는 R1)
 - 입력/출력 자료 연결 (선택, 기본 비어 있음 — 확정 후 Task Detail에서 채울 수 있음)
 - 카드 단위 액션: [완료] / [취소]
 
-#### Agent delta 편집 = S17 drawer 분리
+#### Agent 수정 = S17 drawer 분리
 
-카드의 [원본+delta 편집] 버튼은 **S17 에이전트 편집**을 우측 drawer로 연다. S16 카드는 그대로 유지 — 사용자가 검토 컨텍스트를 잃지 않게 한다.
+카드의 [수정] 버튼은 **S17 에이전트 편집**을 우측 drawer로 연다. S16 카드는 그대로 유지 — 사용자가 검토 컨텍스트를 잃지 않게 한다.
 
 S17 drawer에서는:
 
 - base 원본 정보 (System.X@vN)
-- add / replace / remove delta 편집
+- add / replace / remove 수정
 - 자식 Task 자동 상속 toggle
 - 원본 버전 갱신 알림(있을 때) + 비교 보기
 
@@ -382,7 +382,7 @@ Project Architect Assistant는 **Task 제안을 위한 의도 수렴과 자연�
 - 대화 세션은 **컨테이너(Phase / Task) 단위**로 분리. 한 Task의 Task 제안 요청이 끝나면 해당 세션은 archived.
 - 같은 컨테이너에 다시 요청하면 **새 세션으로 시작**한다 (archived된 이전 대화를 이어 가지 않음). 이전 대화 컨텍스트 재개는 R1+.
 - 멀티 세션 동시 진행은 MVP 제외 (한 번에 한 컨테이너의 요청).
-- 자연어 수정으로 처리 가능한 범위는 S16에서 클릭으로 가능한 모든 편집 + 에이전트 delta 까지. 그 외 동작(예: 캔버스 전체 구조 변경)은 거부 또는 "캔버스에서 직접 해주세요" 응답.
+- 자연어 수정으로 처리 가능한 범위는 S16에서 클릭으로 가능한 모든 편집 + 에이전트 수정 사항 까지. 그 외 동작(예: 캔버스 전체 구조 변경)은 거부 또는 "캔버스에서 직접 해주세요" 응답.
 - 일반 채팅(프로젝트 무관 잡담, deep research)은 MVP 범위 외. Assistant는 "Task 제안 처리에 집중되어 있습니다" 정도로 응답.
 
 #### UI 요구
@@ -395,7 +395,7 @@ Project Architect Assistant는 **Task 제안을 위한 의도 수렴과 자연�
 
 ### 5.14 에이전트 편집 (Agent Editor)
 
-에이전트 편집 화면은 에이전트의 **원본(versioned) + delta(add / replace / remove)** 를 확인하고 편집하는 화면이다. S16 카드의 [원본+delta 편집] 또는 S06 Agent Assignment Panel에서 진입한다.
+에이전트 편집 화면은 에이전트의 **원본(versioned) + 수정 사항(add / replace / remove)** 를 확인하고 편집하는 화면이다. S16 카드의 [수정] 또는 S06 Agent Assignment Panel에서 진입한다.
 
 #### 위치
 
@@ -405,7 +405,7 @@ Project Architect Assistant는 **Task 제안을 위한 의도 수렴과 자연�
 #### 요소
 
 - Base 원본 정보 (System.X@vN) + role summary
-- 적용된 delta
+- 적용된 수정 사항
   - Add — 추가 지침 / 추가 도구 / 추가 출처 정책 등
   - Replace — 도구 교체 / 출력 형식 교체 등
   - Remove — 제외 항목
@@ -416,7 +416,7 @@ Project Architect Assistant는 **Task 제안을 위한 의도 수렴과 자연�
 
 #### MVP 제약
 
-- delta 편집은 **form + 자유 텍스트** 혼합. 사전 정의된 항목 (검색 출처, 도구 ID 등)은 선택지로 제공하고, 자유 텍스트(추가 지침)는 textarea.
+- 수정은 **form + 자유 텍스트** 혼합. 사전 정의된 항목 (검색 출처, 도구 ID 등)은 선택지로 제공하고, 자유 텍스트(추가 지침)는 textarea.
 - 새 원본을 System Catalog에 등록하는 entry는 placeholder만 둠 (R2).
 - 원본 갱신 알림의 [비교 보기]는 R1 — MVP는 알림 표시 + 명시적 "v0.3으로 갱신" 버튼만.
 
@@ -437,7 +437,7 @@ Task 실행 콘솔은 Task 실행의 **내부 동작을 대화형으로 노출**
 #### 두 상태
 
 - **Task 레벨(기본)** = 오케스트레이션 스트림: **에이전트 실행 요청(의뢰) ↔ 완료 응답(에이전트 Result, 한 줄 롤업)**·단계 전환·진행자↔사용자 대화, 그리고 사용자 개입이 필요한 **실시간 허용 요청·명확화 질문**(에이전트 내부에서 발생해도 Task 레벨로 올리고 어느 에이전트인지 귀속 표시). **개별 도구·파일·추론은 여기 노출하지 않는다.**
-- **에이전트 드릴인** = 그 에이전트의 내부 스트림: 우측 목록에서 에이전트 선택 → 중앙이 (원본 + delta 지침, **실행 요청(받은 의뢰)**, 도구 호출, 파일 접근, 추론 요약, 진행 중 입·출력, **완료 응답(에이전트 Result) 전체**)로 전환. 브레드크럼으로 Task 레벨 복귀. 도구·파일·추론은 **이 드릴인에서만** 본다(두 레벨이 내용상 겹치지 않음).
+- **에이전트 드릴인** = 그 에이전트의 내부 스트림: 우측 목록에서 에이전트 선택 → 중앙이 (원본 + 수정 사항 지침, **실행 요청(받은 의뢰)**, 도구 호출, 파일 접근, 추론 요약, 진행 중 입·출력, **완료 응답(에이전트 Result) 전체**)로 전환. 브레드크럼으로 Task 레벨 복귀. 도구·파일·추론은 **이 드릴인에서만** 본다(두 레벨이 내용상 겹치지 않음).
 
 각 에이전트의 한 실행은 **실행 요청 → 완료 응답(에이전트 Result)** 한 쌍을 남긴다. 에이전트 Result는 Task Result와 같은 **1급 시민**([01 §7.6](../01-project-overview/07-core-concepts.md#76-result))이며, 실행 진행자가 이를 조율해 최종 **Task Result**(§ 5.11, S18 확정 대상)를 구성한다. 에이전트 Result의 **개별 확정 게이트는 MVP 제외** — 사용자 확정은 Task Result 한 곳이다.
 

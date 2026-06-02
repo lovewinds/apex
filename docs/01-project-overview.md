@@ -64,7 +64,7 @@ MVP는 특정 직무가 아니라 개인 프로젝트 전체를 대상으로 한
 - Task는 **재귀**(자식 Task를 가질 수 있다)를 허용해, 사용자가 컨텍스트 분리나 재사용 목적으로 작업을 더 잘게 쪼갤 수 있어야 한다.
 - 각 Task 실행은 반드시 **Result**(신규 산출물 또는 기존 자료 변경 + 작업 요약)를 남긴다.
 - 각 프로젝트에 구조화된 자료 단위, Task 실행 이력, 산출물, 결정 사항, 프로젝트 메모리를 축적한다.
-- Agent는 **System Agent Catalog**(전역, versioned 원본)에서 출발해 **Agent Instance**(원본 상속 + delta)로 Task에 배정된다. 사용자는 Task 단위로 가벼운 커스텀(지침 추가, 도구 교체)을 할 수 있다.
+- Agent는 **System Agent Catalog**(전역, versioned 원본)에서 출발해 **Agent Instance**(원본 상속 + 수정 사항)로 Task에 배정된다. 사용자는 Task 단위로 가벼운 커스텀(지침 추가, 도구 교체)을 할 수 있다.
 - 시스템이 카탈로그에서 필요한 Agent를 검색하고 실행 흐름(DAG)을 짜는 **Container Loop**(사용자에게는 **Task 제안**으로 노출 — [§7.9 매핑 표](./01-project-overview/07-core-concepts.md#79-container-loop--execution-loop-내부-구현-개념))는 항상 "제안 → 사용자 승인" 모델로 동작한다.
 - 로컬 파일을 1차 저장소로 사용하고, 앱은 이를 구조화된 프로젝트 자료 모델로 보여준다.
 
@@ -103,7 +103,7 @@ MVP에서는 다음을 목표로 하지 않는다.
 - 완전한 팀 협업 기능
 - 복잡한 조직 권한 관리
 - 모든 창작/개발 분야별 Agent 제공
-- 사용자가 직접 Agent 내부 system prompt, tool permission, retry policy 등을 세밀하게 편집하는 기능 (단, Agent Instance의 가벼운 delta — 지침 추가, 도구 교체 — 는 허용)
+- 사용자가 직접 Agent 내부 system prompt, tool permission, retry policy 등을 세밀하게 편집하는 기능 (단, Agent Instance의 가벼운 수정 사항 — 지침 추가, 도구 교체 — 는 허용)
 - 사용자가 System Agent Catalog의 새 원본을 직접 생성하는 기능 (R2로 분리)
 - Container Loop의 산출물(Task 구성 / Agent 선택 / DAG)을 사용자 승인 없이 자동 확정하는 기능
 - 사용자가 직접 임의 DAG를 시각적으로 편집하는 워크플로우 빌더 (Task 내부 DAG는 시스템이 생성하고 사용자는 조회/대안 요청만 가능)
@@ -145,7 +145,7 @@ MVP는 다음 가치를 증명해야 한다.
 - 시스템이 **Task 제안**으로 Task 구성과 Agent 선택을 제안하고, 사용자가 그대로 받기 / 수정 / 거부를 선택할 수 있다.
 - Task가 재귀 자식 Task를 가질 수 있고, 사용자가 UI에서 그 구조를 자연스럽게 다룬다.
 - Task Execution 후 Result(작업 요약 + 자료 변경 + 선택적 결정)가 명확히 기록된다.
-- 같은 원본 에이전트가 Task별로 다른 delta로 동작하는 것이 사용자에게 가시화된다.
+- 같은 원본 에이전트가 Task별로 다른 수정 사항으로 동작하는 것이 사용자에게 가시화된다.
 - 구조화된 knowledge schema가 Agent 작업 품질에 실제로 기여한다.
 - 작업 완료 후 어떤 프로젝트 자료와 메모리가 업데이트되었는지 확인할 수 있다.
 - 외부 파일 변경이 발생해도 앱이 자동 재인덱싱하거나 충돌 가능 상태를 적절히 표시한다.

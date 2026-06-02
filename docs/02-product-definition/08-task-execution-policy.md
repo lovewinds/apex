@@ -49,7 +49,7 @@ Container Loop은 컨테이너 단위에서 동작한다. MVP의 주 진입점�
 
 3. [Container Loop] 산출
    - 하위 노드 후보 (Task)
-   - 각 Task의 Agent Instance 후보 (원본 + 제안 delta)
+   - 각 Task의 Agent Instance 후보 (원본 + 제안 수정 사항)
    - 각 Task의 Agent 실행 흐름 (DAG)
 
 4. [Main → S16] Proposal Review 화면이 Main에 표시됨
@@ -60,7 +60,7 @@ Container Loop은 컨테이너 단위에서 동작한다. MVP의 주 진입점�
 5. [수정 — 두 경로]
    a. 카드 [수정] 클릭 → 카드 inline 확장 (form 모드)
       - 이름·목표·Agent 추가/제거/순서·실행 흐름·입출력 자료 연결을 같은 자리에서 편집
-      - Agent Instance delta 편집은 카드 안의 [원본+delta 편집] → S17 drawer
+      - Agent Instance 수정은 카드 안의 [수정] → S17 drawer
    b. Assistant tab에 자연어 수정 요청
       - 시스템이 적용 → S16 해당 항목 즉시 갱신 (highlight pulse) + Assistant 응답에 변경 요약
 

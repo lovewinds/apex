@@ -15,14 +15,14 @@
 //               'scripted' = 정적 데모 스크립트 (정해진 프롬프트→정해진 결과)
 //               'static'   = 시각 표현만 / 버튼 동작 없음
 //
-// 데모 데이터: 프로젝트 'p-essay', 대표 Task 't3'(1장 초안 작성·실행 중·delta 보유),
+// 데모 데이터: 프로젝트 'p-essay', 대표 Task 't3'(1장 초안 작성·실행 중·수정 사항 보유),
 //             't2'(전체 구성 설계·Result 확정됨), 제안 데모 PROPOSAL_DEMO('2장 집필 준비').
 
 const AGENT_EDITOR_DEMO = {
   agentId: 'critic',
   inherited: false,
   usedIn: ['1장 초안 작성'],
-  delta: {
+  edits: {
     add: ['독자 적합성 — 30대 직장인 페르소나를 우선 가정'],
     replace: [{ from: '출력 형식: 자유 서술', to: '출력 형식: 항목별 체크리스트' }],
     remove: [],
@@ -108,7 +108,7 @@ const SCREEN_CATALOG = [
         note: 'S04와 같은 화면, 우측 패널 Detail 탭에 초점. 탭(Detail/Agents/Knowledge/Run/Result/History)은 모두 라이브.',
         caption: ['실행 흐름 단계 표시', '자식/상위 Task 링크', '탭 전환 · 실행/콘솔'],
         interactions: [
-          { label: '에이전트 실행 흐름(단계별 상태·원본@버전·delta 표시)', status: 'static' },
+          { label: '에이전트 실행 흐름(단계별 상태·원본@버전·수정 표시)', status: 'static' },
           { label: '자식 Task / 상위 Task 링크 클릭 → 선택 이동', status: 'live' },
           { label: '최근 Result 미리보기 → Result 탭(S18)', status: 'live' },
           { label: '우측 패널 탭 전환(Detail·Agents·Knowledge·Run·Result·History)', status: 'live' },
@@ -118,10 +118,10 @@ const SCREEN_CATALOG = [
       {
         sid: 'S06', name: 'Agent Assignment (우측 Agents 탭)', frame: FRAME,
         initialState: { view: 'project', tab: 'canvas', selectTaskId: 't3', rightTab: 'agents' },
-        desc: 'Task에 배정된 Agent Instance(원본 + delta) 검토·구성.',
+        desc: 'Task에 배정된 Agent Instance(원본 + 수정 사항) 검토·구성.',
         caption: ['편집 → 에이전트 편집(S17)', '배정/해제', '새 에이전트'],
         interactions: [
-          { label: '배정 에이전트 — 원본 catalogId@version + delta 요약 + 출처/상속 태그', status: 'static' },
+          { label: '배정 에이전트 — 원본 catalogId@version + 수정 요약 + 출처/상속 태그', status: 'static' },
           { label: '"편집" → 에이전트 편집 드로어(S17)', status: 'live' },
           { label: '배정 해제 · 사용 가능 에이전트 배정', status: 'live' },
           { label: '"Task 제안 받기" / "Catalog에서 추가" / "새 에이전트 만들기"', status: 'live' },
@@ -168,7 +168,7 @@ const SCREEN_CATALOG = [
         interactions: [
           { label: 'S16 · 제안 카드 컴팩트 ↔ 인라인 편집 펼침', status: 'live' },
           { label: 'S16 · 제외/복원 토글, 이름·목표·Agent 수정, Agent 추가/제거', status: 'live' },
-          { label: 'S16 · "원본+delta 편집" → 에이전트 편집(S17)', status: 'live' },
+          { label: 'S16 · "수정" → 에이전트 편집(S17)', status: 'live' },
           { label: 'S16 · 액션바 — 전부 거부/다시 제안/모두 받기/수정 후 확정(→캔버스)', status: 'live' },
           { label: 'S19 · "제안된 수정" chip → 제안 자동 편집 + 카드 highlight pulse', status: 'scripted' },
           { label: 'S19 · 메시지의 ①②③ anchor 클릭 → 해당 카드로 pulse/스크롤', status: 'live' },
@@ -178,7 +178,7 @@ const SCREEN_CATALOG = [
       {
         sid: 'S17', name: 'Agent Editor (드로어)', frame: FRAME,
         initialState: { view: 'project', tab: 'canvas', selectTaskId: 't3', agentEditor: AGENT_EDITOR_DEMO },
-        desc: '에이전트 원본(versioned) + 변형(delta: add/replace/remove) 편집 사이드 드로어.',
+        desc: '에이전트 원본(versioned) + 수정 사항(add/replace/remove) 편집 사이드 드로어.',
         note: '캔버스 위에 드로어 오버레이로 진입(S06 Agents 탭 / S16 카드에서 호출).',
         caption: ['추가 지침(add)', '도구 교체(replace)', '제외(remove) · 상속 토글'],
         interactions: [

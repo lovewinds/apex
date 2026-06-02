@@ -200,7 +200,7 @@ Agent는 Task 안에서 역할을 수행하는 단위다. **3계층 상속 모�
 
 #### Agent Instance (Task에 배정되는 단위)
 
-- 원본 또는 Project Default를 상속하고, Task 단위 차이(delta)를 기록한다.
+- 원본 또는 Project Default를 상속하고, Task 단위 차이(수정 사항)를 기록한다.
 - 데이터 구조 (개념):
   ```
   Agent Instance {
@@ -215,7 +215,7 @@ Agent는 Task 안에서 역할을 수행하는 단위다. **3계층 상속 모�
 #### Child Task Instance (재귀 자식 Task의 Agent)
 
 - 자식 Task는 부모 Task의 Agent Instance를 **자동 상속**한다.
-- 자식에서 추가 delta를 적용할 수 있다.
+- 자식에서 추가 수정 사항을 적용할 수 있다.
 - 다른 Task로 가져다 쓰려면 **명시적 복제 액션**이 필요하다 (의도하지 않은 전파를 막기 위해).
 
 #### 원본 버전 정책
@@ -283,7 +283,7 @@ Execution Loop
 | 에이전트 1회 실행의 산출(=에이전트 Result) | **완료 응답** / **(에이전트) Result** | 실행 콘솔·드릴인. Task 확정 대상 **Task Result**와 구분 |
 | Task Execution (1회 실행, run) | **실행 기록** / **실행 이력** | History |
 | DAG | **에이전트 실행 흐름** | Task 상세에서만 시각화 |
-| Agent Instance | **에이전트** / **배정된 에이전트** (delta는 "원본 + 추가 지침/도구 교체"로 가시화) | 화면·카피 |
+| Agent Instance | **에이전트** / **배정된 에이전트** (수정 사항은 "원본 + 추가 지침/도구 교체"로 가시화) | 화면·카피 |
 | System Agent Catalog | **에이전트 카탈로그** | 화면·카피 |
 
 > "구성 제안"은 무엇의 구성인지 모호하므로 쓰지 않는다. 사용자 노출은 항상 제안되는 단위를 밝힌 **"Task 제안 / Phase 제안"**으로 한다.
@@ -305,7 +305,7 @@ Task Flow Canvas는 프로젝트의 업무 흐름을 그래프 형태로 보여�
 - Phase 노드와 Phase 간 선형 순서
 - Phase 안의 Task 노드 (펼침 가능)
 - Task 상태
-- Task별 참여 Agent Instance (이름 + 원본 + delta 표시 여부)
+- Task별 참여 Agent Instance (이름 + 원본 + 수정 사항 표시 여부)
 - 승인 대기 여부 (Task 제안, Result 확정 대기 등)
 - 주요 입력 자료와 출력 자료
 
@@ -315,7 +315,7 @@ Task Flow Canvas는 프로젝트의 업무 흐름을 그래프 형태로 보여�
 - Task 추가 / 삭제 / 이름·설명 수정 / 순서 변경
 - Task 간 단순 의존성 표시
 - Task별 에이전트 배정 (Task 제안 활용)
-- Agent Instance의 delta 편집 (지침 추가, 도구 교체 — 사용자 친화 항목만)
+- Agent Instance의 수정 (지침 추가, 도구 교체 — 사용자 친화 항목만)
 
 #### 제한
 
@@ -366,7 +366,7 @@ my-project/
 역할 분리:
 
 - Markdown: 사용자가 읽을 수 있는 프로젝트 지식과 산출물
-- JSON: 프로젝트 설정, Phase·Task 구성, Agent Instance(원본 ref + delta), schema version
+- JSON: 프로젝트 설정, Phase·Task 구성, Agent Instance(원본 ref + 수정 사항), schema version
 - SQLite 또는 index store: 검색 인덱스, 실행 이력, 참조 관계, 임베딩, 상태 조회용 캐시
 
 MVP에서는 앱 내부 편집을 기본으로 한다. 로컬 파일 직접 수정은 공식 주요 UX로 제공하지 않는다. 하지만 사용자가 파일을 수정할 수 있으므로 다음 정책을 따른다.

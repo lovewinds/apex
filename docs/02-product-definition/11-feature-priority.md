@@ -17,7 +17,7 @@ R0 기능은 MVP 데모와 검증에 반드시 필요하다.
 - Task 추가/삭제/이름·순서 수정
 - Task 재귀 자식 추가/진입 (UI 2단계)
 - Task별 에이전트 배정 (dropdown picker)
-- 에이전트 delta 편집 (지침 추가, 도구 교체) — S17 에이전트 편집 drawer
+- 에이전트 수정 (지침 추가, 도구 교체) — S17 에이전트 편집 drawer
 - **"제안 → 승인" UX (Task 제안, D안 — 대화 + 검토 화면 혼합)**
   - 우측 Project Architect Assistant tab (대화로 의도 수렴 + 자연어 수정)
   - Main S16 Proposal Review (카드 list + inline 확장 수정)

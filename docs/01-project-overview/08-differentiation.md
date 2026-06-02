@@ -35,7 +35,7 @@
 Agent는 앱 전체에 고정된 도구가 아니라, 시스템 카탈로그의 원본을 상속받아 Task 안에서 가볍게 커스텀되는 참여자다.
 
 - System Agent Catalog는 versioned 원본을 제공한다.
-- Task에 배정되는 것은 Agent Instance이며, 원본 + delta(추가/교체/제거) 구조다.
+- Task에 배정되는 것은 Agent Instance이며, 원본 + 수정 사항(추가/교체/제거) 구조다.
 - 같은 "검색 에이전트"라도 Task A에서는 블로그 위주로, Task B에서는 메이저 언론사 위주로 다르게 동작할 수 있다.
 - 자식 Task는 부모 Instance를 자동 상속한다.
 - 원본 버전은 잠금되어 과거 실행의 재현성을 보장한다.

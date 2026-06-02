@@ -18,15 +18,15 @@ function proposalFlow(task) {
 function applyProposalEdit(tasks, apply) {
   return tasks.map(t => {
     if (t.id !== apply.taskId) return t;
-    let nt = { ...t, agents: t.agents.map(a => ({ ...a, delta: { ...a.delta } })) };
+    let nt = { ...t, agents: t.agents.map(a => ({ ...a, edits: { ...a.edits } })) };
     if (apply.rename) nt.name = apply.rename;
     if (apply.addInstruction && apply.agentId) {
       nt.agents = nt.agents.map(a => a.agentId === apply.agentId
-        ? { ...a, delta: { ...a.delta, add: [...(a.delta.add || []), apply.addInstruction] } }
+        ? { ...a, edits: { ...a.edits, add: [...(a.edits.add || []), apply.addInstruction] } }
         : a);
     }
     if (apply.addAgentId && !nt.agents.some(a => a.agentId === apply.addAgentId)) {
-      nt.agents = [...nt.agents, { agentId: apply.addAgentId, delta: { add: [], replace: [], remove: [] } }];
+      nt.agents = [...nt.agents, { agentId: apply.addAgentId, edits: { add: [], replace: [], remove: [] } }];
     }
     return nt;
   });
@@ -110,7 +110,7 @@ function ProposalAgentChips({ task }) {
             <span className="chip__dot" />
             <span className="prop-agent__name">{ag?.name}</span>
             <span className="prop-agent__base">{ag?.catalogId}@{ag?.version}</span>
-            {hasDelta(a) && <span className="chip__delta-mark" title="원본에서 변형됨 (delta)">*</span>}
+            {hasEdits(a) && <span className="chip__edit-mark" title="원본에서 수정됨">*</span>}
           </span>
         );
       })}
@@ -182,10 +182,10 @@ function ProposalCardEdit({ task, index, mutateTask, onEditAgent, onDone }) {
                   <div className="prop-agent-row__name">
                     {ag?.name} <span className="prop-agent-row__base">{ag?.catalogId}@{ag?.version}</span>
                   </div>
-                  {hasDelta(a) && <div className="prop-agent-row__delta">{deltaSummary(a)}</div>}
+                  {hasEdits(a) && <div className="prop-agent-row__edits">{editSummary(a)}</div>}
                 </div>
                 <button className="btn btn--sm" onClick={() => onEditAgent(task.id, a)}>
-                  <Icon name="Sliders" size={12} /> 원본+delta 편집
+                  <Icon name="Sliders" size={12} /> 수정
                 </button>
                 <button className="btn btn--icon" title="제거"
                         onClick={() => mutateTask(task.id, x => ({ ...x, agents: x.agents.filter(y => y.agentId !== a.agentId) }))}>
@@ -196,7 +196,7 @@ function ProposalCardEdit({ task, index, mutateTask, onEditAgent, onDone }) {
           })}
           <ProposalAgentPicker existing={existing}
             onAdd={id => mutateTask(task.id, x => x.agents.some(y => y.agentId === id) ? x
-              : ({ ...x, agents: [...x.agents, { agentId: id, delta: { add: [], replace: [], remove: [] } }] }))} />
+              : ({ ...x, agents: [...x.agents, { agentId: id, edits: { add: [], replace: [], remove: [] } }] }))} />
         </div>
 
         <div className="field">

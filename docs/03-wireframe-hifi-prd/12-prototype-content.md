@@ -60,7 +60,7 @@ Phase: 기획 정리
 - 코딩 에이전트 (System.Coder@v0.3)
 - 디버깅 에이전트 (System.Debugger@v0.2)
 
-### 12.4 Example 에이전트 with Delta
+### 12.4 Example 수정된 에이전트
 
 ```
 Task: "소재 검색"
@@ -82,7 +82,7 @@ Proposed tasks:
       agents: [Interview, Search, Verify]
       flow: 인터뷰 → 조사 → 검증 → 결과 정리
   - 소재 검색
-      agents: [Search (+delta: 메이저 언론사 위주), Reviewer]
+      agents: [Search (+수정: 메이저 언론사 위주), Reviewer]
       flow: 조사 → 리뷰 → 결과 정리
   - 최종 주제 선정
       agents: [Interview]

@@ -140,7 +140,7 @@ R0(MVP)·R1·R2 기능 로드맵.
 - 일반 사용자에게 agent loop, MCP, tool call, Container Loop, Execution Loop 같은 내부 용어를 전면 노출하지 않는다. 사용자 노출 어휘 매핑은 **[01 §7.9 표](./01-project-overview/07-core-concepts.md#79-container-loop--execution-loop-내부-구현-개념)**를 단일 출처로 따른다.
 - 실행 가시성은 **점진적 노출(layered disclosure)** 로 둔다. 기본 표면은 Task-first·조용함을 유지하되(요약 글랜스), 내부 동작(도구·파일·실시간 허용 이벤트)을 깊게 보거나 실행 중 조율하려는 고급 사용자는 **Task 실행 콘솔(S20)** 로 opt-in 진입한다. 내부를 숨기는 것이 아니라, 원하는 사용자에게 단계적으로 연다. 3계층 정의는 [§ 8.4](./02-product-definition/08-task-execution-policy.md#84-execution-visibility).
 - Task 실행을 이끄는 **실행 진행자**는 제안 단계의 "Project Architect"와 **별도 역할**이다. 각 Agent의 입력·응답(Result)을 조율하며, 사용자는 실행 콘솔에서 자연어로 능동 조율한다(개별 Agent 직접 채팅은 MVP 제외).
-- Agent는 기술 단위가 아니라 역할 단위로 표현한다. 에이전트의 "원본 + delta"는 사용자에게 가시화한다.
+- Agent는 기술 단위가 아니라 역할 단위로 표현한다. 에이전트의 "원본 + 수정 사항"는 사용자에게 가시화한다.
 - 시스템이 만든 모든 제안(Task 제안 / Phase 제안)은 항상 **제안(proposal)** 으로 표시되고, 사용자가 **그대로 받기 / 수정 / 거부** 중 선택할 수 있어야 한다. 자동 확정은 금지.
 - Task 제안 요청은 **대화(Assistant tab) + 검토 화면(S16)** 의 혼합 인터페이스로 동작한다. "현재 안(current proposal)"의 single source of truth는 항상 S16이며, 대화는 의도 수집과 자연어 수정 채널이다.
 - 자연어 수정 요청은 S16에 즉시 반영되고, 변경 항목은 짧은 시각 신호(highlight pulse)와 Assistant 응답의 한 줄 요약으로 사용자에게 통지된다.
@@ -161,7 +161,7 @@ R0(MVP)가 성공했다고 판단할 수 있는 기준:
 - 사용자가 생성된 캔버스에서 Phase 흐름과 Task별 Agent를 설명할 수 있다.
 - 사용자가 Task 제안의 "제안 → 승인" UX를 자연스럽게 받아들이고 그대로 받기/수정/거부를 적절히 사용한다.
 - 사용자가 Task별 참여 Agent를 확인하고 변경할 수 있다.
-- 사용자가 에이전트에 가벼운 delta(지침 추가, 도구 교체)를 적용할 수 있다.
+- 사용자가 에이전트에 가벼운 수정 사항(지침 추가, 도구 교체)를 적용할 수 있다.
 - 사용자가 Task에 재귀 자식 Task를 추가하고 자식 화면으로 진입할 수 있다.
 - 사용자가 Task를 실행하고 Result(작업 요약 + 자료 변경 + 선택적 결정)를 확인할 수 있다.
 - Task Execution 결과가 연결된 프로젝트 자료에 반영된다.

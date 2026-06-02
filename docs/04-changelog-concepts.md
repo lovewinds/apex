@@ -50,7 +50,7 @@ design/ 구현 진행과 사용자 인터뷰를 통해 **Project / Phase / Task 
     remove:  [ ... ]     # 제거 항목
   }
   ```
-- 원본 ID와 버전을 명시적으로 가리키고, 차이(delta)만 저장한다.
+- 원본 ID와 버전을 명시적으로 가리키고, 차이(수정 사항)만 저장한다.
 - 변경 의도가 데이터 자체에서 드러난다.
 
 #### Container Loop / Execution Loop (Agentic Loop 계층)
@@ -89,8 +89,8 @@ design/ 구현 진행과 사용자 인터뷰를 통해 **Project / Phase / Task 
 - **변경**: 3계층 상속 모델로 재구성.
   - **System Agent Catalog (전역, versioned, 불변)** — 시스템 제공 역할별 원본. 예: `검색 에이전트 v0.2`, `비평 에이전트 v0.1`.
   - **Project Default Layer (선택적, 옵션)** — 프로젝트 전체에 공통 적용할 지침이 반복될 때만 사용. 평소엔 비어 있음.
-  - **Task Instance Layer** — 실제 Task에 배정되는 단위. 원본을 상속하고 delta를 기록.
-  - **Child Task Instance** — 재귀 자식 Task는 부모 Instance를 **자동 상속**, 자식에서 추가 delta 가능.
+  - **Task Instance Layer** — 실제 Task에 배정되는 단위. 원본을 상속하고 수정 사항을 기록.
+  - **Child Task Instance** — 재귀 자식 Task는 부모 Instance를 **자동 상속**, 자식에서 추가 수정 사항 가능.
 - **다른 Task에 가져다 쓰려면 명시적 복제 액션**이 필요하다 (의도하지 않은 전파를 막기 위해).
 
 #### Task Session → Task Execution (용어/의미 정정)
@@ -138,7 +138,7 @@ design/ 구현 진행과 사용자 인터뷰를 통해 **Project / Phase / Task 
 
 - **기존 "Task Session"** 용어 — 폐기 (대체: Task Execution / Run).
 - **기존 02 § 5.6의 "Task 세부는 linear step 목록으로 충분"** — 약화. DAG가 본질이며 표시 형태만 친화적으로.
-- **기존 "에이전트가 부족하면 별도 에이전트 생성 페이지로 진입"** — MVP 범위 명확화: P2 유지. 단, Agent Instance의 delta 편집(지침 추가, 도구 교체)은 MVP에서 허용. "원본을 새로 만드는 행위"가 P2.
+- **기존 "에이전트가 부족하면 별도 에이전트 생성 페이지로 진입"** — MVP 범위 명확화: P2 유지. 단, Agent Instance의 수정(지침 추가, 도구 교체)은 MVP에서 허용. "원본을 새로 만드는 행위"가 P2.
 
 ---
 
@@ -156,8 +156,8 @@ design/ 구현 진행과 사용자 인터뷰를 통해 **Project / Phase / Task 
 ```
 System Agent Catalog v0.2 (원본, 불변)
   └─ [Project Default] (선택, 평소 비어 있음)
-      └─ Task Instance (delta 기록: add/replace/remove)
-          └─ Child Task Instance (자동 상속 + 추가 delta)
+      └─ Task Instance (수정 사항 기록: add/replace/remove)
+          └─ Child Task Instance (자동 상속 + 추가 수정 사항)
 ```
 
 - **원본 버전 정책**: Task Instance는 만든 시점의 원본 버전을 **잠금**. 원본이 갱신되면 **"갱신 알림"만 표시**, 자동 follow 하지 않음. 이유: Task의 과거 실행 결과가 재현 가능해야 한다.
@@ -228,7 +228,7 @@ Result
 
 Agent Instance
   base: { catalog_id, version }
-  delta: { add: [...], replace: [...], remove: [...] }
+  edits: { add: [...], replace: [...], remove: [...] }
 ```
 
 > 위 스케치는 MVP 구현 시 출발점이며, 본문 반영 단계에서 더 다듬을 수 있다.
@@ -240,7 +240,7 @@ Agent Instance
 - **사용자에게 노출되는 단위는 Phase / Task / Agent 세 가지가 1차다.** Container Loop / Execution Loop / DAG / Instance / Catalog 같은 내부 용어는 노출하지 않는다 (사용자 노출 어휘 매핑의 단일 출처: 01 §7.9 표).
 - **모든 자동 제안은 "제안 → 승인" UX로 표현**한다. 사용자가 그대로 받기 / 수정 / 거부 중 선택할 수 있어야 한다.
 - **Result의 "작업 요약"은 한 줄짜리 정도가 아니라 changelog**다. 어떤 자료가 어떻게 바뀌었는지 사람이 읽을 수 있는 단위로 정리.
-- **Agent Instance의 delta는 사용자에게 가시화**한다. "원본: 검색 에이전트 v0.2 + 추가 지침: ... + 도구 교체: ..." 식으로.
+- **Agent Instance의 수정 사항은 사용자에게 가시화**한다. "원본: 검색 에이전트 v0.2 + 추가 지침: ... + 도구 교체: ..." 식으로.
 
 ## 7. 본문(01·02·03) 반영 계획
 
@@ -264,7 +264,7 @@ Agent Instance
 
 - § 5.5 Task Flow Canvas — Phase 노출, 캔버스 1차 단위 변경
 - § 5.6 Task Detail — DAG 노출 위치, 재귀 자식 Task 노출 방식
-- § 5.7 Agent Assignment Panel — Agent Instance delta 편집 UI 방향
+- § 5.7 Agent Assignment Panel — Agent Instance 수정 UI 방향
 - § 5.9 Execution Session — **Task Execution / Execution Loop** 용어 정정
 - § 6 정보 구조 — Phase / Task Execution / Agent Instance / System Catalog 반영
 - § 7 Template and Customization Policy — Container Loop와의 관계 명시
@@ -278,7 +278,7 @@ Agent Instance
 - 캔버스 화면 스펙 — Phase + Task 표현, Phase 펼치기/접기
 - Task 상세 화면 — DAG (Agent 실행 흐름) 시각화, 재귀 자식 Task 진입
 - Container Loop "제안 → 승인" 화면 신설 (Phase / Task 제안 검토 UI)
-- Agent Instance 편집 화면 (원본 + delta 시각화)
+- Agent Instance 편집 화면 (원본 + 수정 사항 시각화)
 - Result 표시 화면 (산출물 + 변경 changelog + 결정)
 
 ---
@@ -325,7 +325,7 @@ R0의 **Hidden Flow** 모델은 Agent 내부 동작(도구 사용·파일 접근
 #### Task 실행 콘솔 (S20, 사용자 노출명)
 
 - Task 실행의 내부 동작을 **대화형 이벤트 스트림**으로 노출하는 중앙 포커스 모드 화면.
-- 두 상태(**내용이 겹치지 않게 레벨 분리**): **Task 레벨(기본)** = 오케스트레이션 스트림(에이전트 의뢰↔완료 응답(롤업)·단계·진행자↔사용자 대화·사용자 개입 필요한 허용/질문은 귀속 표시로 bubble up) / **에이전트 드릴인** = 그 Agent의 내부 스트림(원본+delta·도구·파일·추론·진행 중 입출력·완료 응답 전체). **도구·파일·추론은 드릴인에서만** 노출.
+- 두 상태(**내용이 겹치지 않게 레벨 분리**): **Task 레벨(기본)** = 오케스트레이션 스트림(에이전트 의뢰↔완료 응답(롤업)·단계·진행자↔사용자 대화·사용자 개입 필요한 허용/질문은 귀속 표시로 bubble up) / **에이전트 드릴인** = 그 Agent의 내부 스트림(원본+수정·도구·파일·추론·진행 중 입출력·완료 응답 전체). **도구·파일·추론은 드릴인에서만** 노출.
 - 상세 검토 공간: **에이전트 Result 전체**(드릴인 하단)와 **Task Result(구성 중)**(우측 레일 진입 — 기여 에이전트 Result + 누적 변경)도 콘솔 안에서 읽기·검토. 확정은 S18 한 곳.
 - 진입은 **opt-in**. 진입하지 않은 사용자의 기본 경로는 변화 없음.
 

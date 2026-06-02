@@ -67,7 +67,7 @@ Workspace
 
       Agent Instance
         - base: { catalog_id, version }
-        - delta: { add, replace, remove }
+        - edits: { add, replace, remove }
 
       Task Execution
         - started_at, finished_at
@@ -87,7 +87,7 @@ Workspace
 - 템플릿은 시작점이고, 실제 프로젝트는 템플릿의 local copy를 가진다.
 - 프로젝트별 수정은 원본 템플릿을 즉시 변경하지 않는다.
 - 프로젝트에서 검증된 개선은 향후 template improvement proposal로 승격될 수 있다.
-- Agent는 System Catalog에 versioned 원본으로 존재하고, Task에 배정되는 것은 Agent Instance (원본 + delta) 다.
+- Agent는 System Catalog에 versioned 원본으로 존재하고, Task에 배정되는 것은 Agent Instance (원본 + 수정 사항) 다.
 - Agent Instance의 원본 버전은 잠겨 있으며, 원본 갱신은 알림으로만 표시된다.
-- 자식 Task는 부모 Task의 Agent Instance를 자동 상속, 추가 delta 가능.
+- 자식 Task는 부모 Task의 Agent Instance를 자동 상속, 추가 수정 사항 가능.
 

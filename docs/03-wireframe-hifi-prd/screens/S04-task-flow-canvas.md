@@ -12,7 +12,7 @@
 - Phase 간 선형 연결
 - Phase 안의 Task nodes (펼침/접힘)
 - Task status
-- 배정된 에이전트 chips (원본 + delta hint)
+- 배정된 에이전트 chips (원본 + 수정 사항 hint)
 - Task 간 단순 의존성 표시
 - 재귀 자식 Task 카운트 표시
 - 입력/출력 자료 indicator
@@ -72,7 +72,7 @@ Phase 자체는 Task 제안을 요청하지 않는다 — Phase 안의 Task에�
 
 - Phase 노드는 캔버스 폭에 맞춰 자연스럽게 확장된다 (펼침 상태).
 - Task 노드는 220-280px 너비를 기준으로 안정적인 크기를 가진다.
-- 에이전트 chip은 2-3개까지 직접 표시하고 초과분은 `+N`으로 표시한다. delta가 있는 Instance는 chip에 작은 마커(점 또는 "변형됨" 표시).
+- 에이전트 chip은 2-3개까지 직접 표시하고 초과분은 `+N`으로 표시한다. 수정 사항이 있는 Instance는 chip에 작은 마커(점 또는 "수정됨" 표시).
 - 상태는 색상과 텍스트/아이콘을 함께 사용한다.
 - 선택된 노드는 border, background, focus ring으로 명확히 구분한다.
 - running Task는 subtle progress indicator를 포함한다.
@@ -96,5 +96,5 @@ Phase 자체는 Task 제안을 요청하지 않는다 — Phase 안의 Task에�
 └─────────────────────────────────────────────────────────────┘
 ```
 
-`*` 는 에이전트에 delta가 있음을 의미한다.
+`*` 는 에이전트에 수정 사항이 있음을 의미한다.
 

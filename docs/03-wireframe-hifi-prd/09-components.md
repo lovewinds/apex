@@ -73,7 +73,7 @@
 - Task title
 - Status
 - Short objective
-- Assigned 에이전트 chips (delta marker 포함)
+- Assigned 에이전트 chips (수정 표시 포함)
 - Input/output count
 - Children count (재귀)
 - Approval / proposal marker
@@ -101,7 +101,7 @@
 
 - Role name
 - Base (System.X@vN) — chip 안에 작게 또는 tooltip
-- Delta marker (delta가 있을 때 작은 점 또는 별표)
+- 수정 표시 (수정 사항이 있을 때 작은 점 또는 별표)
 - Source origin (template default / proposal / user added)
 - Execution order
 
@@ -110,7 +110,7 @@
 - assigned
 - available
 - disabled
-- with_delta
+- with_edits
 - version_update_available
 
 ### 9.6 Agent Flow Step
@@ -167,7 +167,7 @@
 정보:
 
 - Proposed node title (Task)
-- Proposed 에이전트 chip 목록 (delta marker 포함)
+- Proposed 에이전트 chip 목록 (수정 표시 포함)
 - Proposed agent flow 한 줄 요약
 - Reason hint (advanced)
 - Per-item actions: [수정] / [제외]
@@ -178,7 +178,7 @@
 
 - 이름 input (text)
 - 목표 / 설명 textarea (선택)
-- Agents list (실행 순서) + drag handle + [원본+delta 편집] / [제거]
+- Agents list (실행 순서) + drag handle + [수정] / [제거]
 - + Catalog에서 Agent 추가 (dropdown picker)
 - 실행 흐름 자동 표시 (Agent 순서 기반, MVP는 선형)
 - 입출력 자료 연결 (선택, 비어 있음 default)

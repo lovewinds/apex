@@ -30,7 +30,7 @@
 - **Template-based but Customizable**: 템플릿으로 시작하되 프로젝트별 Phase·Task·Agent를 수정.
 - **Phase + Task Canvas with Layered Disclosure**: 큰 흐름은 Phase, 실행 단위는 Task. 캔버스는 기본적으로 흐름 지도에 집중하고, 에이전트 실행 흐름과 내부 동작(도구·파일·실시간 허용 이벤트)은 Task 상세와 **실행 콘솔(S20)에서 opt-in으로** 점진 노출한다 (고급 사용자 대상, 기본 경로는 그대로).
 - **Structured Knowledge Schema**: 프로젝트 유형별 자료 구조를 작업 지식으로 관리.
-- **Inherit-then-Customize Agent**: System Catalog의 원본을 상속한 에이전트(원본 + delta)로 Task에 배정.
+- **Inherit-then-Customize Agent**: System Catalog의 원본을 상속한 에이전트(원본 + 수정 사항)로 Task에 배정.
 - **Proposal-then-Approve Agentic Loop**: 시스템 제안은 항상 "제안 → 사용자 승인" 모델.
 - **Local-first Workspace**: 자료와 실행 이력은 기본적으로 사용자 PC에 저장.
 
@@ -78,7 +78,7 @@ General User / Advanced User별 정보·기능 노출 수준.
 | S03 | Project Home | R0 | 현재 프로젝트 상태, 다음 Task, 최근 업데이트 확인 |
 | S04 | Phase + Task Flow Canvas | R0 | Phase 단위 흐름과 Task별 Agent 배정 확인/수정 |
 | S05 | Task Detail | R0 | 선택 Task의 목표, Agent 실행 흐름, 자료, 배정된 에이전트, 재귀 자식 Task, 실행 이력 |
-| S06 | Agent Assignment Panel | R0 | Task별 에이전트 배정 + 원본/delta 가시화 |
+| S06 | Agent Assignment Panel | R0 | Task별 에이전트 배정 + 원본/수정 사항 가시화 |
 | S07 | Task Execution View | R0 | Agent 실행 상태와 진행 중 산출물 후보 확인 |
 | S08 | Knowledge View | R0 | 프로젝트 유형별 구조화 자료 조회/수정 |
 | S09 | Approval Inbox | R0 | Task 제안 / Result 확정 / 메모리 / 파일 충돌 등 승인 처리 |
@@ -89,7 +89,7 @@ General User / Advanced User별 정보·기능 노출 수준.
 | S14 | Advanced Execution Log | R2 | 고급 사용자용 실행 로그 |
 | S15 | Settings | R2 | local storage, file sync, memory, advanced mode 설정 |
 | S16 | Task 제안 검토 (Proposal Review) | R0 | Phase/Task/Agent 제안 검토와 승인. 카드 inline 확장 + 자연어 수정 |
-| S17 | 에이전트 편집 (Agent Editor) | R0 | 에이전트의 원본(versioned) + delta(add/replace/remove) 편집. S16 또는 S06에서 drawer로 진입 |
+| S17 | 에이전트 편집 (Agent Editor) | R0 | 에이전트의 원본(versioned) + 수정 사항(add/replace/remove) 편집. S16 또는 S06에서 drawer로 진입 |
 | S18 | Result View | R0 | Task 완료 시 Result(작업 요약 + 자료 변경 changelog + 결정) 확인·확정 |
 | S19 | Project Architect Assistant | R0 | Task 제안을 위한 의도 수집 + 자연어 수정 대화 인터페이스. Right Panel의 Assistant tab |
 | S20 | Task 실행 콘솔 (Task Execution Console) | R0 | Task 실행 내부 동작(도구·파일·허용 이벤트)을 대화형으로 노출하고 실행 진행자에게 자연어로 조율. 중앙 포커스 모드 + 우측 에이전트 드릴인 |
@@ -170,8 +170,8 @@ Tone, Layout Density, Typography, Color Tokens, Icons, Motion 등 디자인 시�
 - **Assistant tab** 에서 의도 입력 → mock 명확화 질문 1-2회 → mock 제안 생성 → Main이 S16 Proposal Review로 전환
 - **S16 카드** [수정] 클릭 → 카드 inline 확장 (form 모드) — 다른 카드는 compact 유지
 - **S16 카드** [제외] 클릭 → 해당 카드 회색 처리/제거
-- **S16 카드 안의** [원본+delta 편집] 클릭 → S17 에이전트 편집 (drawer slide-in)
-- **S17** 에서 delta 편집 + [적용] → drawer 닫힘 + S16 카드의 Agent row 갱신 (highlight pulse)
+- **S16 카드 안의** [수정] 클릭 → S17 에이전트 편집 (drawer slide-in)
+- **S17** 에서 수정 + [적용] → drawer 닫힘 + S16 카드의 Agent row 갱신 (highlight pulse)
 - **Assistant tab** 에서 자연어 수정 요청 (mock) → S16 해당 항목 즉시 갱신 + highlight pulse + Assistant 응답에 변경 요약
 - **S16** 의 [수정 후 확정] / [모두 그대로 받기] 클릭 → proposal → 정식 Task로 캔버스 반영, Assistant 메시지 "확정했어요" + 세션 종료
 - Agent Assignment에서 에이전트 추가/제거
@@ -220,7 +220,7 @@ High-fidelity prototype 완료 전 확인할 항목:
 - S16 카드의 compact 모드 ↔ inline expand 모드 전환이 부드럽고 다른 카드를 흔들지 않는다.
 - S17 에이전트 편집 drawer가 S16 카드를 가리지 않고 동시에 보인다.
 - Assistant tab과 S16의 자연어 수정 연동이 mock 시나리오에서 자연스럽게 동작한다 (highlight pulse + Assistant 응답).
-- 에이전트의 base + delta가 한눈에 읽힌다.
+- 에이전트의 base + 수정 사항이 한눈에 읽힌다.
 - Result의 changelog가 변경 종류별로 명확히 구분된다.
 - 프로젝트 생성 흐름이 3분 안에 이해 가능하다.
 - 캔버스에서 Phase 흐름과 Task별 참여 Agent가 5초 안에 파악된다.
@@ -239,7 +239,7 @@ High-fidelity prototype 완료 전 확인할 항목:
 - 사용자가 캔버스에서 Phase 단위 흐름과 Task 단위 실행을 함께 설명할 수 있다.
 - 사용자가 Task 제안을 받아 검토하고 그대로 받기 / 수정 / 거부를 자연스럽게 사용한다.
 - 사용자가 Task별 참여 에이전트를 확인하고 변경할 수 있다.
-- 사용자가 에이전트의 원본 + delta를 이해하고 가벼운 delta를 적용할 수 있다.
+- 사용자가 에이전트의 원본 + 수정 사항을 이해하고 가벼운 수정 사항을 적용할 수 있다.
 - 사용자가 Task에 재귀 자식 Task가 있다는 것을 캔버스에서 인지하고 자식 화면으로 진입할 수 있다.
 - 사용자가 Task 상세에서 실행 전 필요한 자료, 단계, Agent 흐름을 확인할 수 있다.
 - 사용자가 Task를 실행하고 Result(작업 요약 + changelog + 결정)를 확인 후 확정한다.
@@ -256,7 +256,7 @@ High-fidelity prototype 완료 전 확인할 항목:
 - 캔버스에서 Phase를 항상 펼쳐 두는 default를 둘지, 사용자가 명시적으로 펼치게 할지.
 - Phase 간 연결을 stage column 구조로 갈지, 좌우/상하 linear graph 구조로 갈지.
 - Task 노드 안에 입력/출력 자료를 얼마나 노출할지.
-- 에이전트 chip의 delta 표시 방식 — 작은 점 / 별표 / 변경 카운트 중 어느 것이 가장 직관적인지.
+- 에이전트 chip의 수정 사항 표시 방식 — 작은 점 / 별표 / 변경 카운트 중 어느 것이 가장 직관적인지.
 - Task 제안의 reasoning summary를 일반 사용자에게 어디까지 노출할지.
 - Task 제안 Assistant 대화 세션의 시각적 archived 처리 (Task 단위 분리 / 이전 세션 복귀 가능 여부).
 - Assistant tab의 default open 정책 — 매번 열어둘지, 요청 가능한 컨텍스트에서만 열지.

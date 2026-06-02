@@ -134,7 +134,7 @@ High-fidelity 요구:
 구성:
 
 - Selected task summary
-- 에이전트 목록 (원본 + delta 미니 표시)
+- 에이전트 목록 (원본 + 수정 사항 미니 표시)
 - Input/output knowledge
 - Agent 실행 흐름 (간단 표현)
 - Recent Execution + Result preview

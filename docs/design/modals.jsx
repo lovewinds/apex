@@ -268,8 +268,8 @@ function AddPhaseModal({ open, onClose, project, onCreate, embedded }) {
 }
 
 // ─────────────────────── S17: Agent Editor (side drawer) ───────────────────────
-// 원본(versioned) + delta(add/replace/remove) 편집. S16 카드 / S06 Agents 탭에서 호출.
-// ctx = { agentId, delta, inherited, usedIn:[Task명], scope:'proposal'|'task' }.
+// 원본(versioned) + 수정 사항(add/replace/remove) 편집. S16 카드 / S06 Agents 탭에서 호출.
+// ctx = { agentId, edits, inherited, usedIn:[Task명], scope:'proposal'|'task' }.
 
 const REMOVABLE_POLICIES = ['기본 검색 도구', '출력 길이 제한', '예시 자동 추가'];
 
@@ -282,7 +282,7 @@ function AgentEditor({ open, ctx, onClose, onApply }) {
 
   useMEf(() => {
     if (open && ctx) {
-      const d = ctx.delta || { add: [], replace: [], remove: [] };
+      const d = ctx.edits || { add: [], replace: [], remove: [] };
       setAddText((d.add || []).join('\n'));
       setReplace((d.replace || []).map(r => ({ ...r })));
       setRemove([...(d.remove || [])]);
@@ -308,12 +308,12 @@ function AgentEditor({ open, ctx, onClose, onApply }) {
   const removeReplaceRow = (i) => setReplace(prev => prev.filter((_, idx) => idx !== i));
 
   const handleApply = () => {
-    const delta = {
+    const edits = {
       add: addText.split('\n').map(s => s.trim()).filter(Boolean),
       replace: replace.filter(r => r.from && r.to && r.from !== r.to),
       remove: [...remove],
     };
-    onApply(delta, inherited);
+    onApply(edits, inherited);
     onClose();
   };
 
@@ -329,7 +329,7 @@ function AgentEditor({ open, ctx, onClose, onApply }) {
           </div>
           <div style={{ flex: 1 }}>
             <div className="drawer__title">{agent.name} 에이전트</div>
-            <div className="drawer__sub">에이전트 편집 · 원본 + 변형(delta)</div>
+            <div className="drawer__sub">에이전트 수정 · 원본 + 수정 사항</div>
           </div>
           <button className="btn btn--icon" onClick={onClose} aria-label="닫기"><Icon name="X" size={18} /></button>
         </div>

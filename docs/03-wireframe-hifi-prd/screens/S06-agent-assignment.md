@@ -4,26 +4,26 @@
 
 ### Purpose
 
-Task에 참여하는 에이전트를 배정하고, 각 에이전트의 **원본 + delta**를 확인한다.
+Task에 참여하는 에이전트를 배정하고, 각 에이전트의 **원본 + 수정 사항**를 확인한다.
 
 ### Primary Content
 
 - 배정된 에이전트
   - 원본 (System.X@vN)
-  - 적용된 delta 요약
+  - 적용된 수정 요약
 - Available agents in System Catalog
 - Task 제안 흔적 (시스템 제안으로 배정되었는지)
 - Agent role summary
 - Template default marker
 - Add/remove controls
 - Execution order (에이전트 실행 흐름 기반)
-- Edit delta → S17 에이전트 편집으로 진입
+- Edit 수정 사항 → S17 에이전트 편집으로 진입
 - 자식 Task 자동 상속 표시
 
 ### Wireframe Requirements
 
 - Task Detail의 `Agents` tab 또는 side drawer로 제공한다.
-- 각 에이전트는 "원본 칩 + delta 요약" 형태로 표시한다.
+- 각 에이전트는 "원본 칩 + 수정 요약" 형태로 표시한다.
 - 새 Agent 추가는 카탈로그에서 검색/선택하는 작은 picker로 제공한다.
 - 사용자는 checkbox, toggle, drag handle, add button 같은 익숙한 컨트롤로 배정한다.
 - 새 원본을 카탈로그에 등록하는 entry는 R2 placeholder로 둔다.
@@ -32,7 +32,7 @@ Task에 참여하는 에이전트를 배정하고, 각 에이전트의 **원본 
 
 - 에이전트 row는 짧고 명확해야 한다.
   - 1줄: 역할 이름 (원본 카탈로그 ID + 버전)
-  - 보조줄: 적용된 delta 요약 (없으면 "변경 없음")
+  - 보조줄: 적용된 수정 요약 (없으면 "변경 없음")
 - `템플릿 기본`, `제안에서 배정`, `사용자 추가` 같은 출처 라벨을 작은 chip으로 표시한다.
 - 원본 버전 갱신 알림이 있을 때 row에 "v0.3 가능" badge 표시. 클릭 시 비교/적용 UI.
 - remove action은 작은 icon button으로 제공하고 tooltip을 둔다.

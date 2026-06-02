@@ -12,7 +12,7 @@
 - Proposed nodes (Task card list)
 - 각 카드의 정보 (compact 모드)
   - Task 이름
-  - 제안된 에이전트 chip 목록 (원본 + delta marker)
+  - 제안된 에이전트 chip 목록 (원본 + 수정 표시)
   - 제안된 실행 흐름 한 줄 요약
   - 카드 액션: [수정] / [제외]
 - 화면 단위 액션
@@ -42,14 +42,14 @@ inline 편집 가능 항목:
 - **이름** (text input, required)
 - **목표 / 설명** (textarea, 선택)
 - **Agents (실행 순서)** — drag handle로 순서 변경
-  - 각 row: 역할 이름 + 원본 (System.X@vN) + [원본+delta 편집] + [제거]
-  - delta가 있을 때 row에 delta 요약 한 줄 표시
+  - 각 row: 역할 이름 + 원본 (System.X@vN) + [수정] + [제거]
+  - 수정 사항이 있을 때 row에 수정 요약 한 줄 표시
 - **+ Catalog에서 Agent 추가** — dropdown picker (MVP)
 - **실행 흐름** — Agent 순서 기반 자동 표시. 병렬/분기 명시는 R1 (MVP는 선형).
 - **입력 자료 / 출력 자료 연결** (선택, 기본 비어 있음 — 확정 후 Task Detail에서 채울 수 있음)
 - 카드 단위 액션: [완료] / [취소]
 
-[원본+delta 편집]은 카드 안에서 호출되며 우측에 S17 에이전트 편집 (drawer)를 슬라이드한다. S16 카드는 그대로 유지.
+[수정]은 카드 안에서 호출되며 우측에 S17 에이전트 편집 (drawer)를 슬라이드한다. S16 카드는 그대로 유지.
 
 ### Natural Language Edit (Assistant 연동)
 
@@ -66,7 +66,7 @@ inline 편집 가능 항목:
 
 - 제안 항목은 **"초안(draft)" 톤**으로 표시 — 대시 보더, 약간 옅은 배경.
 - compact 모드 카드는 220px 정도의 high-density. 확장 모드는 padding 16-24px 의 form-friendly density.
-- 항목 내부 에이전트 chip은 원본(System.X@vN)과 delta marker(`*` 또는 점)를 함께 보여준다.
+- 항목 내부 에이전트 chip은 원본(System.X@vN)과 수정 표시(`*` 또는 점)를 함께 보여준다.
 - 실행 흐름은 step list 또는 가벼운 다이어그램으로 표현한다.
 - "수정 후 확정" 버튼은 사용자가 검토를 마쳤다는 명시적 액션이며, 항상 강조 표시된다.
 - highlight pulse는 부드러운 background flash로 (모션 감도 고려 — `prefers-reduced-motion` 시 짧은 outline만).
@@ -82,7 +82,7 @@ inline 편집 가능 항목:
     흐름:   인터뷰 → 조사 → 검증 → 결과 정리
 
 [2] 소재 검색                                                [수정] [제외]
-    Agents: ・조사* (Search@v0.2 +delta) ・리뷰 (Reviewer@v0.2)
+    Agents: ・조사* (Search@v0.2 +수정) ・리뷰 (Reviewer@v0.2)
     흐름:   조사 → 리뷰 → 결과 정리
 
 [3] 최종 주제 선정                                           [수정] [제외]
@@ -102,9 +102,9 @@ inline 편집 가능 항목:
 목표:    [ 사용자의 관심사를 인터뷰로 정리하고 후보를 좁힌다. ]
 
 Agents (실행 순서):
-  ⋮⋮ ① 인터뷰 (Interview@v0.1)        [원본+delta 편집] [제거]
-  ⋮⋮ ② 조사   (Search@v0.2)           [원본+delta 편집] [제거]
-  ⋮⋮ ③ 검증   (Verify@v0.1)           [원본+delta 편집] [제거]
+  ⋮⋮ ① 인터뷰 (Interview@v0.1)        [수정] [제거]
+  ⋮⋮ ② 조사   (Search@v0.2)           [수정] [제거]
+  ⋮⋮ ③ 검증   (Verify@v0.1)           [수정] [제거]
   [+ Catalog에서 Agent 추가]
 
 실행 흐름: 인터뷰 → 조사 → 검증 → 결과 정리

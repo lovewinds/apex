@@ -11,7 +11,7 @@
 - phase structure
 - phase별 초기 task (일부)
 - default agent picks (System Catalog에서 어떤 원본을 default로 가져올지)
-- default agent instances (각 task별 초기 Agent Instance — 보통 원본 그대로, delta는 비어 있음)
+- default agent instances (각 task별 초기 Agent Instance — 보통 원본 그대로, 수정 사항은 비어 있음)
 - artifact type definitions
 - memory policy
 
@@ -26,7 +26,7 @@ MVP에서 일반 사용자가 수정할 수 있는 항목:
 - Task 간 단순 의존성
 - Task 재귀 자식 추가
 - Task별 참여 에이전트 배정
-- 에이전트 delta (지침 추가, 도구 교체)
+- 에이전트 수정 사항 (지침 추가, 도구 교체)
 - Task별 입력/출력 자료 연결 확인
 
 시스템이 **Task 제안**을 만들 때 사용자는 다음을 선택할 수 있다.

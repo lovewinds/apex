@@ -43,28 +43,28 @@ function TypePill({ type }) {
   );
 }
 
-function AgentChip({ agent, compact, delta }) {
+function AgentChip({ agent, compact, edited }) {
   if (!agent) return null;
   return (
-    <span className={`chip chip--agent${delta ? ' chip--delta' : ''}`} style={{ color: `var(--accent-${agent.color}, var(--color-label-alternative))` }}>
+    <span className={`chip chip--agent${edited ? ' chip--edited' : ''}`} style={{ color: `var(--accent-${agent.color}, var(--color-label-alternative))` }}>
       <span className="chip__dot" />
       <span style={{ color: 'var(--color-label-strong)', fontWeight: 500 }}>{agent.name}</span>
-      {delta && <span className="chip__delta-mark" title="원본에서 변형됨 (delta)">*</span>}
+      {edited && <span className="chip__edit-mark" title="원본에서 수정됨">*</span>}
     </span>
   );
 }
 
 function getAgent(id) { return WS_DATA.AGENTS[id]; }
 
-// Agent Instance delta 유틸. delta = { add:[], replace:[], remove:[] }.
-// 인자는 meta({source,inherited,delta}) 또는 delta 자체 모두 허용.
-function hasDelta(x) {
-  const d = x && (x.delta || x);
+// Agent Instance 수정 사항(edits) 유틸. edits = { add:[], replace:[], remove:[] }.
+// 인자는 meta({source,inherited,edits}) 또는 edits 자체 모두 허용.
+function hasEdits(x) {
+  const d = x && (x.edits || x);
   if (!d) return false;
   return !!((d.add && d.add.length) || (d.replace && d.replace.length) || (d.remove && d.remove.length));
 }
-function deltaSummary(x) {
-  const d = x && (x.delta || x);
+function editSummary(x) {
+  const d = x && (x.edits || x);
   if (!d) return '변경 없음';
   const parts = [];
   if (d.add && d.add.length)         parts.push('추가 지침 ' + d.add.length);
@@ -261,7 +261,7 @@ function App({ initialState, embedded } = {}) {
     initialState?.proposal === true ? buildDemoProposal() : (initialState?.proposal ?? null));
   // S20 Task 실행 콘솔. taskId면 콘솔(포커스 모드) 활성, null이면 비활성.
   const [consoleTaskId, setConsoleTaskId] = useState(initialState?.consoleTaskId ?? null);
-  // S17 Agent 편집 drawer 컨텍스트. { agentId, delta, inherited, usedIn, onApply } | null
+  // S17 Agent 편집 drawer 컨텍스트. { agentId, edits, inherited, usedIn, onApply } | null
   const [agentEditor, setAgentEditor] = useState(initialState?.agentEditor ?? null);
 
   // Runtime-added agents (per-project agent library). Keyed by project id.
@@ -378,7 +378,7 @@ function App({ initialState, embedded } = {}) {
       title: t.name, status: 'ready', phaseId,
       x: 80 + i * 260, y: 80,
       agents: t.agents.map(a => a.agentId),
-      agentMeta: Object.fromEntries(t.agents.map(a => [a.agentId, { source: 'proposal', inherited: false, delta: a.delta }])),
+      agentMeta: Object.fromEntries(t.agents.map(a => [a.agentId, { source: 'proposal', inherited: false, edits: a.edits }])),
       objective: t.objective || '',
       inputs: [], outputs: [], steps: [], approvals: 0,
     }));
@@ -403,18 +403,18 @@ function App({ initialState, embedded } = {}) {
   // ── S17 Agent 편집 drawer 진입 ──
 
   const openProposalAgentEditor = (taskId, inst) => setAgentEditor({
-    agentId: inst.agentId, delta: inst.delta, inherited: false, usedIn: [],
-    onApply: (delta) => setProposal(p => ({
+    agentId: inst.agentId, edits: inst.edits, inherited: false, usedIn: [],
+    onApply: (edits) => setProposal(p => ({
       ...p, tasks: p.tasks.map(t => t.id === taskId
-        ? { ...t, agents: t.agents.map(a => a.agentId === inst.agentId ? { ...a, delta } : a) } : t),
+        ? { ...t, agents: t.agents.map(a => a.agentId === inst.agentId ? { ...a, edits } : a) } : t),
     })),
   });
 
   const openTaskAgentEditor = (taskId, agentId, meta) => setAgentEditor({
-    agentId, delta: meta.delta, inherited: meta.inherited, usedIn: meta.usedIn || [],
-    onApply: (delta, inherited) => updateProject(selectedProject.id, p => ({
+    agentId, edits: meta.edits, inherited: meta.inherited, usedIn: meta.usedIn || [],
+    onApply: (edits, inherited) => updateProject(selectedProject.id, p => ({
       ...p, tasks: p.tasks.map(t => t.id === taskId
-        ? { ...t, agentMeta: { ...(t.agentMeta || {}), [agentId]: { source: t.agentMeta?.[agentId]?.source || 'user', inherited, delta } } } : t),
+        ? { ...t, agentMeta: { ...(t.agentMeta || {}), [agentId]: { source: t.agentMeta?.[agentId]?.source || 'user', inherited, edits } } } : t),
     })),
   });
 
@@ -558,7 +558,7 @@ function App({ initialState, embedded } = {}) {
             open={!!agentEditor}
             ctx={agentEditor}
             onClose={() => setAgentEditor(null)}
-            onApply={(delta, inherited) => agentEditor?.onApply?.(delta, inherited)} />
+            onApply={(edits, inherited) => agentEditor?.onApply?.(edits, inherited)} />
         </>
       )}
       {!embedded && (
@@ -596,5 +596,5 @@ window.StatusPill = StatusPill;
 window.TypePill = TypePill;
 window.AgentChip = AgentChip;
 window.getAgent = getAgent;
-window.hasDelta = hasDelta;
-window.deltaSummary = deltaSummary;
+window.hasEdits = hasEdits;
+window.editSummary = editSummary;

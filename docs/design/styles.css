@@ -1664,8 +1664,8 @@ input, textarea { font-family: inherit; }
   padding-top: 6px;
 }
 
-.chip--delta { border-color: var(--color-atomic-orange-70, var(--color-line-solid-normal)); }
-.chip__delta-mark { color: var(--color-atomic-orange-40); font-weight: 700; margin-left: 1px; }
+.chip--edited { border-color: var(--color-atomic-orange-70, var(--color-line-solid-normal)); }
+.chip__edit-mark { color: var(--color-atomic-orange-40); font-weight: 700; margin-left: 1px; }
 
 .pill--proposal { background: var(--accent-novel-soft, var(--color-atomic-violet-95)); color: var(--accent-novel, var(--color-atomic-violet-40)); }
 
@@ -2321,7 +2321,7 @@ input, textarea { font-family: inherit; }
 .prop-agent-row__main { flex: 1; min-width: 0; }
 .prop-agent-row__name { font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); color: var(--color-label-strong); }
 .prop-agent-row__base { font-family: var(--font-mono); font-size: 10px; color: var(--color-label-assistive); font-weight: 400; margin-left: 4px; }
-.prop-agent-row__delta { font: var(--typo-caption-1); color: var(--color-primary-normal); margin-top: 2px; }
+.prop-agent-row__edits { font: var(--typo-caption-1); color: var(--color-primary-normal); margin-top: 2px; }
 .prop-add-agent { position: relative; margin-top: 4px; }
 .prop-add-agent__menu {
   position: absolute; left: 0; top: calc(100% + 4px); z-index: 5;
@@ -2437,8 +2437,8 @@ input, textarea { font-family: inherit; }
 .agent-row--rich { align-items: flex-start; }
 .agent-row__main { flex: 1; min-width: 0; }
 .agent-row__base { font-family: var(--font-mono); font-size: 10px; color: var(--color-label-assistive); font-weight: 400; margin-left: 6px; }
-.agent-row__delta { font: var(--typo-caption-1); color: var(--color-label-alternative); margin-top: 2px; }
-.agent-row__delta.is-delta { color: var(--color-primary-normal); }
+.agent-row__edits { font: var(--typo-caption-1); color: var(--color-label-alternative); margin-top: 2px; }
+.agent-row__edits.is-edited { color: var(--color-primary-normal); }
 .agent-row__tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .agent-row__source {
   font: var(--typo-caption-1); padding: 1px 7px; border-radius: 999px;
@@ -2582,7 +2582,7 @@ input, textarea { font-family: inherit; }
 .console-bread__sep { color: var(--color-label-assistive); }
 .console-bread__cur { color: var(--color-label-strong); }
 
-/* 드릴인 헤더의 에이전트 원본+delta 카드 */
+/* 드릴인 헤더의 에이전트 원본+수정 카드 */
 .agent-card {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   margin: 12px 18px 0; padding: 8px 12px;
@@ -2590,7 +2590,7 @@ input, textarea { font-family: inherit; }
   border-radius: var(--radius-md);
 }
 .agent-card__name { font: var(--typo-label-1-normal); font-weight: var(--fw-semibold); color: var(--color-label-strong); }
-.agent-card__delta {
+.agent-card__edits {
   font: var(--typo-caption-1); color: var(--color-primary-normal);
   background: rgba(0,94,235,0.07); padding: 2px 8px; border-radius: var(--radius-full);
 }
