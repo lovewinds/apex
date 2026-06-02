@@ -1071,7 +1071,7 @@ function TabAgents({ task, project, updateProject, openModal, extraAgentIds, onE
   return (
     <>
       <div className="rpanel__section">
-        <div className="rpanel__section-label">배정됨 — {assigned.length}명 · 실행 순서대로</div>
+        <div className="rpanel__section-label">배정된 에이전트 — {assigned.length}개</div>
         {assigned.map((id, i) => {
           const a = getAgent(id);
           if (!a) return null;
@@ -1080,7 +1080,7 @@ function TabAgents({ task, project, updateProject, openModal, extraAgentIds, onE
           return (
             <div key={id} className="agent-row is-assigned agent-row--rich">
               <div className="agent-row__avatar" style={{ background: `var(--accent-${a.color}, var(--color-background-section))20`, color: `var(--accent-${a.color}, var(--color-label-strong))`, fontWeight: 700 }}>
-                {i + 1}
+                {a.name[0]}
               </div>
               <div className="agent-row__main">
                 <div className="agent-row__name">

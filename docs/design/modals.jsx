@@ -142,7 +142,7 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPhaseId, embedd
 
           <div className="field">
             <label className="field__label">참여 에이전트 — {agentIds.length}명</label>
-            <div className="field__hint">실행 순서대로 작업합니다. 캔버스에서도 수정할 수 있습니다.</div>
+            <div className="field__hint">이 Task에 참여합니다. 실행 순서는 Task 상세의 실행 흐름에서 정해집니다.</div>
           </div>
           {availableAgents.map(a => {
             const on = agentIds.includes(a.id);
@@ -193,7 +193,7 @@ function AddTaskModal({ open, onClose, project, onCreate, prefillPhaseId, embedd
       </div>
 
       <div className="modal__foot">
-        <div className="modal__foot-hint">{agentIds.length === 0 ? '에이전트 없이도 만들 수 있어요 — 나중에 배정하면 됩니다.' : `${agentIds.length}명의 에이전트가 실행 순서대로 참여합니다.`}</div>
+        <div className="modal__foot-hint">{agentIds.length === 0 ? '에이전트 없이도 만들 수 있어요 — 나중에 배정하면 됩니다.' : `${agentIds.length}명의 에이전트가 이 Task에 참여합니다.`}</div>
         <button className="btn" onClick={onClose}>취소</button>
         <button className="btn btn--primary" onClick={handleCreate} disabled={!canCreate} style={!canCreate ? { opacity: 0.5, cursor: 'not-allowed' } : {}}>
           <Icon name="Plus" size={14} /> Task 만들기

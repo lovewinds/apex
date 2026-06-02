@@ -240,7 +240,7 @@ const SCREEN_CATALOG = [
         interactions: [
           { label: 'Task 이름 / 목표 입력', status: 'live' },
           { label: '소속 Phase 라디오 선택 → 추가 위치 프리뷰 갱신', status: 'live' },
-          { label: '참여 에이전트 체크 토글(실행 순서 배지)', status: 'live' },
+          { label: '참여 에이전트 체크 토글(집합 — 배정/해제)', status: 'live' },
           { label: '템플릿 흐름에서 빠진 단계 제안 클릭 → 이름 채우기', status: 'live' },
           { label: '만들기(→캔버스에 Task 추가) / 취소 / Esc / 오버레이 클릭', status: 'live' },
         ],

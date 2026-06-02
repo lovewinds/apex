@@ -103,7 +103,8 @@
 - Base (System.X@vN) — chip 안에 작게 또는 tooltip
 - 수정 표시 (수정 사항이 있을 때 작은 점 또는 별표)
 - Source origin (template default / proposal / user added)
-- Execution order
+
+> 실행 순서는 chip(멤버십/정체성)이 아니라 **9.6 Agent Flow Step**(S05 실행 흐름)이 표현한다.
 
 상태:
 
