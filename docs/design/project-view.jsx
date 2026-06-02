@@ -70,14 +70,11 @@ function ProjectView({ project, nav, currentTaskId, onNavigate, onTabChange, onD
   const showCrumb = inWorkspace || !!mode;
 
   const renderBody = () => {
-    if (mode === 'proposal') {
+    if (mode === 'proposal' && proposal) {
       return (
-        <>
-          <ProposalReview proposal={proposal} setProposal={setProposal}
-                          onEditAgent={onEditProposalAgent}
-                          onConfirm={onConfirmProposal} onReject={onRejectProposal} onRePropose={onRePropose} />
-          <ArchitectAssistant proposal={proposal} setProposal={setProposal} />
-        </>
+        <ProposalConsole proposal={proposal} setProposal={setProposal}
+                         onEditAgent={onEditProposalAgent}
+                         onConfirm={onConfirmProposal} onReject={onRejectProposal} onRePropose={onRePropose} />
       );
     }
     if (mode === 'console' && focusTask) {

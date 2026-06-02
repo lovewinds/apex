@@ -23,7 +23,7 @@
    - 하위 노드 (Task 또는 자식 Task)
    - 각 노드의 에이전트 (원본 + 수정 사항 후보)
    - 에이전트 실행 흐름
-3. 제안이 Task 제안 검토(Proposal Review) 화면에 표시된다.
+3. 제안이 제안 콘솔의 우측 컨펌 컬럼에 표시된다(가운데는 Project Architect 대화 스트림).
 4. 사용자는 그대로 받기 / 항목별 수정 / 거부 중 선택한다.
 5. 승인된 항목이 실제 Task / 에이전트로 확정된다.
 ```
@@ -108,11 +108,11 @@
 5. 이후 다른 프로젝트의 Task Execution에서 retrieval 대상이 된다.
 ```
 
-### 12.9 Task 제안 흐름 (자식 Task 제안)
+### 12.9 Task 제안 흐름 (자식 Task 제안 — 제안 콘솔)
 
 ```txt
-1. 사용자가 Task Detail에서 [Task 제안 받기] 클릭
-   → 우측 Right Panel의 Assistant tab 활성, 의도 입력란에 포커스.
+1. 사용자가 Task/Phase에서 [Task 제안 받기] 클릭
+   → 제안 콘솔(S16)로 전환. 가운데 Project Architect 대화 스트림, 의도 입력란에 포커스.
 
 2. 사용자가 자연어로 의도 입력
    예: "이 Task에서 책 주제를 결정하고 싶어요. AI와 직장인 관련."
@@ -121,18 +121,19 @@
    - 명확하면: 즉시 제안 생성 (4단계로)
    - 모호하면: 명확화 질문 1~3개 ↔ 사용자 답변 (반복) → 충분해지면 4단계
 
-4. 시스템이 Task 제안 생성 → Main이 S16 Task 제안 검토(Proposal Review)로 전환
-   - 카드 list에 자식 Task 후보 표시 (compact)
-   - Assistant 메시지: "n개의 자식 Task를 제안했어요." + 핵심 요약 1~3줄
+4. 시스템이 Task 제안 생성
+   - 우측 컨펌 컬럼에 자식 Task 후보 카드 표시 (compact)
+   - 가운데 스트림 메시지: "n개의 자식 Task를 제안했어요." + 핵심 요약 1~3줄
 
 5. 사용자가 검토·수정
    a. 카드 [수정] → inline form 모드 (이름·목표·Agent·순서·입출력)
    b. Agent별 [수정] → S17 에이전트 편집 (drawer)
-   c. 또는 Assistant tab에 자연어 수정 요청
-      → 시스템이 적용, S16의 해당 항목 highlight pulse + Assistant 응답에 변경 요약
+   c. 또는 가운데 스트림에 자연어 수정 요청
+      → 시스템이 적용, 우측 해당 카드 highlight pulse + 스트림 응답에 변경 요약
+      (스트림 안 "②번" anchor 클릭 시 우측 카드로 scroll/pulse)
 
 6. 사용자가 [수정 후 확정] 또는 [모두 그대로 받기] 클릭
    → proposal 상태 → 정식 Task·에이전트로 캔버스 반영
-   → Assistant 메시지: "확정했어요."
+   → 스트림 메시지: "확정했어요."
 ```
 

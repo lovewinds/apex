@@ -416,3 +416,34 @@ R0의 **Hidden Flow** 모델은 Agent 내부 동작(도구 사용·파일 접근
 
 - §7.9 사용자 노출 용어 매핑은 **변경 없음**(Container/Execution Loop, 실행 진행자, 에이전트 실행 흐름 등 그대로). "Flow"는 구 "Canvas" 탭의 사용자 라벨 교체일 뿐 개념 신설이 아니다.
 - 단일 확정 게이트(Task Result, S18)·Result 2계층·Layered Disclosure(글랜스→콘솔→raw) 원칙은 유지된다. 콘솔이 작업공간에 종속될 뿐 노출 계층은 동일하다.
+
+---
+
+# 2026-06-02 개정 — 제안 콘솔(S16/S19) 통합
+
+## 배경 / 문제
+
+Task 제안은 **S16 제안 카드(왼쪽) + S19 Architect Assistant(오른쪽)**로 **좌우 분리**돼 있었다. 같은 "의도를 말하면 제안을 받는" 동작인데, 실행 단계의 **S20 실행 콘솔**(가운데 이벤트 스트림 + 우측 레일, 포커스 모드)과 레이아웃이 달라 제품 안에 두 가지 제안 검토 패턴이 공존했다.
+
+> (참고) 같은 패턴을 Phase 추가에도 적용하는 **Phase 제안** 화면을 시제품으로 만들었으나, **S20 실행 콘솔과 사실상 동일한 화면**이 되고 기존 Task 제안만으로 충분하다는 판단에 따라 **철회**했다. 이 개정에는 포함하지 않는다.
+
+## 변경 — 제안 콘솔(Proposal Console)로 통합
+
+- 구 **S16(제안 카드) + S19(Architect Assistant)** 좌우 분리를 **S20형 포커스 모드 단일 패턴**으로 합친다 — **가운데 대화 스트림(Project Architect) + 우측 컨펌 컬럼**(카드 left→right, 대화 right→center).
+  - **S16 재정의** = "제안 콘솔(Proposal Console)". **S19** = S16 가운데 스트림으로 통합(페르소나 정의만 유지).
+  - 제안 단계 대화 상대는 **Project Architect**(실행 단계 "실행 진행자"와 별도 역할) — 변경 없음.
+- 앵커 pulse 방향이 (좌측 카드 → **우측 컨펌 카드**)로 바뀐다. 카드 inline 편집·S17 drawer·자연어 수정(스크립트 데모)·확정 액션은 유지.
+
+## 본문/구현 반영 위치
+
+- **02-product-definition/05-screens.md** — §5.8을 "제안 콘솔(Proposal Console)"로 재작성, §5.13을 Project Architect 페르소나 정의 + S16 통합 포인터로 축소.
+- **02-product-definition/12-user-flows.md** — §12.2/§12.9 레이아웃을 제안 콘솔(가운데 대화/우측 컨펌)로 갱신.
+- **03-wireframe-hifi-prd.md** — §6 화면 목록(S16="제안 콘솔"·S19="통합됨")·§8 링크·§13 prototype interaction 갱신.
+- **03 .../screens/** — S16 재작성(제안 콘솔 스펙), S19 통합 포인터.
+- **AGENTS.md** — 문서 안내(03 행·design 행)에 제안 콘솔 통합·`ProposalConsole` 반영.
+- **design/** — `proposal.jsx` `ProposalConsole`(구 `ProposalReview`+`ArchitectAssistant` 통합), `project-view.jsx` `renderBody` 제안 분기 교체, `styles.css` `.proposal-foot`/`.proposal-rail__foot`, `screen-catalog.js` 제안 아트보드 갱신. (`app.jsx`·`data.js`는 변경 없음 — 콘솔은 기존 proposal state/props로 동작.)
+
+## 정합 노트
+
+- §7.9 사용자 노출 용어 매핑은 **변경 없음**. "제안 콘솔"은 구 S16+S19를 한 화면으로 부르는 라벨일 뿐 새 개념이 아니다.
+- 단일 확정 게이트(Task Result, S18)·드릴다운 내비게이션 원칙 유지. 제안 콘솔은 요청한 컨테이너(Phase/Task)에 종속된 하위 모드(`mode:'proposal'`, 빵부스러기 `… ▸ 제안 검토`).

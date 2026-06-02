@@ -1,5 +1,5 @@
-// proposal.jsx — S16 Task 제안 검토 (ProposalReview) + S19 Project Architect Assistant.
-// Main = S16 카드 리스트, Right Panel = S19 Assistant. Canvas와 같은 2열 그리드에 마운트된다.
+// proposal.jsx — 제안 콘솔 (ProposalConsole). 구 S16 제안 카드 + S19 Architect Assistant 통합.
+// 가운데 .exec-console 대화 스트림 + 우측 .console-rail 컨펌 컬럼(S20형 2열 그리드). kind='task'|'phase'.
 // 로드 순서: project-view.jsx 다음, app.jsx 전.
 
 const { useState: usePr, useRef: usePrRef, useEffect: usePrEf } = React;
@@ -44,11 +44,21 @@ function renderAnchors(text, onAnchor) {
   });
 }
 
-// ─────────────────────── S16: Proposal Review ───────────────────────
+// ─────────────────────── S16: 제안 콘솔 (ProposalConsole) ───────────────────────
+// 구 ProposalReview(S16) + ArchitectAssistant(S19)를 S20형 포커스 모드로 통합.
+// 가운데 .exec-console 대화 스트림(Project Architect) + 우측 .console-rail 컨펌 컬럼.
 
-function ProposalReview({ proposal, setProposal, onEditAgent, onConfirm, onReject, onRePropose }) {
+function ProposalConsole({ proposal, setProposal, onEditAgent, onConfirm, onReject, onRePropose }) {
   const [editingId, setEditingId] = usePr(null);
+  const [draft, setDraft] = usePr('');
   const cardRefs = usePrRef({});
+  const scrollRef = usePrRef(null);
+  const usedScript = proposal.usedScript || [];
+  const demo = WS_DATA.PROPOSAL_DEMO;
+
+  usePrEf(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [proposal.messages.length, proposal.archived]);
 
   usePrEf(() => {
     const el = proposal.highlightId && cardRefs.current[proposal.highlightId];
@@ -58,45 +68,121 @@ function ProposalReview({ proposal, setProposal, onEditAgent, onConfirm, onRejec
   const mutateTask = (taskId, fn) =>
     setProposal(p => ({ ...p, tasks: p.tasks.map(t => t.id === taskId ? fn(t) : t) }));
 
-  const activeCount = proposal.tasks.filter(t => !t.excluded).length;
+  const pulse = (id) => {
+    if (!id) return;
+    setProposal(p => ({ ...p, highlightId: id }));
+    setTimeout(() => setProposal(p => (p.highlightId === id ? { ...p, highlightId: null } : p)), 1500);
+  };
+
+  // 자연어 수정 chip → 제안 task 편집.
+  const runScript = (step) => {
+    setProposal(p => ({
+      ...p,
+      tasks: applyProposalEdit(p.tasks, step.apply),
+      messages: [...p.messages, { role: 'user', text: step.prompt }, { role: 'system', text: step.reply }],
+      usedScript: [...(p.usedScript || []), step.id],
+    }));
+    pulse(step.apply.taskId);
+  };
+
+  const sendFree = () => {
+    const text = draft.trim();
+    if (!text) return;
+    setDraft('');
+    setProposal(p => ({
+      ...p,
+      messages: [...p.messages, { role: 'user', text },
+        { role: 'system', text: '제안 검토에 집중되어 있어요. 위 제안 칩을 누르거나 오른쪽 카드에서 직접 수정해 주세요.' }],
+    }));
+  };
+
+  const onAnchor = (idx) => pulse(proposal.tasks[idx]?.id);
+  const remaining = (demo.script || []).filter(s => !usedScript.includes(s.id));
 
   return (
-    <div className="proposal">
-      <div className="proposal__context">
-        <Icon name="Sparkles" size={15} />
-        <span><strong>{proposal.containerName}</strong>의 하위 Task 제안</span>
-        <span className="proposal__draft-tag">초안</span>
-      </div>
+    <>
+      {/* 가운데 — 대화 스트림 (Project Architect) */}
+      <div className="exec-console">
+        <div className="exec-console__head">
+          <div className="exec-console__title">
+            <span className="exec-console__persona"><Icon name="Sparkles" size={14} /> Project Architect</span>
+            <span className="exec-console__goal">{proposal.containerName} 하위 Task 제안</span>
+          </div>
+        </div>
 
-      <div className="proposal__list">
-        {proposal.tasks.map((t, i) => {
-          const cls = ['proposal-card',
-            t.excluded ? 'is-excluded' : '',
-            proposal.highlightId === t.id ? 'is-pulse' : '',
-            editingId === t.id ? 'is-editing' : ''].filter(Boolean).join(' ');
-          return (
-            <div key={t.id} ref={el => (cardRefs.current[t.id] = el)} className={cls}>
-              {editingId === t.id ? (
-                <ProposalCardEdit task={t} index={i} mutateTask={mutateTask}
-                                  onEditAgent={onEditAgent} onDone={() => setEditingId(null)} />
-              ) : (
-                <ProposalCardCompact task={t} index={i}
-                                     onEdit={() => setEditingId(t.id)}
-                                     onToggleExclude={() => mutateTask(t.id, x => ({ ...x, excluded: !x.excluded }))} />
+        <div className="cstream" ref={scrollRef}>
+          {proposal.messages.map((m, i) => (
+            <div key={i} className={`cmsg cmsg--${m.role === 'user' ? 'user' : 'conductor'}`}>
+              <div className="cmsg__role">{m.role === 'user' ? 'You' : 'Architect'}</div>
+              <div className="cmsg__text">{renderAnchors(m.text, onAnchor)}</div>
+              {m.bullets && (
+                <ul className="amsg__bullets">{m.bullets.map((b, bi) => <li key={bi}>{b}</li>)}</ul>
               )}
             </div>
-          );
-        })}
+          ))}
+          {proposal.archived && (
+            <div className="cmsg cmsg--conductor">
+              <div className="cmsg__role">Architect</div>
+              <div className="cmsg__text">확정했어요.</div>
+            </div>
+          )}
+        </div>
+
+        {!proposal.archived && (
+          <div className="proposal-foot">
+            {remaining.length > 0 && (
+              <div className="assistant__chips">
+                <div className="assistant__chips-label">제안된 수정</div>
+                {remaining.map(s => (
+                  <button key={s.id} className="assistant__chip" onClick={() => runScript(s)}>{s.prompt}</button>
+                ))}
+              </div>
+            )}
+            <div className="console-compose">
+              <input value={draft} onChange={e => setDraft(e.target.value)}
+                     onKeyDown={e => { if (e.key === 'Enter') sendFree(); }}
+                     placeholder="수정 요청 — 예: ②번 Task에 검증 Agent 추가" />
+              <button className="btn btn--primary btn--sm" onClick={sendFree}><Icon name="Send" size={13} /> 보내기</button>
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="proposal__actionbar">
-        <div className="proposal__actionbar-hint">{activeCount}개 Task · 확정하면 캔버스에 추가됩니다</div>
-        <button className="btn btn--sm btn--danger" onClick={onReject}>전부 거부</button>
-        <button className="btn btn--sm" onClick={onRePropose}><Icon name="RefreshCw" size={13} /> 다시 제안 요청</button>
-        <button className="btn btn--sm" onClick={onConfirm}>모두 그대로 받기</button>
-        <button className="btn btn--sm btn--primary" onClick={onConfirm}><Icon name="Check" size={13} /> 수정 후 확정</button>
-      </div>
-    </div>
+      {/* 우측 — 컨펌 컬럼 */}
+      <aside className="console-rail">
+        <div className="console-rail__head">제안된 Task · {proposal.tasks.length} <span className="proposal__draft-tag">초안</span></div>
+
+        <div className="console-rail__list">
+          {proposal.tasks.map((t, i) => {
+            const cls = ['proposal-card',
+              t.excluded ? 'is-excluded' : '',
+              proposal.highlightId === t.id ? 'is-pulse' : '',
+              editingId === t.id ? 'is-editing' : ''].filter(Boolean).join(' ');
+            return (
+              <div key={t.id} ref={el => (cardRefs.current[t.id] = el)} className={cls}>
+                {editingId === t.id ? (
+                  <ProposalCardEdit task={t} index={i} mutateTask={mutateTask}
+                                    onEditAgent={onEditAgent} onDone={() => setEditingId(null)} />
+                ) : (
+                  <ProposalCardCompact task={t} index={i}
+                                       onEdit={() => setEditingId(t.id)}
+                                       onToggleExclude={() => mutateTask(t.id, x => ({ ...x, excluded: !x.excluded }))} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="console-rail__hint">
+          <Icon name="Sparkles" size={13} /> 확정하면 선택한 Task가 캔버스에 추가됩니다.
+        </div>
+        <div className="console-rail__foot proposal-rail__foot">
+          <button className="btn btn--sm btn--danger" onClick={onReject}>전부 거부</button>
+          <button className="btn btn--sm" onClick={onRePropose}><Icon name="RefreshCw" size={13} /> 다시 제안</button>
+          <button className="btn btn--sm btn--primary" onClick={onConfirm}><Icon name="Check" size={13} /> 수정 후 확정</button>
+        </div>
+      </aside>
+    </>
   );
 }
 
@@ -239,93 +325,4 @@ function ProposalAgentPicker({ existing, onAdd }) {
   );
 }
 
-// ─────────────────────── S19: Project Architect Assistant ───────────────────────
-
-function ArchitectAssistant({ proposal, setProposal }) {
-  const [draft, setDraft] = usePr('');
-  const scrollRef = usePrRef(null);
-  const usedScript = proposal.usedScript || [];
-
-  usePrEf(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [proposal.messages.length, proposal.archived]);
-
-  const pulse = (taskId) => {
-    if (!taskId) return;
-    setProposal(p => ({ ...p, highlightId: taskId }));
-    setTimeout(() => setProposal(p => (p.highlightId === taskId ? { ...p, highlightId: null } : p)), 1500);
-  };
-
-  const runScript = (step) => {
-    setProposal(p => ({
-      ...p,
-      tasks: applyProposalEdit(p.tasks, step.apply),
-      messages: [...p.messages, { role: 'user', text: step.prompt }, { role: 'system', text: step.reply }],
-      usedScript: [...(p.usedScript || []), step.id],
-    }));
-    pulse(step.apply.taskId);
-  };
-
-  const sendFree = () => {
-    const text = draft.trim();
-    if (!text) return;
-    setDraft('');
-    setProposal(p => ({
-      ...p,
-      messages: [...p.messages, { role: 'user', text },
-        { role: 'system', text: 'Task 제안 요청 처리에 집중되어 있어요. 위 제안 칩을 누르거나 왼쪽 카드에서 직접 수정해 주세요.' }],
-    }));
-  };
-
-  const onAnchor = (idx) => pulse(proposal.tasks[idx]?.id);
-  const remaining = (WS_DATA.PROPOSAL_DEMO.script || []).filter(s => !usedScript.includes(s.id));
-
-  return (
-    <aside className="rpanel assistant">
-      <div className="assistant__head">
-        <div className="assistant__persona"><Icon name="Sparkles" size={14} /> Project Architect</div>
-        <div className="assistant__ctx">Task: {proposal.containerName}</div>
-      </div>
-
-      <div className="assistant__msgs" ref={scrollRef}>
-        {proposal.messages.map((m, i) => (
-          <div key={i} className={`amsg amsg--${m.role}`}>
-            <div className="amsg__role">{m.role === 'user' ? 'You' : 'Architect'}</div>
-            <div className="amsg__text">{renderAnchors(m.text, onAnchor)}</div>
-            {m.bullets && (
-              <ul className="amsg__bullets">{m.bullets.map((b, bi) => <li key={bi}>{b}</li>)}</ul>
-            )}
-          </div>
-        ))}
-        {proposal.archived && (
-          <div className="amsg amsg--system">
-            <div className="amsg__role">Architect</div>
-            <div className="amsg__text">확정했어요. 캔버스에서 확인하세요.</div>
-          </div>
-        )}
-      </div>
-
-      {!proposal.archived && (
-        <div className="assistant__input">
-          {remaining.length > 0 && (
-            <div className="assistant__chips">
-              <div className="assistant__chips-label">제안된 수정</div>
-              {remaining.map(s => (
-                <button key={s.id} className="assistant__chip" onClick={() => runScript(s)}>{s.prompt}</button>
-              ))}
-            </div>
-          )}
-          <div className="assistant__compose">
-            <textarea value={draft} rows={2}
-                      placeholder="수정 요청 입력 (예: ②번 Task에 검증 Agent 추가)"
-                      onChange={e => setDraft(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendFree(); } }} />
-            <button className="btn btn--primary btn--icon" onClick={sendFree} title="전송"><Icon name="Send" size={16} /></button>
-          </div>
-        </div>
-      )}
-    </aside>
-  );
-}
-
-Object.assign(window, { ProposalReview, ArchitectAssistant, applyProposalEdit, proposalFlow });
+Object.assign(window, { ProposalConsole, applyProposalEdit, proposalFlow });

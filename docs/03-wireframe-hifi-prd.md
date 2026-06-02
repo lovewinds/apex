@@ -88,10 +88,10 @@ General User / Advanced User별 정보·기능 노출 수준.
 | S13 | Memory Ledger | R1 | Project/User memory 확인과 출처 추적 |
 | S14 | Advanced Execution Log | R2 | 고급 사용자용 실행 로그 |
 | S15 | Settings | R2 | local storage, file sync, memory, advanced mode 설정 |
-| S16 | Task 제안 검토 (Proposal Review) | R0 | Phase/Task/Agent 제안 검토와 승인. 카드 inline 확장 + 자연어 수정 |
+| S16 | 제안 콘솔 (Proposal Console) | R0 | Task 제안을 **가운데 대화 스트림(Project Architect) + 우측 컨펌 컬럼**으로 검토·확정(S20형 포커스 모드). 카드 inline 확장 + 자연어 수정. **구 S16+S19 통합** |
 | S17 | 에이전트 편집 (Agent Editor) | R0 | 에이전트의 원본(versioned) + 수정 사항(add/replace/remove) 편집. S16 또는 S06에서 drawer로 진입 |
 | S18 | Result View | R0 | Task 완료 시 Result(작업 요약 + 자료 변경 changelog + 결정) 확인·확정 |
-| S19 | Project Architect Assistant | R0 | Task 제안을 위한 의도 수집 + 자연어 수정 대화 인터페이스. Right Panel의 Assistant tab |
+| S19 | (통합됨) Project Architect 대화 | R0 | → **S16 제안 콘솔의 가운데 대화 스트림으로 통합**. 페르소나(Project Architect) 정의만 유지 |
 | S20 | Task 실행 콘솔 (Task Execution Console) | R0 | Task 실행 내부 동작(도구·파일·허용 이벤트)을 대화형으로 노출하고 실행 진행자에게 자연어로 조율. 중앙 포커스 모드 + 우측 에이전트 드릴인 |
 
 High-fidelity prototype은 R0 화면을 우선한다. R1 화면은 drawer, modal, tab, side panel 수준으로 포함해도 된다.
@@ -121,10 +121,10 @@ Top Bar · Left Sidebar · Main Workspace · Right Context Panel 등 전역 앱 
 - [S13. Memory Ledger](./03-wireframe-hifi-prd/screens/S13-memory-ledger.md)
 - [S14. Advanced Execution Log](./03-wireframe-hifi-prd/screens/S14-advanced-execution-log.md)
 - [S15. Settings](./03-wireframe-hifi-prd/screens/S15-settings.md)
-- [S16. Task 제안 검토 (Proposal Review)](./03-wireframe-hifi-prd/screens/S16-proposal-review.md)
+- [S16. 제안 콘솔 (Proposal Console)](./03-wireframe-hifi-prd/screens/S16-proposal-review.md)
 - [S17. 에이전트 편집 (Agent Editor)](./03-wireframe-hifi-prd/screens/S17-agent-editor.md)
 - [S18. Result View](./03-wireframe-hifi-prd/screens/S18-result-view.md)
-- [S19. Project Architect Assistant](./03-wireframe-hifi-prd/screens/S19-architect-assistant.md)
+- [S19. Project Architect 대화 (→ S16 통합)](./03-wireframe-hifi-prd/screens/S19-architect-assistant.md)
 - [S20. Task 실행 콘솔 (Task Execution Console)](./03-wireframe-hifi-prd/screens/S20-task-execution-console.md)
 
 ## 9. 핵심 컴포넌트
@@ -164,16 +164,16 @@ Tone, Layout Density, Typography, Color Tokens, Icons, Motion 등 디자인 시�
 - Phase 추가 form 트리거 (단순 modal 또는 inline)
 - 캔버스 Task 선택 시 Right Panel의 Task Detail 갱신
 - 재귀 자식 Task 진입 (Task Detail 또는 nested view)
-- Task Detail의 Detail/Agents/Knowledge/Run/Result/History/Assistant tab 전환
+- Task Detail의 Detail/Agents/Knowledge/Run/Result/History tab 전환
 - Task 추가 두 진입점: "직접 추가" (form) / "Task 제안 받기"
-- **"Task 제안 받기"** 클릭 → Right Panel Assistant tab(S19) 활성 + 의도 입력 영역에 포커스
-- **Assistant tab** 에서 의도 입력 → mock 명확화 질문 1-2회 → mock 제안 생성 → Main이 S16 Proposal Review로 전환
-- **S16 카드** [수정] 클릭 → 카드 inline 확장 (form 모드) — 다른 카드는 compact 유지
-- **S16 카드** [제외] 클릭 → 해당 카드 회색 처리/제거
-- **S16 카드 안의** [수정] 클릭 → S17 에이전트 편집 (drawer slide-in)
-- **S17** 에서 수정 + [적용] → drawer 닫힘 + S16 카드의 Agent row 갱신 (highlight pulse)
-- **Assistant tab** 에서 자연어 수정 요청 (mock) → S16 해당 항목 즉시 갱신 + highlight pulse + Assistant 응답에 변경 요약
-- **S16** 의 [수정 후 확정] / [모두 그대로 받기] 클릭 → proposal → 정식 Task로 캔버스 반영, Assistant 메시지 "확정했어요" + 세션 종료
+- **"Task 제안 받기"** 클릭 → 제안 콘솔(S16)로 전환 + 가운데 대화 스트림 의도 입력에 포커스
+- **가운데 대화 스트림** 에서 의도 입력 → mock 명확화 질문 1-2회 → mock 제안 생성 → 우측 컨펌 컬럼에 카드 표시
+- **컨펌 카드** [수정] 클릭 → 카드 inline 확장 (form 모드) — 다른 카드는 compact 유지
+- **컨펌 카드** [제외] 클릭 → 해당 카드 회색 처리/제거
+- **컨펌 카드 안의** [수정] 클릭 → S17 에이전트 편집 (drawer slide-in)
+- **S17** 에서 수정 + [적용] → drawer 닫힘 + 카드의 Agent row 갱신 (highlight pulse)
+- **가운데 스트림** 에서 자연어 수정 요청 (mock) → 우측 해당 카드 즉시 갱신 + highlight pulse + 스트림 응답에 변경 요약 (스트림 안 "②번" anchor 클릭 → 우측 카드로 scroll/pulse)
+- **제안 콘솔** [수정 후 확정] / [모두 그대로 받기] 클릭 → proposal → 정식 Task로 캔버스 반영, 스트림 "확정했어요" + 세션 종료
 - Agent Assignment에서 에이전트 추가/제거
 - 에이전트 편집 (S17) 진입 (S06에서도 동일하게 drawer)
 - Run 버튼 클릭 시 Task Execution View 표시 (running state)
