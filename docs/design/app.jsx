@@ -250,17 +250,29 @@ function App({ initialState, embedded } = {}) {
   // 'home' | 'create' | 'project'
   const [view, setView] = useState(initialState?.view ?? 'project');
   const [selectedProjectId, setSelectedProjectId] = useState(initialState?.selectedProjectId ?? 'p-essay');
-  const [projectTab, setProjectTab] = useState(initialState?.tab ?? 'canvas'); // home | canvas | knowledge | artifacts | memory
+
+  // 프로젝트 내부 내비게이션 — 드릴다운(zoom) 모델.
+  //   tab: 'home' | 'flow' | 'knowledge' | 'artifacts' | 'memory'  (Flow = Phase+Task 지도)
+  //   taskPath: [] = Flow 지도 / ['t3'] = Task 작업공간 / ['t3','t3a'] = 자식 드릴인
+  //   mode: null | 'console' | 'proposal'  — 현재 고도에 종속된 하위 모드
+  const [nav, setNav] = useState(() => {
+    const tab = initialState?.tab === 'canvas' ? 'flow' : (initialState?.tab ?? 'flow');
+    let taskPath = [], mode = null;
+    if (initialState?.consoleTaskId) { taskPath = [initialState.consoleTaskId]; mode = 'console'; }
+    else if (initialState?.rightTab && initialState?.selectTaskId) { taskPath = [initialState.selectTaskId]; }
+    else if (initialState?.proposal) { mode = 'proposal'; }
+    return { tab, taskPath, mode };
+  });
+  const currentTaskId = nav.taskPath.length ? nav.taskPath[nav.taskPath.length - 1] : null;
+
   const [approvalOpen, setApprovalOpen] = useState(initialState?.approvalOpen ?? false);
 
   // Modal state: null | { kind: 'add-task', phaseId? } | { kind: 'add-phase' } | { kind: 'add-agent' }
   const [modal, setModal] = useState(initialState?.modal ?? null);
 
-  // Task 제안 모드 (S16 + S19). null이면 비활성, 객체면 ProposalReview/Assistant 표시.
+  // Task 제안 모드 (S16 + S19) 페이로드. 가시성은 nav.mode === 'proposal'이 구동.
   const [proposal, setProposal] = useState(() =>
     initialState?.proposal === true ? buildDemoProposal() : (initialState?.proposal ?? null));
-  // S20 Task 실행 콘솔. taskId면 콘솔(포커스 모드) 활성, null이면 비활성.
-  const [consoleTaskId, setConsoleTaskId] = useState(initialState?.consoleTaskId ?? null);
   // S17 Agent 편집 drawer 컨텍스트. { agentId, edits, inherited, usedIn, onApply } | null
   const [agentEditor, setAgentEditor] = useState(initialState?.agentEditor ?? null);
 
@@ -275,16 +287,41 @@ function App({ initialState, embedded } = {}) {
   const handleSelectProject = (id) => {
     setSelectedProjectId(id);
     setView('project');
-    setConsoleTaskId(null);
+    setProposal(null);
+    setNav(n => ({ tab: n.tab === 'home' ? 'home' : 'flow', taskPath: [], mode: null }));
   };
-
-  // S20 실행 콘솔 진입/종료
-  const openConsole = (taskId) => { setProposal(null); setConsoleTaskId(taskId); setProjectTab('canvas'); };
-  const closeConsole = () => setConsoleTaskId(null);
 
   const updateProject = useCallback((id, updater) => {
     setProjects(prev => prev.map(p => p.id === id ? updater(p) : p));
   }, []);
+
+  // ── 드릴다운 내비게이션 ──
+  // Task 카드 클릭 → 그 Task 작업공간 진입. selectedTaskId 미러로 기존 reader/highlight 호환 유지.
+  const drillTask = (taskId) => {
+    setProposal(null);
+    setNav({ tab: 'flow', taskPath: [taskId], mode: null });
+    if (selectedProjectId) updateProject(selectedProjectId, p => ({ ...p, selectedTaskId: taskId }));
+  };
+  // 자식 Task 진입 → 빵부스러기 연장.
+  const drillChild = (childId) => {
+    setProposal(null);
+    setNav(n => ({ ...n, taskPath: [...n.taskPath, childId], mode: null }));
+    if (selectedProjectId) updateProject(selectedProjectId, p => ({ ...p, selectedTaskId: childId }));
+  };
+  // 빵부스러기 세그먼트/위로 이동 — 임의 nav로 점프.
+  const navigateTo = (next) => {
+    setProposal(null);
+    setNav(next);
+    const tid = next.taskPath?.length ? next.taskPath[next.taskPath.length - 1] : null;
+    if (tid && selectedProjectId) updateProject(selectedProjectId, p => ({ ...p, selectedTaskId: tid }));
+  };
+
+  // S20 실행 콘솔 — Task 작업공간 안 하위 모드(전역 takeover 아님).
+  const openConsole = (taskId) => {
+    setProposal(null);
+    setNav(n => ({ ...n, tab: 'flow', taskPath: n.taskPath.length ? n.taskPath : (taskId ? [taskId] : n.taskPath), mode: 'console' }));
+  };
+  const closeConsole = () => setNav(n => ({ ...n, mode: null }));
 
   const handleCreateProject = (data) => {
     const tpl = WS_DATA.TEMPLATES.find(t => t.id === data.template);
@@ -328,7 +365,7 @@ function App({ initialState, embedded } = {}) {
     setProjects(prev => [newProj, ...prev]);
     setSelectedProjectId(newProj.id);
     setView('project');
-    setProjectTab('home');
+    setNav({ tab: 'home', taskPath: [], mode: null });
   };
 
   // ── Modal handlers ──
@@ -340,7 +377,7 @@ function App({ initialState, embedded } = {}) {
   };
   const closeModal = () => setModal(null);
 
-  const handleTabChange = (t) => { setProposal(null); setConsoleTaskId(null); setProjectTab(t); };
+  const handleTabChange = (t) => { setProposal(null); setNav({ tab: t, taskPath: [], mode: null }); };
 
   const handleCreateTask = (data) => {
     if (!selectedProject) return;
@@ -358,14 +395,14 @@ function App({ initialState, embedded } = {}) {
       tasks: [...p.tasks, newTask],
       selectedTaskId: id,
     }));
-    setProjectTab('canvas');
+    setNav({ tab: 'flow', taskPath: [id], mode: null });
   };
 
   // ── Task 제안 모드 (S16 + S19) ──
 
   const startProposal = (phaseId) => {
-    setConsoleTaskId(null);
     setProposal(buildDemoProposal(phaseId));
+    setNav(n => ({ ...n, tab: n.taskPath.length ? n.tab : 'flow', mode: 'proposal' }));
     setView('project');
   };
 
@@ -388,10 +425,10 @@ function App({ initialState, embedded } = {}) {
       selectedTaskId: newTasks[0]?.id || p.selectedTaskId,
     }));
     setProposal(null);
-    setProjectTab('canvas');
+    setNav(n => ({ ...n, mode: null }));
   };
 
-  const rejectProposal = () => { setProposal(null); setProjectTab('canvas'); };
+  const rejectProposal = () => { setProposal(null); setNav(n => ({ ...n, mode: null })); };
 
   const rePropose = () => setProposal(p => ({
     ...p,
@@ -504,8 +541,12 @@ function App({ initialState, embedded } = {}) {
           <ProjectView
             project={selectedProject}
             extraAgentIds={extraAgents[selectedProject.id] || []}
-            tab={projectTab}
+            nav={nav}
+            currentTaskId={currentTaskId}
+            onNavigate={navigateTo}
             onTabChange={handleTabChange}
+            onDrillTask={drillTask}
+            onDrillChild={drillChild}
             tweaks={tweaks}
             openModal={openModal}
             onCompletePhase={handleCompletePhase}
@@ -517,7 +558,6 @@ function App({ initialState, embedded } = {}) {
             onRePropose={rePropose}
             onEditProposalAgent={openProposalAgentEditor}
             onEditTaskAgent={openTaskAgentEditor}
-            consoleTaskId={consoleTaskId}
             onOpenConsole={openConsole}
             onCloseConsole={closeConsole}
             initialRightTab={initialState?.rightTab}

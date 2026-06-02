@@ -76,7 +76,7 @@ General User / Advanced User별 정보·기능 노출 수준.
 | S01 | Workspace Home | R0 | 프로젝트 목록, 최근 상태, 새 프로젝트 진입 |
 | S02 | Project Create / Template Select | R0 | 새 프로젝트 생성과 템플릿 선택 |
 | S03 | Project Home | R0 | 현재 프로젝트 상태, 다음 Task, 최근 업데이트 확인 |
-| S04 | Phase + Task Flow Canvas | R0 | Phase 단위 흐름과 Task별 Agent 배정 확인/수정 |
+| S04 | Flow — Phase + Task 지도 | R0 | Phase 단위 흐름·Task 배치 지도. Task 클릭 시 작업공간(S05)으로 드릴인 |
 | S05 | Task Detail | R0 | 선택 Task의 목표, Agent 실행 흐름, 자료, 배정된 에이전트, 재귀 자식 Task, 실행 이력 |
 | S06 | Agent Assignment Panel | R0 | Task별 에이전트 배정 + 원본/수정 사항 가시화 |
 | S07 | Task Execution View | R0 | Agent 실행 상태와 진행 중 산출물 후보 확인 |
@@ -109,7 +109,7 @@ Top Bar · Left Sidebar · Main Workspace · Right Context Panel 등 전역 앱 
 - [S01. Workspace Home](./03-wireframe-hifi-prd/screens/S01-workspace-home.md)
 - [S02. Project Create / Template Select](./03-wireframe-hifi-prd/screens/S02-project-create.md)
 - [S03. Project Home](./03-wireframe-hifi-prd/screens/S03-project-home.md)
-- [S04. Phase + Task Flow Canvas](./03-wireframe-hifi-prd/screens/S04-task-flow-canvas.md)
+- [S04. Flow — Phase + Task 지도](./03-wireframe-hifi-prd/screens/S04-task-flow-canvas.md)
 - [S05. Task Detail](./03-wireframe-hifi-prd/screens/S05-task-detail.md)
 - [S06. Agent Assignment Panel](./03-wireframe-hifi-prd/screens/S06-agent-assignment.md)
 - [S07. Task Execution View](./03-wireframe-hifi-prd/screens/S07-task-execution-view.md)
@@ -159,8 +159,8 @@ Tone, Layout Density, Typography, Color Tokens, Icons, Motion 등 디자인 시�
 - 새 프로젝트 버튼 클릭 시 Project Create 화면 표시
 - 템플릿 선택 시 preview 갱신 (Phase 구성 포함)
 - 프로젝트 생성 후 Project Home으로 이동
-- Home/Canvas/Knowledge/Artifacts/Memory view tab 전환
-- 캔버스에서 Phase 펼침/접힘
+- Home/Flow/Knowledge/Artifacts/Memory view tab 전환 (Flow = Phase+Task 지도). Task 카드 클릭 시 작업공간(S05)으로 드릴인, 빵부스러기로 복귀
+- Flow 지도에서 Phase 펼침/접힘
 - Phase 추가 form 트리거 (단순 modal 또는 inline)
 - 캔버스 Task 선택 시 Right Panel의 Task Detail 갱신
 - 재귀 자식 Task 진입 (Task Detail 또는 nested view)
@@ -182,7 +182,7 @@ Tone, Layout Density, Typography, Color Tokens, Icons, Motion 등 디자인 시�
 - **S20** 권한 요청(⚠) 카드 [허용]/[이 Task에서 허용]/[거부] 인라인 처리
 - **S20** 하단 입력창에 자연어 지시 → 실행 진행자 응답(mock) + 흐름 반영
 - **S20** 우측 에이전트 선택 → 중앙이 그 에이전트 드릴인 스트림으로 전환, 브레드크럼으로 복귀
-- **S20** 콘솔 닫기 → 캔버스(S04)로 복귀
+- **S20** 콘솔 닫기 → 같은 Task 작업공간(S05)으로 복귀(빵부스러기 유지)
 - running state에서 completed로 전환하는 demo action → Result View (S18) 표시
 - Result View에서 "확정" 액션 → Task completed로 전환
 - Approval Inbox에서 승인/거부/프로젝트에만 저장 액션 처리

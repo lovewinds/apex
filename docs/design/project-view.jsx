@@ -3,19 +3,114 @@
 
 const { useState: useSt, useRef: useR, useEffect: useEf, useMemo: useMe } = React;
 
-// ─────────────────────── ProjectView (router) ───────────────────────
-
-function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase,
-                       proposal, setProposal, onConfirmProposal, onRejectProposal, onRePropose, onEditProposalAgent, onEditTaskAgent,
-                       consoleTaskId, onOpenConsole, onCloseConsole, initialRightTab }) {
-  const meta = TYPE_META[project.template];
-  const inProposal = !!proposal;
-  const consoleTask = consoleTaskId ? project.tasks.find(t => t.id === consoleTaskId) : null;
-  const inConsole = !!consoleTask && !inProposal;
-  const gridMode = tab === 'canvas' || inProposal || inConsole;
+// ─────────────────────── 빵부스러기 (드릴다운 위치 표시) ───────────────────────
+// 프로젝트 ▸ Phase N · 이름 ▸ Task ▸ (자식 Task…) ▸ [실행 콘솔 | 제안 검토]
+// nav + project에서 세그먼트를 도출하는 순수 컴포넌트. 각 세그먼트 클릭으로 위로 이동.
+function Breadcrumb({ project, taskPath, mode, proposal, onNavigate }) {
+  const taskById = (id) => project.tasks.find(t => t.id === id);
+  const firstTask = taskPath.length ? taskById(taskPath[0]) : null;
+  const phaseId = firstTask?.phaseId || proposal?.phaseId || null;
+  const ordered = [...(project.phases || [])].sort((a, b) => a.order - b.order);
+  const phaseIdx = phaseId ? ordered.findIndex(ph => ph.id === phaseId) : -1;
+  const phase = phaseIdx >= 0 ? ordered[phaseIdx] : null;
 
   return (
-    <main className="main" style={gridMode ? { gridColumn: 'span 1' } : {}}>
+    <nav className="breadcrumb" aria-label="현재 위치">
+      <button className="breadcrumb__seg" onClick={() => onNavigate({ tab: 'flow', taskPath: [], mode: null })}>
+        {project.name}
+      </button>
+      {phase && (
+        <>
+          <span className="breadcrumb__sep" aria-hidden="true">›</span>
+          <button className="breadcrumb__seg" onClick={() => onNavigate({ tab: 'flow', taskPath: [], mode: null })}>
+            Phase {phaseIdx + 1} · {phase.name}
+          </button>
+        </>
+      )}
+      {taskPath.map((id, i) => {
+        const t = taskById(id);
+        const isCur = i === taskPath.length - 1 && !mode;
+        return (
+          <React.Fragment key={id}>
+            <span className="breadcrumb__sep" aria-hidden="true">›</span>
+            {isCur ? (
+              <span className="breadcrumb__seg breadcrumb__seg--cur">{t?.title || 'Task'}</span>
+            ) : (
+              <button className="breadcrumb__seg"
+                      onClick={() => onNavigate({ tab: 'flow', taskPath: taskPath.slice(0, i + 1), mode: null })}>
+                {t?.title || 'Task'}
+              </button>
+            )}
+          </React.Fragment>
+        );
+      })}
+      {mode && (
+        <>
+          <span className="breadcrumb__sep" aria-hidden="true">›</span>
+          <span className="breadcrumb__seg breadcrumb__seg--cur">{mode === 'console' ? '실행 콘솔' : '제안 검토'}</span>
+        </>
+      )}
+    </nav>
+  );
+}
+
+// ─────────────────────── ProjectView (router) ───────────────────────
+
+function ProjectView({ project, nav, currentTaskId, onNavigate, onTabChange, onDrillTask, onDrillChild,
+                       tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase,
+                       proposal, setProposal, onConfirmProposal, onRejectProposal, onRePropose, onEditProposalAgent, onEditTaskAgent,
+                       onOpenConsole, onCloseConsole, initialRightTab }) {
+  const meta = TYPE_META[project.template];
+  const { tab, taskPath, mode } = nav;
+  const inWorkspace = taskPath.length > 0;
+  const focusTask = currentTaskId ? project.tasks.find(t => t.id === currentTaskId) : null;
+  // 2열 레이아웃이 필요한 경우: 제안 검토(검토+Assistant), 실행 콘솔(콘솔+레일).
+  const twoCol = mode === 'proposal' || mode === 'console';
+  // 빵부스러기를 보일 조건: Task 작업공간 안이거나, 제안/콘솔 하위 모드일 때.
+  const showCrumb = inWorkspace || !!mode;
+
+  const renderBody = () => {
+    if (mode === 'proposal') {
+      return (
+        <>
+          <ProposalReview proposal={proposal} setProposal={setProposal}
+                          onEditAgent={onEditProposalAgent}
+                          onConfirm={onConfirmProposal} onReject={onRejectProposal} onRePropose={onRePropose} />
+          <ArchitectAssistant proposal={proposal} setProposal={setProposal} />
+        </>
+      );
+    }
+    if (mode === 'console' && focusTask) {
+      return (
+        <ExecutionConsoleView
+          project={project} task={focusTask} updateProject={updateProject}
+          onClose={onCloseConsole}
+          onFinish={() => {
+            updateProject(p => ({ ...p, selectedTaskId: focusTask.id, tasks: p.tasks.map(t => t.id === focusTask.id ? { ...t, status: 'waiting_approval', result: buildResultFor(t) } : t) }));
+            onCloseConsole();
+          }} />
+      );
+    }
+    if (inWorkspace && focusTask) {
+      return (
+        <TaskWorkspace project={project} taskId={currentTaskId} tweaks={tweaks} openModal={openModal}
+                       extraAgentIds={extraAgentIds} updateProject={updateProject}
+                       onEditAgent={onEditTaskAgent} onOpenConsole={onOpenConsole}
+                       onDrillChild={onDrillChild}
+                       onNavigateUp={() => onNavigate({ tab: 'flow', taskPath: taskPath.slice(0, -1), mode: null })}
+                       initialTab={initialRightTab} />
+      );
+    }
+    if (tab === 'home') return <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} onDrillTask={onDrillTask} updateProject={updateProject} />;
+    if (tab === 'knowledge') return <KnowledgeView project={project} updateProject={updateProject} />;
+    if (tab === 'artifacts') return <ArtifactsPlaceholder project={project} />;
+    if (tab === 'memory') return <MemoryPlaceholder project={project} />;
+    // 기본: Flow 지도
+    return <PhaseFlowCanvas key={project.id} project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} onDrillTask={onDrillTask} onCompletePhase={onCompletePhase} onDeletePhase={onDeletePhase} />;
+  };
+
+  return (
+    <main className="main">
       <div className="main__header">
         <div className="main__title-row">
           <div className={`project-card__icon project-card__icon--${meta.accent}`} style={{ width: 32, height: 32 }}>
@@ -36,52 +131,28 @@ function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openMod
             <button className="btn btn--sm btn--ghost"><Icon name="Star" size={14} /></button>
           </div>
         </div>
-        <div className="tabs">
-          {[
-            ['home', 'Home', null],
-            ['canvas', 'Canvas', null],
-            ['knowledge', 'Knowledge', null],
-            ['artifacts', 'Artifacts', null],
-            ['memory', 'Memory', null],
-          ].map(([id, label, badge]) => (
-            <button key={id} className={`tab${tab === id ? ' is-active' : ''}`} onClick={() => onTabChange(id)}>
-              {label}
-              {badge ? <span className="tab__badge">{badge}</span> : null}
-            </button>
-          ))}
-        </div>
+        {showCrumb ? (
+          <Breadcrumb project={project} taskPath={taskPath} mode={mode} proposal={proposal} onNavigate={onNavigate} />
+        ) : (
+          <div className="tabs">
+            {[
+              ['home', 'Home', null],
+              ['flow', 'Flow', null],
+              ['knowledge', 'Knowledge', null],
+              ['artifacts', 'Artifacts', null],
+              ['memory', 'Memory', null],
+            ].map(([id, label, badge]) => (
+              <button key={id} className={`tab${tab === id ? ' is-active' : ''}`} onClick={() => onTabChange(id)}>
+                {label}
+                {badge ? <span className="tab__badge">{badge}</span> : null}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="main__body" style={gridMode ? { display: 'grid', gridTemplateColumns: '1fr var(--rightpanel-w)' } : {}}>
-        {inProposal ? (
-          <>
-            <ProposalReview proposal={proposal} setProposal={setProposal}
-                            onEditAgent={onEditProposalAgent}
-                            onConfirm={onConfirmProposal} onReject={onRejectProposal} onRePropose={onRePropose} />
-            <ArchitectAssistant proposal={proposal} setProposal={setProposal} />
-          </>
-        ) : inConsole ? (
-          <ExecutionConsoleView
-            project={project} task={consoleTask} updateProject={updateProject}
-            onClose={onCloseConsole}
-            onFinish={() => {
-              updateProject(p => ({ ...p, selectedTaskId: consoleTask.id, tasks: p.tasks.map(t => t.id === consoleTask.id ? { ...t, status: 'waiting_approval', result: buildResultFor(t) } : t) }));
-              onCloseConsole();
-            }} />
-        ) : (
-          <>
-            {tab === 'home' && <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} updateProject={updateProject} />}
-            {tab === 'canvas' && (
-              <>
-                <PhaseFlowCanvas key={project.id} project={project} tweaks={tweaks} openModal={openModal} updateProject={updateProject} onCompletePhase={onCompletePhase} onDeletePhase={onDeletePhase} />
-                <RightPanel project={project} tweaks={tweaks} openModal={openModal} extraAgentIds={extraAgentIds} updateProject={updateProject} onEditAgent={onEditTaskAgent} onOpenConsole={onOpenConsole} initialTab={initialRightTab} />
-              </>
-            )}
-            {tab === 'knowledge' && <KnowledgeView project={project} updateProject={updateProject} />}
-            {tab === 'artifacts' && <ArtifactsPlaceholder project={project} />}
-            {tab === 'memory' && <MemoryPlaceholder project={project} />}
-          </>
-        )}
+      <div className="main__body" style={twoCol ? { display: 'grid', gridTemplateColumns: '1fr var(--rightpanel-w)' } : {}}>
+        {renderBody()}
       </div>
     </main>
   );
@@ -89,7 +160,7 @@ function ProjectView({ project, tab, onTabChange, tweaks, updateProject, openMod
 
 // ─────────────────────── S03: Project Home ───────────────────────
 
-function ProjectHome({ project, tweaks, onTab, updateProject }) {
+function ProjectHome({ project, tweaks, onTab, onDrillTask, updateProject }) {
   const meta = TYPE_META[project.template];
   const activeTask = project.tasks.find(t => t.id === project.selectedTaskId) || project.tasks.find(t => (t.status === 'running' || t.status === 'waiting_user') && !t.parentId);
   const layout = tweaks.homeLayout;
@@ -121,8 +192,8 @@ function ProjectHome({ project, tweaks, onTab, updateProject }) {
               <div className="phome__next-title">{activeTask.title}</div>
             </div>
             <div className="phome__next-actions">
-              <button className="btn btn--sm" onClick={() => onTab('canvas')}>
-                <Icon name="Layout" size={14} /> 캔버스에서 보기
+              <button className="btn btn--sm" onClick={() => (activeTask ? onDrillTask(activeTask.id) : onTab('flow'))}>
+                <Icon name="Layout" size={14} /> 작업공간 열기
               </button>
               <button className="btn btn--sm btn--primary">
                 <Icon name="Play" size={14} /> 실행
@@ -141,7 +212,7 @@ function ProjectHome({ project, tweaks, onTab, updateProject }) {
           {project.tasks.filter(t => !t.parentId && ['running', 'waiting_user', 'pending', 'blocked'].includes(t.status)).slice(0, 4).map(t => {
             const agents = (t.agents || []).map(getAgent).filter(Boolean);
             return (
-              <div key={t.id} className="active-row" onClick={() => { updateProject(p => ({ ...p, selectedTaskId: t.id })); onTab('canvas'); }} style={{ cursor: 'pointer' }}>
+              <div key={t.id} className="active-row" onClick={() => onDrillTask(t.id)} style={{ cursor: 'pointer' }}>
                 <div className={`active-row__progress`} style={{ background: t.status === 'running' ? 'var(--status-running-soft)' : 'var(--color-background-section)' }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="active-row__title">{t.title}</div>
@@ -163,8 +234,8 @@ function ProjectHome({ project, tweaks, onTab, updateProject }) {
           <div className="card card--padded">
             <div className="card__title">
               태스크 흐름
-              <button className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto' }} onClick={() => onTab('canvas')}>
-                <Icon name="Maximize" size={12} /> 캔버스
+              <button className="btn btn--sm btn--ghost" style={{ marginLeft: 'auto' }} onClick={() => onTab('flow')}>
+                <Icon name="Maximize" size={12} /> Flow
               </button>
             </div>
             <MiniCanvas project={project} />
@@ -280,7 +351,7 @@ function MiniCanvas({ project }) {
 
 // ─────────────────────── S04: Phase + Task Flow Canvas (PhaseFlowCanvas) ───────────────────────
 
-function PhaseFlowCanvas({ project, tweaks, updateProject, openModal, onCompletePhase, onDeletePhase }) {
+function PhaseFlowCanvas({ project, tweaks, updateProject, openModal, onDrillTask, onCompletePhase, onDeletePhase }) {
   const phases = [...(project.phases || [])].sort((a, b) => a.order - b.order);
 
   // Collapse everything except the active phase by default.
@@ -295,10 +366,11 @@ function PhaseFlowCanvas({ project, tweaks, updateProject, openModal, onComplete
     const v = !allCollapsed;
     setCollapsed(Object.fromEntries(phases.map(ph => [ph.id, v])));
   };
+  // Task 카드 클릭 = 그 Task 안으로 드릴인. 제안 대기 Task는 제안 검토 모드로.
   const selectTask = (id) => {
     const t = project.tasks.find(x => x.id === id);
     if (t?.status === 'proposal_pending') { openModal('task-proposal', { phaseId: t.phaseId }); return; }
-    updateProject(p => ({ ...p, selectedTaskId: id }));
+    onDrillTask(id);
   };
 
   return (
@@ -731,31 +803,33 @@ function buildResultFor(task) {
   };
 }
 
-function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, onEditAgent, onOpenConsole, initialTab }) {
+// Task 작업공간(S05/S06/S07/S18) — Flow 지도에서 Task를 드릴인하면 전체폭으로 열린다.
+// (구 RightPanel을 승격. 하위 탭 Detail/Agents/Knowledge/Run/Result/History 구조는 그대로 재사용.)
+function TaskWorkspace({ project, taskId, tweaks, updateProject, openModal, extraAgentIds, onEditAgent, onOpenConsole, onDrillChild, onNavigateUp, initialTab }) {
   const [tab, setTab] = useSt(initialTab || 'detail');
-  const task = project.tasks.find(t => t.id === project.selectedTaskId);
+  const task = project.tasks.find(t => t.id === taskId);
 
-  // 선택 Task가 바뀌면 탭 보정 — Result 있는 완료/대기 Task는 Result 탭으로.
+  // 초점 Task가 바뀌면 탭 보정 — Result 있는 완료/대기 Task는 Result 탭으로.
   useEf(() => {
     if (task?.result && (task.status === 'completed' || task.status === 'waiting_approval')) setTab('result');
     else setTab(t => (t === 'result' ? 'detail' : t));
-  }, [project.selectedTaskId]);
+  }, [taskId]);
 
   if (!task) {
     return (
-      <aside className="rpanel">
+      <section className="task-workspace">
         <div className="rpanel__body">
           <div className="empty">
-            <div className="empty__title">태스크를 선택하세요</div>
-            <div className="empty__sub">캔버스의 태스크를 클릭하면 상세, 에이전트, 실행 정보를 확인할 수 있습니다.</div>
+            <div className="empty__title">태스크를 찾을 수 없습니다</div>
+            <div className="empty__sub">Flow 지도로 돌아가 다른 Task를 열어보세요.</div>
           </div>
         </div>
-      </aside>
+      </section>
     );
   }
 
   return (
-    <aside className="rpanel">
+    <section className="task-workspace">
       <div className="rpanel__head">
         <div className="rpanel__title">{task.title}</div>
         <div className="rpanel__status-row">
@@ -798,7 +872,7 @@ function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, 
       </div>
 
       <div className="rpanel__body">
-        {tab === 'detail'    && <TabDetail task={task} project={project} updateProject={updateProject} setTab={setTab} />}
+        {tab === 'detail'    && <TabDetail task={task} project={project} updateProject={updateProject} setTab={setTab} onDrillChild={onDrillChild} onNavigateUp={onNavigateUp} />}
         {tab === 'agents'    && <TabAgents task={task} project={project} updateProject={updateProject} openModal={openModal} extraAgentIds={extraAgentIds} onEditAgent={onEditAgent} />}
         {tab === 'knowledge' && <TabKnowledge task={task} />}
         {tab === 'run'       && <TabRun task={task} project={project} updateProject={updateProject} onOpenConsole={onOpenConsole}
@@ -831,11 +905,11 @@ function RightPanel({ project, tweaks, updateProject, openModal, extraAgentIds, 
         )}
         <button className="btn" style={{ width: 40, height: 40 }} title="더보기"><Icon name="Sliders" size={16} /></button>
       </div>
-    </aside>
+    </section>
   );
 }
 
-function TabDetail({ task, project, updateProject, setTab }) {
+function TabDetail({ task, project, updateProject, setTab, onDrillChild, onNavigateUp }) {
   const steps = task.steps || [];
   return (
     <>
@@ -886,7 +960,7 @@ function TabDetail({ task, project, updateProject, setTab }) {
             <div className="childtask-list">
               {childTasks.map(c => (
                 <div key={c.id} className="childtask is-link"
-                     onClick={() => updateProject(p => ({ ...p, selectedTaskId: c.id }))}>
+                     onClick={() => onDrillChild ? onDrillChild(c.id) : updateProject(p => ({ ...p, selectedTaskId: c.id }))}>
                   <Icon name="GitBranch" size={13} className="childtask__icon" />
                   <span className="childtask__title">{c.title}</span>
                   <StatusPill status={c.status} />
@@ -903,7 +977,7 @@ function TabDetail({ task, project, updateProject, setTab }) {
         return (
           <div className="rpanel__section">
             <div className="rpanel__section-label">상위 Task</div>
-            <div className="childtask is-link" onClick={() => updateProject(p => ({ ...p, selectedTaskId: parent.id }))}>
+            <div className="childtask is-link" onClick={() => onNavigateUp ? onNavigateUp() : updateProject(p => ({ ...p, selectedTaskId: parent.id }))}>
               <Icon name="ChevronLeft" size={13} className="childtask__icon" />
               <span className="childtask__title">{parent.title}</span>
             </div>
@@ -1933,7 +2007,7 @@ function MemoryPlaceholder({ project }) {
 }
 
 Object.assign(window, {
-  ProjectView, ProjectHome, PhaseFlowCanvas, AgentFlowCanvas, RightPanel, KnowledgeView,
+  ProjectView, ProjectHome, PhaseFlowCanvas, AgentFlowCanvas, TaskWorkspace, Breadcrumb, KnowledgeView,
   ExecutionConsoleView, ConsoleEvent, consoleAgents, buildConsoleEvents,
   AgentResultBlock, TaskResultPanel, consoleAgentResult, consoleTaskResult,
 });

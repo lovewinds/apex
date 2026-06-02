@@ -386,3 +386,33 @@ R0의 **Hidden Flow** 모델은 Agent 내부 동작(도구 사용·파일 접근
 - ~~"실행 진행자"의 최종 사용자 노출 라벨(대안: 실행 조율자/지휘자)~~ → **확정: "실행 진행자" 유지**(라벨 치환 없음).
 - ~~권한 요청의 "항상 허용 / 세션 허용" 범위 정책~~ → **확정: R0는 2단계 — [허용](1회) / [이 Task에서 허용](세션), [거부]. "항상 허용"은 R1로 이월.** 반영: `S20-task-execution-console.md`, `03-wireframe-hifi-prd.md`(prototype interaction), `02 §8.4` 계층 2.
 - ~~design/ 프로토타입 구현(포커스 모드·이벤트 스트림·드릴인)~~ → **완료**: `design/project-view.jsx`의 `ExecutionConsoleView`(S20)·`apex-screens.html` 스크린 카탈로그로 구현됨(이 changelog 작성 이후 커밋).
+
+---
+
+# 2026-06-02 개정 — 프로젝트 내부 내비게이션(드릴다운 모델)
+
+## 배경 / 문제
+
+프로젝트 내부 "Canvas" 탭 하나가 서로 다른 **세 고도(altitude)** 를 한 화면에 담고 있었다 — ① Phase 지도(`PhaseFlowCanvas`), ② Task 상세(우측 `RightPanel` 6탭), ③ 실행 콘솔·제안 검토(전체 화면을 갈아끼우는 전역 모드). 그 결과 "지금 프로젝트 지도를 보는 중인지, 특정 Task 안에 들어와 있는지"가 화면에 드러나지 않아 **사용자가 위치를 잃기 쉬웠다**.
+
+## 변경 — 고도 분리 + 드릴다운(zoom) + 빵부스러기
+
+- **Canvas → Flow 개명.** Flow는 **Phase+Task 지도 전용**이다(우측 Task 패널 제거).
+- **Task 선택 = 드릴인.** Task 카드를 클릭하면 그 Task **안으로 진입**해 전체폭 **Task 작업공간(S05)** 으로 전환된다(구 `RightPanel`을 승격, 하위 탭 Detail/Agents/Knowledge/실행/Result/History 유지).
+- **빵부스러기.** 상단에 `프로젝트 ▸ Phase N · 이름 ▸ Task ▸ (자식 Task…)` 를 표시하고, 세그먼트 클릭으로 상위로 복귀한다. 자식 Task 드릴인 시 빵부스러기가 연장된다(재귀).
+- **실행 콘솔(S20)·제안 검토(S16+S19) = 종속 하위 모드.** 전역 takeover가 아니라 **현재 들어와 있는 Task/컨테이너에 종속**된다. 콘솔은 작업공간 안에서 열리고(빵부스러기에 `… ▸ 실행 콘솔`), 제안은 요청한 컨테이너(Flow의 Phase 또는 작업공간의 부모 Task)에 종속된다(`… ▸ 제안 검토`). 빠져나오면 요청한 자리로 복귀한다.
+- 멘탈 모델이 **"지도를 본다 / 한 Task 안에 들어가 있다"** 두 상태로 단순화된다.
+
+## 본문/구현 반영 위치
+
+- **design/app.jsx** — 내비게이션 상태를 `nav = { tab, taskPath, mode }`로 통합(구 `projectTab`/`consoleTaskId` 대체). `drillTask`/`drillChild`/`navigateTo`(빵부스러기) 핸들러 신설, 콘솔·제안 진입을 `mode` 기반으로 전환, 딥링크(`apex-screens.html`) 매핑(`canvas→flow`, `rightTab→작업공간`, `consoleTaskId→mode:'console'`, `proposal→mode:'proposal'`). `project.selectedTaskId`는 `taskPath` 끝과 **미러링**해 기존 reader·하이라이트 호환 유지.
+- **design/project-view.jsx** — `Breadcrumb` 신설, `ProjectView` 라우터 재작성(지도/작업공간/콘솔/제안 분기), `PhaseFlowCanvas` 우측 패널 제거 + `onDrillTask`, `RightPanel → TaskWorkspace` 승격, `ProjectHome`·`TabDetail`(자식/상위 Task) 드릴/위로-이동 배선.
+- **design/styles.css** — `.task-workspace`(전체폭 중앙 정렬 컬럼), `.breadcrumb` 규칙 신설. 2열 그리드는 `mode==='console'|'proposal'`일 때만.
+- **03 .../screens/S04** — "Flow — Phase+Task 지도"로 재서술(우측 패널 제거·드릴인·제안 종속 모드).
+- **03 .../screens/S05** — "전체폭 Task 작업공간 + 빵부스러기"로 재서술(자식 재귀 드릴, 콘솔/제안 종속).
+- **CLAUDE.md / 02 §5·§6** — 화면 안내·정보 구조에 드릴다운 내비게이션 반영.
+
+## 정합 노트
+
+- §7.9 사용자 노출 용어 매핑은 **변경 없음**(Container/Execution Loop, 실행 진행자, 에이전트 실행 흐름 등 그대로). "Flow"는 구 "Canvas" 탭의 사용자 라벨 교체일 뿐 개념 신설이 아니다.
+- 단일 확정 게이트(Task Result, S18)·Result 2계층·Layered Disclosure(글랜스→콘솔→raw) 원칙은 유지된다. 콘솔이 작업공간에 종속될 뿐 노출 계층은 동일하다.

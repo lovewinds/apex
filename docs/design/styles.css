@@ -756,6 +756,29 @@ input, textarea { font-family: inherit; }
   font-weight: var(--fw-semibold);
 }
 
+/* 빵부스러기 — 드릴다운 위치 표시. main__header 안에서 tabs 자리에 놓인다. */
+.breadcrumb {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 2px;
+  margin-top: 8px;
+  padding: 6px 0 8px;
+  min-height: 38px;
+}
+.breadcrumb__seg {
+  background: transparent; border: 0; cursor: pointer;
+  padding: 4px 8px; border-radius: var(--radius-sm);
+  font: var(--typo-label-1-normal);
+  letter-spacing: var(--track-label-1);
+  color: var(--color-label-alternative);
+  max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+button.breadcrumb__seg:hover { background: var(--color-background-section); color: var(--color-label-normal); }
+.breadcrumb__sep { color: var(--color-label-assistive); padding: 0 1px; }
+.breadcrumb__seg--cur {
+  color: var(--color-label-strong);
+  font-weight: var(--fw-semibold);
+  cursor: default;
+}
+
 .main__body {
   flex: 1;
   overflow: hidden;
@@ -1732,6 +1755,21 @@ input, textarea { font-family: inherit; }
   overflow: hidden;
 }
 
+/* Task 작업공간 — 구 RightPanel을 전체폭으로 승격. 가독성 위해 중앙 정렬 컬럼 + 양옆 경계선.
+   내부 .rpanel__head/__tabs/__body/__footer 클래스는 그대로 재사용한다. */
+.task-workspace {
+  height: 100%;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex; flex-direction: column;
+  background: #fff;
+  overflow: hidden;
+  border-left: 1px solid var(--color-line-normal-alternative);
+  border-right: 1px solid var(--color-line-normal-alternative);
+}
+.task-workspace .rpanel__body { padding: 20px 24px 24px; }
+
 .rpanel__head {
   padding: 14px 18px 0;
 }
@@ -2535,7 +2573,8 @@ input, textarea { font-family: inherit; }
 
 /* ───────────────────────── S20: Task 실행 콘솔 (Task Execution Console) ─────────────────────────
    포커스 모드: 중앙 .exec-console(이벤트 스트림) + 우측 .console-rail(실행 중 에이전트).
-   .main__body가 gridMode일 때 grid-template-columns: 1fr var(--rightpanel-w) 안에서 두 컬럼으로 놓인다. */
+   Task 작업공간 안 하위 모드(nav.mode==='console')로 진입하며, .main__body가 이때
+   grid-template-columns: 1fr var(--rightpanel-w) 2열이 되어 두 컬럼으로 놓인다(제안 검토 모드도 동일). */
 
 .exec-console {
   display: flex; flex-direction: column;

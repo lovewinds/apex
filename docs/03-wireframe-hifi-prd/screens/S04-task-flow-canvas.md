@@ -1,10 +1,12 @@
 > 상위 문서: [03. Wireframe & High-Fidelity PRD](../../03-wireframe-hifi-prd.md)
 
-## S04. Phase + Task Flow Canvas
+## S04. Flow — Phase + Task 지도
+
+> **내비게이션 모델(2026-06-02 개정).** Flow는 프로젝트 내부 탭 중 하나이며 **Phase+Task 지도 전용**이다(이름: "Flow", 구 "Canvas"). 여기서는 우측 Task 상세 패널을 **두지 않는다** — Task 카드를 클릭하면 그 Task **안으로 드릴인**해 전체폭 **Task 작업공간(S05)** 으로 전환되고, 상단 빵부스러기(`프로젝트 ▸ Phase N ▸ Task`)가 위치를 표시한다. 이로써 "프로젝트 지도를 본다 / 한 Task 안에 들어가 있다" 두 상태로 단순화된다.
 
 ### Purpose
 
-프로젝트의 **Phase 단위 흐름**과 각 Phase 안의 **Task별 참여 Agent**를 그래프 형태로 확인하고 수정한다.
+프로젝트의 **Phase 단위 흐름**과 각 Phase 안의 **Task·참여 Agent** 구성을 한눈에 보고 구조를 수정하는 **지도(map)** 다. 깊은 작업(상세·실행·결과)은 Task 드릴인 후 작업공간(S05)에서 한다.
 
 ### Primary Content
 
@@ -18,11 +20,10 @@
 - 입력/출력 자료 indicator
 - Approval / Task 제안 / Sync warning markers
 - Canvas toolbar
-- Selected Task side panel
 
 ### Wireframe Requirements
 
-- 중앙은 캔버스, 우측은 선택 항목(Phase 또는 Task) 상세로 구성한다.
+- **전체폭 지도**로 구성한다. 우측 상세 패널은 두지 않는다 — Task 선택은 작업공간(S05) 드릴인으로 처리한다.
 - **Phase 노드**는 캔버스 상단에서 하단으로 선형 배치된다. Phase 헤더에 이름·상태·펼침 버튼·진척 표시.
 - Phase를 펼치면 내부에 Task 노드들이 카드로 표시된다.
 - Task 노드는 이름, 상태, 참여 에이전트 chip, 주요 자료 수를 포함한다.
@@ -37,7 +38,7 @@
 - **Phase 추가 = 단순 form** (이름·설명·위치). Task 제안 미사용.
 - Phase 삭제 / 이름·설명 수정 / 순서 변경
 - Phase 수동 완료 확정
-- Task 선택
+- **Task 선택 = 드릴인** — Task 카드 클릭 시 그 Task 작업공간(S05)으로 진입(빵부스러기로 위치 표시·복귀)
 - **Task 추가 = 두 진입점**
   - **(a) 직접 추가** — 단순 form (이름·설명·Agent 직접 선택)
   - **(b) Task 제안 받기** — Project Architect Assistant → S16
@@ -63,10 +64,9 @@ Phase 자체는 Task 제안을 요청하지 않는다 — Phase 안의 Task에�
 - Task 노드 또는 Task Detail의 [+ Task 제안 받기] 액션이 진입점이다.
 - 빈 Phase에서 "Task 추가" 메뉴를 열면 두 옵션 — [+ 직접 Task 추가] / [+ Task 제안 받기] — 가 표시된다.
 - [+ Task 제안 받기] 클릭 시:
-  1. 우측 Right Panel의 Assistant tab(S19)이 활성, 의도 입력란에 포커스.
-  2. 캔버스의 해당 Task는 "제안 대기 중" (dashed border) 상태로 표시.
-  3. 제안 생성 완료 시 Main이 S16 Proposal Review로 전환.
-- 확정 시 정식 Task(또는 자식 Task들)로 캔버스에 반영.
+  1. 해당 컨테이너(Phase)에 **종속된 제안 검토 모드**로 전환된다 — S16 Proposal Review(좌) + S19 Architect Assistant(우) 2열. 빵부스러기는 `프로젝트 ▸ Phase N ▸ 제안 검토`.
+  2. 제안 대기 Task는 "제안 대기 중"(dashed border) 상태로 표시.
+- 확정 시 정식 Task(또는 자식 Task들)로 반영되고 제안 모드를 빠져나와 요청한 자리(Flow 지도)로 복귀한다.
 
 ### High-Fidelity Requirements
 
