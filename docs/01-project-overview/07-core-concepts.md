@@ -202,7 +202,7 @@ Agent는 Task 안에서 역할을 수행하는 단위다. **3계층 상속 모�
 #### System Agent Catalog (전역, 불변, versioned)
 
 - 시스템이 제공하는 역할별 원본 에이전트들의 카탈로그.
-- 예: `검색 에이전트 v0.2`, `비평 에이전트 v0.1`, `퇴고 에이전트 v0.3`, `인터뷰 에이전트 v0.1`, `조사 에이전트 v0.2`, `검증 에이전트 v0.1`, `리뷰 에이전트 v0.2`, `디버깅 에이전트 v0.1`.
+- MVP 시드는 다음 9개 원본으로 시작한다(전부 v0.1): `작성`, `퇴고`, `설계`, `비평·리뷰`, `검색`, `인터뷰`, `검증`, `코딩`, `디버깅`. 능력/도구 프로파일 기준으로 묶었으며 도메인 차이는 Agent Instance 수정으로 흡수한다. 상세는 [System Catalog 시드 설계](../superpowers/specs/2026-06-03-system-catalog-seed-design.md).
 - 카탈로그의 원본은 **versioned이며 불변**이다. 시스템 업데이트로 새 버전이 나올 수 있다.
 - 사용자가 카탈로그에 새 원본을 추가하는 기능은 R2로 분리한다.
 
@@ -217,7 +217,7 @@ Agent는 Task 안에서 역할을 수행하는 단위다. **3계층 상속 모�
 - 데이터 구조 (개념):
   ```
   Agent Instance {
-    base: System.SearchAgent@v0.2
+    base: System.search@v0.1
     add:     [ "검색 출처 지침: 네이버 블로그 중심" ]
     replace: [ { "tool.search": "naver-blog-mcp" } ]
     remove:  []
