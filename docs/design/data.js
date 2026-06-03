@@ -25,7 +25,7 @@ const TEMPLATES = [
       { name: '출판 준비', type: 'doc' },
     ],
     flow: ['기획 정리', '전체 구성 설계', '챕터 초안 작성', '비평', '퇴고', '출판 준비'],
-    agents: ['글 작성', '비평', '퇴고'],
+    agents: ['작성', '비평·리뷰', '퇴고', '검색', '인터뷰', '검증'],
     artifacts: ['도서 개요', '챕터 초안', '비평 리포트', '퇴고 안', '출판 체크리스트'],
   },
   {
@@ -50,7 +50,7 @@ const TEMPLATES = [
       { name: '수정 메모', type: 'doc' },
     ],
     flow: ['작품 기획 정리', '세계관·인물 설정', '플롯 설계', '장면 초안 작성', '플롯·캐릭터 점검', '문체 퇴고'],
-    agents: ['플롯 설계', '장면 작성', '캐릭터 점검', '문체 퇴고'],
+    agents: ['설계', '작성', '비평·리뷰', '퇴고', '검색', '인터뷰'],
     artifacts: ['세계관 시트', '인물 시트', '플롯 개요', '장면 초안', '점검 리포트'],
   },
   {
@@ -76,7 +76,7 @@ const TEMPLATES = [
       { name: '릴리스 노트', type: 'doc' },
     ],
     flow: ['요구사항 정리', '기술 설계', '마일스톤 구현', '코드 리뷰', '디버깅', '릴리스 정리'],
-    agents: ['코딩', '리뷰', '디버깅'],
+    agents: ['코딩', '비평·리뷰', '디버깅', '검색', '검증', '인터뷰'],
     artifacts: ['요구사항 문서', '기술 결정 노트', '구현 점검 리포트', '리뷰 리포트', '릴리스 노트'],
   },
 ];
@@ -84,21 +84,18 @@ const TEMPLATES = [
 // Agents — referenced by id. base = System Agent Catalog 원본 (versioned, 불변).
 // catalogId@version 은 Task에 배정되는 Agent Instance의 base를 가리킨다 (문서 §7.8).
 // updateAvailable: 원본 카탈로그가 더 최신 버전을 가질 때 표시 (자동 follow 안 함).
+// 능력/도구 기준 하이브리드 9개 로스터 — 도메인 차이는 Agent Instance 수정으로 흡수한다.
+// (spec: docs/superpowers/specs/2026-06-03-system-catalog-seed-design.md)
 const AGENTS = {
-  writer:   { id: 'writer',   name: '글 작성',    role: '챕터 초안을 만든다',           color: 'publishing', catalogId: 'System.Writer',  version: 'v0.3' },
-  critic:   { id: 'critic',   name: '비평',       role: '논리와 독자 적합성을 검토한다', color: 'amber',      catalogId: 'System.Critic',  version: 'v0.2', updateAvailable: 'v0.3' },
-  reviser:  { id: 'reviser',  name: '퇴고',       role: '비평을 반영해 수정안을 만든다', color: 'redOrange',  catalogId: 'System.Reviser', version: 'v0.1' },
-  plotter:  { id: 'plotter',  name: '플롯 설계',  role: '장 단위 플롯을 설계한다',       color: 'novel',      catalogId: 'System.Plotter', version: 'v0.1' },
-  scener:   { id: 'scener',   name: '장면 작성',  role: '장면 초안을 만든다',            color: 'violet',     catalogId: 'System.Scene',   version: 'v0.1' },
-  charcheck:{ id: 'charcheck',name: '캐릭터 점검',role: '인물 일관성을 점검한다',        color: 'pink',       catalogId: 'System.CharCheck', version: 'v0.1' },
-  style:    { id: 'style',    name: '문체 퇴고',  role: '문체와 톤을 다듬는다',          color: 'purple',     catalogId: 'System.Style',   version: 'v0.1' },
-  coder:    { id: 'coder',    name: '코딩',       role: '구현·패치 초안을 만든다',       color: 'coding',     catalogId: 'System.Coder',   version: 'v0.4' },
-  reviewer: { id: 'reviewer', name: '리뷰',       role: '구현과 요구사항을 비교한다',    color: 'cyan',       catalogId: 'System.Review',  version: 'v0.2' },
-  debugger: { id: 'debugger', name: '디버깅',     role: '실패 원인을 정리한다',          color: 'lightBlue',  catalogId: 'System.Debug',   version: 'v0.1' },
-  // 템플릿에 묶이지 않은 범용 System Catalog 에이전트 — Task 제안에서 자주 배정된다.
-  search:    { id: 'search',    name: '검색',   role: '자료를 검색하고 출처와 함께 정리한다', color: 'lightBlue', catalogId: 'System.Search',    version: 'v0.2', updateAvailable: 'v0.3' },
-  interview: { id: 'interview', name: '인터뷰', role: '질문으로 사용자 의도와 경험을 끌어낸다', color: 'cyan',     catalogId: 'System.Interview', version: 'v0.1' },
-  verify:    { id: 'verify',    name: '검증',   role: '사실과 출처의 신뢰도를 확인한다',     color: 'amber',     catalogId: 'System.Verify',    version: 'v0.1' },
+  writer:   { id: 'writer',   name: '작성',      role: '초안을 작성한다',                   color: 'publishing', catalogId: 'System.Writer',  version: 'v0.3' },
+  reviser:  { id: 'reviser',  name: '퇴고',      role: '피드백을 반영해 수정·문체 정리를 한다', color: 'redOrange',  catalogId: 'System.Reviser', version: 'v0.1' },
+  planner:  { id: 'planner',  name: '설계',      role: '구조와 흐름을 설계한다',            color: 'novel',      catalogId: 'System.Planner', version: 'v0.1' },
+  critic:   { id: 'critic',   name: '비평·리뷰', role: '산출물을 검토해 비판적 피드백을 준다', color: 'amber',      catalogId: 'System.Critic',  version: 'v0.2', updateAvailable: 'v0.3' },
+  search:   { id: 'search',   name: '검색',      role: '자료를 검색하고 출처와 함께 정리한다', color: 'lightBlue',  catalogId: 'System.Search',  version: 'v0.2', updateAvailable: 'v0.3' },
+  interview:{ id: 'interview',name: '인터뷰',    role: '질문으로 사용자 의도와 경험을 끌어낸다', color: 'cyan',       catalogId: 'System.Interview', version: 'v0.1' },
+  verify:   { id: 'verify',   name: '검증',      role: '사실·정확성을 출처나 테스트로 확인한다', color: 'amber',      catalogId: 'System.Verify',  version: 'v0.1' },
+  coder:    { id: 'coder',    name: '코딩',      role: '구현·패치 초안을 만든다',           color: 'coding',     catalogId: 'System.Coder',   version: 'v0.4' },
+  debugger: { id: 'debugger', name: '디버깅',    role: '실패 원인을 진단·수정한다',         color: 'lightBlue',  catalogId: 'System.Debug',   version: 'v0.1' },
 };
 
 // 사전 정의된 도구 카탈로그 — S17 "도구 교체(replace)" dropdown 선택지 (MVP).
@@ -334,12 +331,12 @@ const PROJECTS = [
       { id: 'phn4', name: '장면 집필',    description: '장면 초안 작성과 문체 퇴고.',           status: 'not_started', order: 4 },
     ],
     tasks: [
-      { id: 'n1', title: '작품 기획 정리', status: 'completed',  phaseId: 'phn1', x: 80,   y: 80, agents: ['plotter'] },
-      { id: 'n2', title: '세계관·인물 설정', status: 'completed', phaseId: 'phn2', x: 340,  y: 80, agents: ['plotter', 'charcheck'] },
-      { id: 'n3', title: '플롯 설계',       status: 'waiting_user', phaseId: 'phn3', x: 600, y: 80, agents: ['plotter'] },
-      { id: 'n4', title: '장면 초안 작성',  status: 'pending', phaseId: 'phn4', x: 860,  y: 80, agents: ['scener'] },
-      { id: 'n5', title: '플롯·캐릭터 점검', status: 'pending', phaseId: 'phn3', x: 600, y: 260, agents: ['plotter', 'charcheck'] },
-      { id: 'n6', title: '문체 퇴고',       status: 'pending', phaseId: 'phn4', x: 860,  y: 260, agents: ['style'] },
+      { id: 'n1', title: '작품 기획 정리', status: 'completed',  phaseId: 'phn1', x: 80,   y: 80, agents: ['planner'] },
+      { id: 'n2', title: '세계관·인물 설정', status: 'completed', phaseId: 'phn2', x: 340,  y: 80, agents: ['planner', 'critic'] },
+      { id: 'n3', title: '플롯 설계',       status: 'waiting_user', phaseId: 'phn3', x: 600, y: 80, agents: ['planner'] },
+      { id: 'n4', title: '장면 초안 작성',  status: 'pending', phaseId: 'phn4', x: 860,  y: 80, agents: ['writer'] },
+      { id: 'n5', title: '플롯·캐릭터 점검', status: 'pending', phaseId: 'phn3', x: 600, y: 260, agents: ['planner', 'critic'] },
+      { id: 'n6', title: '문체 퇴고',       status: 'pending', phaseId: 'phn4', x: 860,  y: 260, agents: ['reviser'] },
     ],
     edges: [['n1','n2'],['n2','n3'],['n3','n4'],['n3','n5'],['n4','n6']],
     selectedTaskId: 'n3',
@@ -390,12 +387,12 @@ const PROJECTS = [
       { id: 'phc3', name: '릴리스',        description: '릴리스 노트와 마무리 작업.',              status: 'not_started', order: 3 },
     ],
     tasks: [
-      { id: 'c1', title: '요구사항 정리',     status: 'completed', phaseId: 'phc1', x: 80,   y: 80, agents: ['coder', 'reviewer'] },
+      { id: 'c1', title: '요구사항 정리',     status: 'completed', phaseId: 'phc1', x: 80,   y: 80, agents: ['coder', 'critic'] },
       { id: 'c2', title: '기술 설계',         status: 'completed', phaseId: 'phc1', x: 340,  y: 80, agents: ['coder'] },
       { id: 'c3', title: '마일스톤 1 구현',   status: 'completed', phaseId: 'phc2', x: 600,  y: 80, agents: ['coder'] },
-      { id: 'c4', title: '코드 리뷰',         status: 'running',   phaseId: 'phc2', x: 860,  y: 80, agents: ['reviewer', 'coder'] },
+      { id: 'c4', title: '코드 리뷰',         status: 'running',   phaseId: 'phc2', x: 860,  y: 80, agents: ['critic', 'coder'] },
       { id: 'c5', title: '디버깅',           status: 'pending',  phaseId: 'phc2', x: 1120, y: 80, agents: ['debugger'] },
-      { id: 'c6', title: '릴리스 정리',       status: 'pending',  phaseId: 'phc3', x: 1120, y: 260, agents: ['coder', 'reviewer'] },
+      { id: 'c6', title: '릴리스 정리',       status: 'pending',  phaseId: 'phc3', x: 1120, y: 260, agents: ['coder', 'critic'] },
     ],
     edges: [['c1','c2'],['c2','c3'],['c3','c4'],['c4','c5'],['c5','c6'],['c4','c6']],
     selectedTaskId: 'c4',
