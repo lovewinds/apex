@@ -287,7 +287,7 @@ Agent Instance
 
 1. **Task 안 여러 Agent 의 조합/실행 순서 (DAG 구체 형태)** — Container Loop이 어떤 패턴으로 DAG를 생성하는지 (예: 사전 정의된 패턴 카탈로그? 자유 생성?).
 2. **Agent 자동 선택 (Catalog 검색) 의 구체 모델** — 키워드/임베딩/태그? Container Loop이 어떤 단서로 검색하는지.
-3. **System Catalog 초기 sourcing** — MVP에 몇 개 에이전트부터 시작할지, 어떤 역할을 우선시할지.
+3. ~~**System Catalog 초기 sourcing** — MVP에 몇 개 에이전트부터 시작할지, 어떤 역할을 우선시할지.~~ → **결정**: 능력/도구 기준 하이브리드 입자도로 **원본 9개**(작성·퇴고·설계·비평·리뷰·검색·인터뷰·검증·코딩·디버깅, 전부 v0.1) 시드. 세 템플릿 default 매핑·근거는 [System Catalog 시드 설계](./superpowers/specs/2026-06-03-system-catalog-seed-design.md).
 4. **Result changeset의 데이터 모델 세부** — operation 종류, diff 표현 방식, 사용자 가시화 형태.
 5. **Container Loop "제안 → 승인" UX의 구체 형태** — 03 hifi prd 단계에서 결정.
 6. **Phase의 완료 정의 세부** — 사용자가 "Phase 마무리"를 어떻게 표시할지 (단순 버튼? 결과 요약 작성?). → 부분 결정(§ 4.3·02 § 8.5): MVP는 단순 확정 버튼 + 자동 Phase 전환 없음(다음 Phase는 Project Home 추천 + 수동 이동). 결과 요약 작성은 P1.
