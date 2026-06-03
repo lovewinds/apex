@@ -96,7 +96,7 @@ const AGENTS = {
   reviewer: { id: 'reviewer', name: '리뷰',       role: '구현과 요구사항을 비교한다',    color: 'cyan',       catalogId: 'System.Review',  version: 'v0.2' },
   debugger: { id: 'debugger', name: '디버깅',     role: '실패 원인을 정리한다',          color: 'lightBlue',  catalogId: 'System.Debug',   version: 'v0.1' },
   // 템플릿에 묶이지 않은 범용 System Catalog 에이전트 — Task 제안에서 자주 배정된다.
-  search:    { id: 'search',    name: '조사',   role: '자료를 검색하고 출처와 함께 정리한다', color: 'lightBlue', catalogId: 'System.Search',    version: 'v0.2', updateAvailable: 'v0.3' },
+  search:    { id: 'search',    name: '검색',   role: '자료를 검색하고 출처와 함께 정리한다', color: 'lightBlue', catalogId: 'System.Search',    version: 'v0.2', updateAvailable: 'v0.3' },
   interview: { id: 'interview', name: '인터뷰', role: '질문으로 사용자 의도와 경험을 끌어낸다', color: 'cyan',     catalogId: 'System.Interview', version: 'v0.1' },
   verify:    { id: 'verify',    name: '검증',   role: '사실과 출처의 신뢰도를 확인한다',     color: 'amber',     catalogId: 'System.Verify',    version: 'v0.1' },
 };
