@@ -140,7 +140,7 @@
 
 편집 affordance (상태별 — [02 §8.8](../02-product-definition/08-task-execution-policy.md#88-실행-흐름-편집-범위--상태별)). **편집 모드(흐름 영역 [수정] 버튼)에 진입했을 때만** 노출한다:
 
-- `pending` step — **drag handle** 노출(이후 순서 재정렬). 실행 전에는 추가/제거도 가능.
+- `pending` step — **drag handle** 노출(이후 순서 재정렬). 참여 에이전트 추가/제거(집합)는 흐름이 아니라 S06 Agent Assignment에서 한다 — 흐름 편집은 순서 전담.
 - `running` step — **잠금**(드래그 불가). "중단/일시정지 후 이동" 힌트. 중단하면 `pending`처럼 이동 가능.
 - `completed`/`failed`/`skipped` step — 고정(읽기 전용).
 
