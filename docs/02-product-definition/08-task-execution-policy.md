@@ -178,7 +178,7 @@ MVP는 **한 번에 하나의 Execution Loop만 활성**으로 둔다. 자동 �
 
 ### 8.8 실행 흐름 편집 범위 — 상태별
 
-에이전트 실행 흐름(= DAG, [01 §7.5](../01-project-overview/07-core-concepts.md#75-task))은 **Task 실행 상태에 따라 편집 범위가 달라진다.** 흐름은 Task Detail([§ 5.6](./05-screens.md#56-task-detail))의 실행 흐름이 단일 출처이며, 편집은 그 위에서 한다.
+에이전트 실행 흐름(= DAG, [01 §7.5](../01-project-overview/07-core-concepts.md#75-task))은 **Task 실행 상태에 따라 편집 범위가 달라진다.** 흐름은 Task Detail([§ 5.6](./05-screens.md#56-task-detail))의 실행 흐름이 단일 출처이며, 편집은 그 위에서 한다. 흐름 편집은 **[수정] 버튼으로 편집 모드에 진입한 뒤에만** 활성화된다(편집 모드 밖에서는 읽기 전용).
 
 | 상태 | 편집 범위 | 경로 |
 | --- | --- | --- |

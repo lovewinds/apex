@@ -908,15 +908,57 @@ function TaskWorkspace({ project, taskId, tweaks, updateProject, openModal, extr
 
 function TabDetail({ task, project, updateProject, setTab, onDrillChild, onNavigateUp }) {
   const steps = task.steps || [];
+  // 실행 흐름 편집 범위 — 상태별 (문서 02 §8.8). 완료 Task=읽기 전용, 실행 중=pending만, 그 외(실행 전)=전체.
+  const flowState = task.status === 'completed' ? 'done' : task.status === 'running' ? 'running' : 'before';
+  const editable = flowState !== 'done';
+  const flowHint = flowState === 'running' ? '실행 중 — 이후 단계만 재정렬' : '실행 전 — 순서 편집 가능';
+  const [editing, setEditing] = useSt(false);
+  const [dragIdx, setDragIdx] = useSt(null);
+  const [overIdx, setOverIdx] = useSt(null);
+  // Task가 바뀌면 편집 모드 해제 (컴포넌트가 재사용될 수 있어 명시적으로 초기화).
+  useEf(() => { setEditing(false); setDragIdx(null); setOverIdx(null); }, [task.id]);
+  // 편집 모드에 들어가야만 재정렬 가능. 완료 Task는 항상 읽기 전용, 실행 중엔 pending만.
+  const canReorder = (s) => editing && editable && s.status === 'pending';
+  const reorder = (from, to) => {
+    if (from === to) return;
+    updateProject(p => ({
+      ...p,
+      tasks: p.tasks.map(t => {
+        if (t.id !== task.id) return t;
+        const arr = [...(t.steps || [])];
+        const [moved] = arr.splice(from, 1);
+        arr.splice(to, 0, moved);
+        return { ...t, steps: arr };
+      }),
+    }));
+  };
   return (
     <>
-      <div className="rpanel__section">
-        <div className="rpanel__section-label">에이전트 실행 흐름</div>
+      <div className={`rpanel__section${editing ? ' is-flow-edit' : ''}`}>
+        <div className={`rpanel__section-label flow-head${editing ? ' is-editing' : ''}`}>
+          <span>
+            에이전트 실행 흐름
+            {editing && <span className={`flow-hint flow-hint--${flowState}`}>{flowHint}</span>}
+          </span>
+          {editable && steps.length > 0 && (editing
+            ? <button className="btn btn--sm btn--primary" onClick={() => { setEditing(false); setDragIdx(null); setOverIdx(null); }}><Icon name="Check" size={12} /> 완료</button>
+            : <button className="btn btn--sm" onClick={() => setEditing(true)}><Icon name="Pencil" size={12} /> 수정</button>
+          )}
+        </div>
         {steps.length > 0 ? steps.map((s, i) => {
           const agent = getAgent(s.agent);
           const edits = agent && hasEdits(task.agentMeta?.[agent.id]);
+          const drag = canReorder(s);
+          const lockedRun = editing && flowState === 'running' && s.status === 'running';
           return (
-            <div key={i} className={`step step--${s.status}`}>
+            <div key={i}
+              className={`step step--${s.status}${drag ? ' is-draggable' : ''}${dragIdx === i ? ' is-dragging' : ''}${overIdx === i ? ' is-dragover' : ''}`}
+              draggable={drag}
+              onDragStart={drag ? (e) => { setDragIdx(i); e.dataTransfer.effectAllowed = 'move'; } : undefined}
+              onDragOver={drag ? (e) => { e.preventDefault(); if (overIdx !== i) setOverIdx(i); } : undefined}
+              onDragLeave={drag ? () => setOverIdx(o => (o === i ? null : o)) : undefined}
+              onDrop={drag ? (e) => { e.preventDefault(); if (dragIdx != null) reorder(dragIdx, i); setDragIdx(null); setOverIdx(null); } : undefined}
+              onDragEnd={() => { setDragIdx(null); setOverIdx(null); }}>
               <div className="step__index">
                 {s.status === 'completed' ? <Icon name="Check" size={12} /> : i + 1}
               </div>
@@ -932,12 +974,14 @@ function TabDetail({ task, project, updateProject, setTab, onDrillChild, onNavig
                 </div>
               </div>
               <div className="step__status">
+                {lockedRun && <span className="step__lockhint" title="중단/일시정지 후 이동할 수 있습니다"><Icon name="Pause" size={10} /> 중단 후 이동</span>}
                 {s.status === 'completed' && '완료'}
                 {s.status === 'running'   && '진행 중'}
                 {s.status === 'pending'   && '대기'}
                 {s.approval && s.status === 'pending' && (
                   <span style={{ color: 'var(--color-atomic-orange-40)' }}>승인 대기</span>
                 )}
+                {drag && <span className="step__grip" title="드래그로 순서 변경"><Icon name="Grip" size={13} /></span>}
               </div>
             </div>
           );

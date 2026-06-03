@@ -108,7 +108,7 @@ const SCREEN_CATALOG = [
         note: 'Flow 지도(S04)에서 Task 드릴인 시 열린다. 상단 빵부스러기로 위치 표시·복귀. 탭(Detail/Agents/Knowledge/Run/Result/History) 모두 라이브.',
         caption: ['빵부스러기 위치 표시', '자식 드릴인 / 상위 복귀', '탭 전환 · 실행/콘솔'],
         interactions: [
-          { label: '에이전트 실행 흐름(단계별 상태·원본@버전·수정 표시)', status: 'static' },
+          { label: '에이전트 실행 흐름 — [수정]으로 편집 모드 진입 후 드래그 재정렬(실행 전 전체·실행 중 pending만·완료 읽기 전용)', status: 'live' },
           { label: '자식 Task → 드릴인(빵부스러기 연장) / 상위 Task·세그먼트 → 복귀', status: 'live' },
           { label: '최근 Result 미리보기 → Result 탭(S18)', status: 'live' },
           { label: '우측 패널 탭 전환(Detail·Agents·Knowledge·Run·Result·History)', status: 'live' },

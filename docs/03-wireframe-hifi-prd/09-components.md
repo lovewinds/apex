@@ -138,7 +138,7 @@
 
 병렬 또는 분기 step은 시각적으로 묶어 표현한다 (예: 두 step을 같은 stage에 나란히).
 
-편집 affordance (상태별 — [02 §8.8](../02-product-definition/08-task-execution-policy.md#88-실행-흐름-편집-범위--상태별)):
+편집 affordance (상태별 — [02 §8.8](../02-product-definition/08-task-execution-policy.md#88-실행-흐름-편집-범위--상태별)). **편집 모드(흐름 영역 [수정] 버튼)에 진입했을 때만** 노출한다:
 
 - `pending` step — **drag handle** 노출(이후 순서 재정렬). 실행 전에는 추가/제거도 가능.
 - `running` step — **잠금**(드래그 불가). "중단/일시정지 후 이동" 힌트. 중단하면 `pending`처럼 이동 가능.

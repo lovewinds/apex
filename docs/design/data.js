@@ -232,7 +232,13 @@ const PROJECTS = [
         x: 1120, y: 80, agents: ['reviser'],
         objective: '비평 메모를 반영한 수정안을 만든다.',
         inputs: ['chapter-01 draft', '비평 메모'], outputs: ['퇴고 안'],
-        steps: [], approvals: 0,
+        // 실행 전(pending) — 모든 단계 pending이라 흐름 전체를 드래그로 재정렬할 수 있다(문서 §8.8).
+        steps: [
+          { name: '비평 메모 반영', agent: 'reviser', status: 'pending' },
+          { name: '문장 다듬기',   agent: 'reviser', status: 'pending' },
+          { name: '최종 점검',     agent: 'reviser', status: 'pending' },
+        ],
+        approvals: 0,
       },
       {
         id: 'tP', title: '2장 집필 준비', status: 'proposal_pending', phaseId: 'ph3',

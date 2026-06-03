@@ -1871,7 +1871,52 @@ button.breadcrumb__seg:hover { background: var(--color-background-section); colo
   color: var(--color-label-alternative);
   margin-top: 2px;
 }
-.step__status { font: var(--typo-caption-2); color: var(--color-label-alternative); }
+.step__status { font: var(--typo-caption-2); color: var(--color-label-alternative); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+/* 실행 흐름 — 상태별 편집 (문서 02 §8.8) */
+.rpanel__section-label.flow-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* 수정 모드 — 목록 영역에 아주 옅은 같은 계열 배경(배경만 바꿔 높이 불변).
+   제목 바(아래 .is-editing, 10%)가 자기 행을 덮으므로 목록 영역만 은은히 틴트된다. */
+.rpanel__section.is-flow-edit {
+  background: color-mix(in oklab, var(--color-atomic-blue-50) 4%, #fff);
+  border-radius: var(--radius-md);
+  transition: background .15s;
+}
+/* 수정 모드 진입 표시 — 제목 행을 강조 바로 전환. 배경·색·가로 패딩·inset 그림자만 바꿔
+   세로 레이아웃(높이)은 변하지 않으므로 아래 단계 항목이 밀려나지 않는다. */
+.rpanel__section-label.flow-head.is-editing {
+  background: color-mix(in oklab, var(--color-atomic-blue-50) 10%, #fff);
+  color: var(--color-primary-strong);
+  padding-left: 10px;
+  padding-right: 6px;
+  border-radius: var(--radius-sm);
+  box-shadow: inset 3px 0 0 var(--color-primary-normal);
+  transition: background .15s, color .15s;
+}
+.flow-hint {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: var(--typo-caption-2); font-weight: var(--fw-medium);
+  background: var(--color-background-section);
+  color: var(--color-label-alternative);
+  vertical-align: middle;
+}
+.flow-hint--running { background: var(--status-running-soft); color: var(--color-atomic-blue-40); }
+.flow-hint--done    { background: var(--color-background-section); color: var(--color-label-assistive); }
+
+.step.is-draggable { cursor: grab; }
+.step.is-draggable:hover { background: var(--color-background-section); }
+.step.is-draggable:active { cursor: grabbing; }
+.step.is-dragging { opacity: 0.45; }
+.step.is-dragover { box-shadow: inset 0 2px 0 0 var(--color-atomic-blue-40); }
+.step__grip { display: inline-flex; color: var(--color-label-assistive); cursor: grab; }
+.step.is-draggable:hover .step__grip { color: var(--color-label-alternative); }
+.step__lockhint {
+  display: inline-flex; align-items: center; gap: 3px;
+  color: var(--color-atomic-orange-40);
+  font: var(--typo-caption-2);
+}
 
 .kref-list { display: flex; flex-direction: column; gap: 4px; }
 .kref {
