@@ -538,7 +538,7 @@ function DCViewport({ children, minScale = 0.1, maxScale = 8, style = {} }) {
 // ─────────────────────────────────────────────────────────────
 // DCSection — editable title + h-row of artboards in persisted order
 // ─────────────────────────────────────────────────────────────
-function DCSection({ id, title, subtitle, children, gap = 48 }) {
+function DCSection({ id, title, subtitle, children, gap = 48, columns }) {
   const ctx = React.useContext(DCCtx);
   const sid = id ?? title;
   const all = React.Children.toArray(dcFlatten(children));
@@ -559,6 +559,18 @@ function DCSection({ id, title, subtitle, children, gap = 48 }) {
 
   const byId = Object.fromEntries(artboards.map((a) => [a.props.id ?? a.props.label, a]));
 
+  // columns 지정 시 단일 가로 행 대신 N열 CSS Grid로 줄바꿈해 가로 폭을 제한한다.
+  // colW = 섹션 내 아트보드 최대 폭(카탈로그는 전부 FRAME.w=1920). 명시적 트랙
+  // repeat(N, colW px)을 쓰면 전역 box-sizing:border-box(styles.css)나 서브픽셀 반올림과
+  // 무관하게 정확히 N열만 들어간다(flexWrap+width 방식은 padding이 폭에서 빠져 N-1열로 접혔다).
+  // rowGap은 카드 아래 절대배치 캡션 스트립(.dc-foot ~90px)+다음 행 라벨(~30px)을 비우는 값.
+  const colW = artboards.length ? Math.max(...artboards.map((a) => a.props.width ?? 260)) : 260;
+  const rowStyle = columns
+    ? { display: 'grid', gridTemplateColumns: `repeat(${columns}, ${colW}px)`,
+        columnGap: gap, rowGap: 150, justifyContent: 'start', alignItems: 'start',
+        padding: '0 60px', width: 'max-content' }
+    : { display: 'flex', gap, padding: '0 60px', alignItems: 'flex-start', width: 'max-content' };
+
   // 모든 크롬이 월드 공간(줌과 함께 스케일)이므로 섹션 간 여백도 월드 고정값.
   // 220px는 카드 아래 절대배치 캡션 스트립(.dc-foot, ~90px)을 비우고도 다음 섹션
   // 제목과 여유 간격을 확보하는 값이며, 줌과 함께 비례 축소/확대된다.
@@ -573,7 +585,7 @@ function DCSection({ id, title, subtitle, children, gap = 48 }) {
           {subtitle && <div style={{ fontSize: 16, color: DC.subtitle }}>{subtitle}</div>}
         </div>
       </div>
-      <div style={{ display: 'flex', gap, padding: '0 60px', alignItems: 'flex-start', width: 'max-content' }}>
+      <div style={rowStyle}>
         {order.map((k) => (
           <DCArtboardFrame key={k} sectionId={sid} artboard={byId[k]} order={order}
             label={(sec.labels || {})[k] ?? byId[k].props.label}

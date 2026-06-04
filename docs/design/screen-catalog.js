@@ -1,5 +1,6 @@
 // screen-catalog.js — 스크린 카탈로그(apex-screens.html) 매니페스트.
-// 구현된 R0 화면을 영역별로 묶고, 각 화면을 App initialState로 딥링크한다.
+// 구현된 R0 화면을 제품 모델 단계(진입·Project·Phase·Task)로 묶고, 각 화면을
+// App initialState로 딥링크한다.
 // data.js 다음 / screens-catalog.jsx 전에 로드 (WS_DATA 참조 가능, 현재는 미사용).
 //
 // 화면 항목 필드:
@@ -34,10 +35,13 @@ const AGENT_EDITOR_DEMO = {
 // FHD에 맞춰 1920으로 넓혔다(앱 레이아웃은 sidebar + 1fr 가변이라 메인 영역이 넓어짐).
 const FRAME = { w: 1920, h: 1080 };
 
+// 그룹은 제품 모델(진입 · Project · Phase · Task) 단위. 모달은 각자 소속 레벨로 귀속
+// (새 Phase 추가→Phase, 직접 Task 추가·새 에이전트 만들기→Task). 각 그룹 행은 렌더러에서
+// 3열 그리드로 줄바꿈된다(screens-catalog.jsx의 columns={3}) — 가로 스크롤 절감.
 const SCREEN_CATALOG = [
   {
-    id: 'workspace',
-    title: '워크스페이스 셸',
+    id: 'entry',
+    title: '진입',
     subtitle: '앱 진입 · 프로젝트 생성',
     screens: [
       {
@@ -70,8 +74,8 @@ const SCREEN_CATALOG = [
   },
   {
     id: 'project',
-    title: '프로젝트 작업공간',
-    subtitle: '프로젝트 홈 · Phase 캔버스 · 우측 패널 (S05~S07은 우측 패널 탭)',
+    title: 'Project',
+    subtitle: '프로젝트 홈 · 지식 · 승인',
     screens: [
       {
         sid: 'S03', name: 'Project Home', frame: FRAME,
@@ -87,6 +91,36 @@ const SCREEN_CATALOG = [
         ],
       },
       {
+        sid: 'S08', name: 'Knowledge View', frame: FRAME,
+        initialState: { view: 'project', tab: 'knowledge' },
+        desc: '프로젝트 자료 — 트리 탐색 + 상세(요약·경로·관련 Task/산출물), 외부 변경 충돌 배너.',
+        caption: ['트리 폴더 펼침/접힘', '파일 선택 → 상세'],
+        interactions: [
+          { label: '자료 트리 — 폴더 펼침/접힘', status: 'live' },
+          { label: '파일 선택 → 우측 상세(요약·경로·인덱싱 시각) 갱신', status: 'live' },
+          { label: '외부 변경 충돌 배너 — 다시 불러오기/비교/현재 유지 → 충돌 해제', status: 'live' },
+          { label: '미리보기 / 편집 · 관련 태스크/산출물', status: 'static' },
+        ],
+      },
+      {
+        sid: 'S09', name: 'Approval Inbox (드로어)', frame: FRAME,
+        initialState: { view: 'project', tab: 'canvas', approvalOpen: true },
+        desc: '프로젝트 전체 승인 대기 큐 — 메모리 저장, 자료 반영, 파일 충돌 처리.',
+        caption: ['항목 액션 → 큐에서 해소', '오버레이/닫기'],
+        interactions: [
+          { label: '전체 프로젝트 승인 항목 목록(영향도 배지·근거)', status: 'static' },
+          { label: '각 항목 액션 버튼 → 해당 승인 해소(목록에서 제거)', status: 'live' },
+          { label: '오버레이 클릭 / 닫기 버튼', status: 'live' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'phase',
+    title: 'Phase',
+    subtitle: 'Phase+Task 지도 · Phase 생성',
+    screens: [
+      {
         sid: 'S04', name: 'Flow — Phase + Task 지도', frame: FRAME,
         initialState: { view: 'project', tab: 'canvas', selectTaskId: 't3' },
         desc: 'Phase+Task 지도 전용(구 "Canvas"). Task 카드 클릭 = 그 Task 작업공간(S05)으로 드릴인.',
@@ -101,6 +135,24 @@ const SCREEN_CATALOG = [
           { label: '새 에이전트 만들기 모달', status: 'live' },
         ],
       },
+      {
+        sid: '생성 모달', name: '새 Phase 추가', frame: FRAME,
+        initialState: { view: 'project', tab: 'canvas', modal: { kind: 'add-phase' } },
+        desc: 'Phase 생성 다이얼로그 — 이름·설명·삽입 위치(맨 앞/맨 뒤).',
+        caption: ['이름·설명', '삽입 위치 맨앞/맨뒤'],
+        interactions: [
+          { label: 'Phase 이름 / 설명 입력', status: 'live' },
+          { label: '삽입 위치 세그먼트(맨 뒤/맨 앞)', status: 'live' },
+          { label: '추가(→캔버스에 Phase 삽입) / 취소', status: 'live' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'task',
+    title: 'Task',
+    subtitle: '작업공간 · 에이전트 · 제안 · 실행 · 생성',
+    screens: [
       {
         sid: 'S05', name: 'Task 작업공간 (Task Detail)', frame: FRAME,
         initialState: { view: 'project', tab: 'canvas', selectTaskId: 't3', rightTab: 'detail' },
@@ -141,25 +193,6 @@ const SCREEN_CATALOG = [
         ],
       },
       {
-        sid: 'S08', name: 'Knowledge View', frame: FRAME,
-        initialState: { view: 'project', tab: 'knowledge' },
-        desc: '프로젝트 자료 — 트리 탐색 + 상세(요약·경로·관련 Task/산출물), 외부 변경 충돌 배너.',
-        caption: ['트리 폴더 펼침/접힘', '파일 선택 → 상세'],
-        interactions: [
-          { label: '자료 트리 — 폴더 펼침/접힘', status: 'live' },
-          { label: '파일 선택 → 우측 상세(요약·경로·인덱싱 시각) 갱신', status: 'live' },
-          { label: '외부 변경 충돌 배너 — 다시 불러오기/비교/현재 유지 → 충돌 해제', status: 'live' },
-          { label: '미리보기 / 편집 · 관련 태스크/산출물', status: 'static' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'proposal',
-    title: '제안 콘솔 · 에이전트 편집',
-    subtitle: '제안 콘솔(Task 제안) · 에이전트 편집',
-    screens: [
-      {
         sid: 'S16', name: '제안 콘솔 (Proposal Console)', frame: FRAME,
         initialState: { view: 'project', proposal: true },
         desc: 'S20형 포커스 모드 — 가운데 Project Architect 대화 스트림 + 우측 컨펌 컬럼(제안 Task 카드). 구 S16 카드 + S19 Assistant 통합.',
@@ -190,13 +223,6 @@ const SCREEN_CATALOG = [
           { label: '적용 / 취소 / Esc 닫기', status: 'live' },
         ],
       },
-    ],
-  },
-  {
-    id: 'execution',
-    title: '실행 콘솔',
-    subtitle: 'Task 실행 내부 · 진행자 조율 (S20)',
-    screens: [
       {
         sid: 'S20', name: 'Task 실행 콘솔', frame: FRAME,
         initialState: { view: 'project', tab: 'canvas', selectTaskId: 't3', consoleTaskId: 't3' },
@@ -213,24 +239,6 @@ const SCREEN_CATALOG = [
           { label: '콘솔 닫기 · "실행 완료 처리 → Result"(S18)', status: 'live' },
         ],
       },
-    ],
-  },
-  {
-    id: 'overlays',
-    title: '승인 · 생성 모달',
-    subtitle: '오버레이 — 승인함과 생성 다이얼로그',
-    screens: [
-      {
-        sid: 'S09', name: 'Approval Inbox (드로어)', frame: FRAME,
-        initialState: { view: 'project', tab: 'canvas', approvalOpen: true },
-        desc: '프로젝트 전체 승인 대기 큐 — 메모리 저장, 자료 반영, 파일 충돌 처리.',
-        caption: ['항목 액션 → 큐에서 해소', '오버레이/닫기'],
-        interactions: [
-          { label: '전체 프로젝트 승인 항목 목록(영향도 배지·근거)', status: 'static' },
-          { label: '각 항목 액션 버튼 → 해당 승인 해소(목록에서 제거)', status: 'live' },
-          { label: '오버레이 클릭 / 닫기 버튼', status: 'live' },
-        ],
-      },
       {
         sid: '생성 모달', name: '직접 Task 추가', frame: FRAME,
         initialState: { view: 'project', tab: 'canvas', modal: { kind: 'add-task', phaseId: 'ph3' } },
@@ -243,17 +251,6 @@ const SCREEN_CATALOG = [
           { label: '참여 에이전트 체크 토글(집합 — 배정/해제)', status: 'live' },
           { label: '템플릿 흐름에서 빠진 단계 제안 클릭 → 이름 채우기', status: 'live' },
           { label: '만들기(→캔버스에 Task 추가) / 취소 / Esc / 오버레이 클릭', status: 'live' },
-        ],
-      },
-      {
-        sid: '생성 모달', name: '새 Phase 추가', frame: FRAME,
-        initialState: { view: 'project', tab: 'canvas', modal: { kind: 'add-phase' } },
-        desc: 'Phase 생성 다이얼로그 — 이름·설명·삽입 위치(맨 앞/맨 뒤).',
-        caption: ['이름·설명', '삽입 위치 맨앞/맨뒤'],
-        interactions: [
-          { label: 'Phase 이름 / 설명 입력', status: 'live' },
-          { label: '삽입 위치 세그먼트(맨 뒤/맨 앞)', status: 'live' },
-          { label: '추가(→캔버스에 Phase 삽입) / 취소', status: 'live' },
         ],
       },
       {

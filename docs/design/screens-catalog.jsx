@@ -114,7 +114,7 @@ function CatalogApp() {
   return (
     <DesignCanvas minScale={0.05} maxScale={2}>
       {SCREEN_CATALOG.map(sec => (
-        <DCSection key={sec.id} id={sec.id} title={sec.title} subtitle={sec.subtitle}>
+        <DCSection key={sec.id} id={sec.id} title={sec.title} subtitle={sec.subtitle} columns={3}>
           {sec.screens.map((s, i) => (
             <DCArtboard key={s.sid + '-' + i} id={s.sid + '-' + i}
               label={`${s.sid} · ${s.name}`}
