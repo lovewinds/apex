@@ -58,3 +58,4 @@ Workspace
 - 데이터 모델을 처음 보는 사람: [§1](./05-data-model/01-principles-ownership.md) → [§3](./05-data-model/03-phase-task-agent.md) → 나머지.
 - Phase→Task→Agent만 빠르게: [§3](./05-data-model/03-phase-task-agent.md) 직행([§2 Enum](./05-data-model/02-enums.md) 참조).
 - 구현 시작점: [§6 저장 레이아웃](./05-data-model/06-storage-invariants.md) + [`design/data.js`](./design/data.js)(프로토타입 명명 매핑은 각 엔티티 절의 "프로토타입 매핑" 노트).
+- 이 정적 엔티티가 **런타임에 어떻게 생성·전이되는지**(Phase 생성 → 제안 → 실행 → Result 반영, API 호출 지점): [06 런타임 데이터 흐름](./06-runtime-execution.md).
