@@ -154,7 +154,7 @@ MVP에서 Task는 입력 자료를 사전에 일일이 연결(wiring)하지 않�
 
 Phase 완료는 **사용자 수동 확정**이다.
 
-- 하위 Task가 모두 completed여도 Phase는 자동 닫히지 않는다.
+- 하위 Task가 모두 completed가 되면 Phase는 `in_review`(확정 대기)로 자동 전환되지만, `done`으로는 자동 닫히지 않는다. `in_review`에서 어떤 Task가 다시 실행되거나 새 Task가 추가되면 `active`로 되돌아간다.
 - 사용자가 "이 Phase 마무리" 액션을 트리거하면 Phase가 done 상태로 전환된다.
 - Phase 완료 시 사용자는 선택적으로 Phase 단위 결과 요약 메모를 남길 수 있다 (R1, MVP에서는 단순 확정 버튼).
 - **다음 Phase로의 자동 전환은 없다.** 다음 Phase 진입은 Project Home의 "다음 추천 Task / Phase"([§ 5.4](./05-screens.md#54-project-home))가 안내하고, 사용자가 캔버스에서 직접 이동한다. (자동 advance를 두지 않는 것은 자동 연쇄 실행 금지 — [§ 2.2](./02-mvp-scope.md#22-excluded) — 와 같은 선상이다.)

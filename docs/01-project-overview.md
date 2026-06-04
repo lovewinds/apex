@@ -121,6 +121,8 @@ Project / Phase / Task / Result / Agent(System Agent Catalog·Agent Instance) �
 
 → 자세히: [핵심 개념 (§7)](./01-project-overview/07-core-concepts.md)
 
+→ 이 개념들을 엔티티·필드·관계로 옮긴 데이터 모델(필드 수준 단일 출처): [05. 데이터 모델](./05-data-model.md). §7.9 용어 매핑은 05에서도 단일 출처로 참조만 한다.
+
 ## 8. 차별화 전략
 
 Personal Project-first, Template-but-Customizable, Phase+Task 캔버스(Hidden DAG), 구조화 Knowledge Schema, Inherit-then-Customize Agent, Proposal-then-Approve Loop, Local-first 등 7가지 차별화 포인트.

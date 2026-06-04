@@ -194,6 +194,8 @@ Execution Loop (Task 전용, Task 컨테이너 모드가 아닐 때)
 
 ## 5. 데이터 모델 스케치 (개념 수준, 세부는 후속)
 
+> **상세·최신은 [`05-data-model`](./05-data-model.md)** — 이 스케치(2026-05-26)는 그 시점의 개념 출발점이고, 이후 개정분(Result 2계층·실행 진행자·DAG 3상태·Agent 버전 잠금 등)을 반영한 **필드 수준 단일 출처**는 05 문서다. 아래 스케치는 이력으로 남긴다.
+
 ```
 Project
   metadata, selected_template
@@ -522,3 +524,32 @@ Task 제안은 **S16 제안 카드(왼쪽) + S19 Architect Assistant(오른쪽)*
 **문제** — 본문(§7.5·§7.10·§8.8·§9.6, 03 S05-task-detail)은 실행 전 직접 구성 범위를 "순서 변경 + **에이전트 추가/제거**"로 적고 추가/제거가 **S05 실행 흐름에서 직접** 가능하다고 서술했으나, 프로토타입 S05 흐름 편집 모드는 **순서 변경(드래그)만** 지원하고 에이전트 추가/제거는 S06 Agent Assignment에서만 된다(본문↔프로토타입 불일치).
 
 **해소(본문 정정)** — 2026-06-02 구조 결정(S06=집합/SET, S05=순서/ORDER)과의 일관성상 **본문을 정정**했다 — 흐름(S05) 편집은 **순서 전담**, 참여 에이전트 **추가/제거(집합 변경)는 S06 Agent Assignment 소유**로 명확화. 수정 위치: 01 §7.5·§7.10, 02 §8.8(표 + "순서 vs 집합" 주), 03 S05-task-detail §본문·§9.6. 프로토타입(`project-view.jsx`) 변경 없음 — 기존 동작이 정정된 본문과 일치한다.
+
+---
+
+# 2026-06-04 개정 — PhaseStatus `in_review` 신설 · AgentInstance `edits` 구조화
+
+## 배경
+
+데이터 모델([`05-data-model`](./05-data-model.md)) 1차 작성 후, Phase 완료 흐름과 Agent 수정(edits) 구조를 더 정밀하게 다듬었다.
+
+## 변경
+
+- **PhaseStatus에 `in_review` 추가** — 기존 `not_started | active | done`에 **확정 대기** 상태를 끼운다. 하위 Task가 모두 `completed`가 되면 Phase가 자동으로 `in_review`로 전환되고, 사용자가 마무리를 확정하면 `done`이 된다. `in_review`에서 어떤 Task가 다시 실행되거나 새 Task가 추가되면 `active`로 복귀한다. **완료(done)는 여전히 수동 확정**이라는 원칙은 그대로다 — `in_review`는 "자동 완료"가 아니라 "확정을 권하는 대기" 상태다.
+- **AgentInstance `edits` 구조화** — 기존 평면 `{ add, replace, remove }`를 **지침/도구 두 축**으로 재구성한다.
+  - `edits.add` → **`edits.instruction`** (추가·수정 지침)
+  - `edits.replace`(도구 교체) → **`edits.tools.{ add, remove, replace }`** (도구 추가/제거/교체로 세분화; `replace`는 `{from,to}`)
+  - 기존 평면 `remove`는 흡수된다(도구 제거는 `tools.remove`, 지침은 `instruction` 목록을 직접 저작).
+- **`depends_on` 유지(층위 명확화)** — `flow`로 대체 가능한지 검토한 결과, `depends_on`은 **같은 Phase 안 형제 Task 사이**의 의존(병렬 분기)이고 `flow`는 **한 Task 내부** 에이전트 순서(DAG)라 층위가 달라 대체 불가. 3층위(Phase 순서 / Task 간 `depends_on` / Task 내부 `flow`)로 명시했다.
+
+## 본문 반영 위치
+
+- **05-data-model/02-enums.md §2.1** — PhaseStatus에 `in_review` + 전이 규칙.
+- **05-data-model/03-phase-task-agent.md** — §3.2 Phase 확정 대기 규칙, §3.3 `depends_on`≠`flow` 층위 규칙, §3.4 AgentInstance `edits` 표·규칙·프로토타입 매핑.
+- **01 .../07-core-concepts.md** — §7.4 Phase 확정 대기, §7.8 Agent Instance 데이터 구조 예시(`edits` 신구조).
+- **02 .../08-task-execution-policy.md §8.5** — Phase Completion에 `in_review` 자동 전환.
+
+## 정합 노트
+
+- §7.9 사용자 노출 어휘 매핑 **변경 없음**.
+- **프로토타입 미반영** — `design/data.js`의 `agentMeta.edits`는 아직 구판 `{ add, replace, remove }`이고 Phase 샘플에 `in_review` 인스턴스가 없다. 프로토타입 코드(`data.js`·S17 `AgentEditor`·`project-view.jsx`) 마이그레이션은 후속 과제로 둔다(05 §3.4 매핑 노트에 명시).

@@ -97,7 +97,7 @@ Phase의 성격:
 - **실행되지 않는다** — Phase 자체는 Result를 만들지 않는다. Result는 Phase 안의 Task에서만 생긴다.
 - 하위 Task들을 묶고, 사용자에게 큰 흐름을 보여주는 단위다.
 - Phase 간 순서는 **선형**이다 (위 → 아래). 캔버스에서 Phase는 1차 시각 단위로 표시된다.
-- 완료는 **사용자 수동 확정**이다. 하위 Task가 다 끝나도 자동 완료되지 않는다. 사용자가 "이 Phase 마무리"를 명시해야 닫힌다.
+- 하위 Task가 모두 끝나면 Phase는 **확정 대기**(`in_review`)로 자동 전환되어 사용자에게 마무리를 권한다. 단 완료는 **사용자 수동 확정**이다 — 확정 대기에서도 자동 완료되지 않고, 사용자가 "이 Phase 마무리"를 명시해야 닫힌다. 확정 대기 중 어떤 Task가 다시 실행되거나 새 Task가 추가되면 다시 **진행 중**(`active`)으로 되돌아간다.
 
 > Phase가 "실행되지 않는다"는 것은 **Result를 직접 만들지 않는다**는 의미다. Phase의 정의 시점에 시스템이 Task 구성을 짜는 메타 작업(Container Loop)은 실행된다.
 
@@ -218,9 +218,14 @@ Agent는 Task 안에서 역할을 수행하는 단위다. **3계층 상속 모�
   ```
   Agent Instance {
     base: System.search@v0.1
-    add:     [ "검색 출처 지침: 네이버 블로그 중심" ]
-    replace: [ { "tool.search": "naver-blog-mcp" } ]
-    remove:  []
+    edits: {
+      instruction: [ "검색 출처 지침: 네이버 블로그 중심" ]
+      tools: {
+        add:     []
+        remove:  []
+        replace: [ { from: "default-search", to: "naver-blog-mcp" } ]
+      }
+    }
   }
   ```
 - 같은 검색 에이전트라도 한 Task에서는 "개인 후기 파악(블로그 위주)"으로, 다른 Task에서는 "신뢰성 확보(메이저 언론사 위주)"로 다르게 동작할 수 있다.
