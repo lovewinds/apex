@@ -560,6 +560,8 @@ function App({ initialState, embedded } = {}) {
             onEditTaskAgent={openTaskAgentEditor}
             onOpenConsole={openConsole}
             onCloseConsole={closeConsole}
+            onOpenApprovals={() => setApprovalOpen(true)}
+            onResolveApproval={(apprId) => updateProject(selectedProject.id, p => ({ ...p, approvals: p.approvals.filter(a => a.id !== apprId), waiting: Math.max(0, p.waiting - 1) }))}
             initialRightTab={initialState?.rightTab}
             updateProject={(updater) => updateProject(selectedProject.id, updater)} />
         )}

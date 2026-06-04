@@ -82,8 +82,8 @@ const SCREEN_CATALOG = [
         interactions: [
           { label: '"다음 할 일" — 작업공간 열기 / 실행', status: 'live' },
           { label: '진행 중/다음 태스크 행 클릭 → 해당 Task 작업공간(S05) 드릴인', status: 'live' },
-          { label: '승인 대기 카드 액션 버튼', status: 'static' },
-          { label: '최근 업데이트 자료 · 최근 산출물 목록', status: 'static' },
+          { label: '승인 대기 카드 액션 버튼 → 1차=즉시 처리 / 그 외=승인 드로어(S09)', status: 'live' },
+          { label: '최근 업데이트 자료 · 최근 산출물 행 클릭 → Knowledge 이동(+자료 선택)', status: 'live' },
         ],
       },
       {
@@ -136,7 +136,7 @@ const SCREEN_CATALOG = [
         interactions: [
           { label: '"콘솔에서 자세히 보기" → Task 실행 콘솔(S20)', status: 'live' },
           { label: '현재 단계 / 사용 중 자료 / 생성 중 산출물 / 완료 후 업데이트 자료', status: 'static' },
-          { label: '남은 질문 선택지', status: 'static' },
+          { label: '남은 질문 선택지 → 선택 시 "기록됨"으로 접힘', status: 'live' },
           { label: '"실행 완료 처리 → Result" — Result(S18) 생성 + 탭 전환', status: 'live' },
         ],
       },
@@ -148,7 +148,7 @@ const SCREEN_CATALOG = [
         interactions: [
           { label: '자료 트리 — 폴더 펼침/접힘', status: 'live' },
           { label: '파일 선택 → 우측 상세(요약·경로·인덱싱 시각) 갱신', status: 'live' },
-          { label: '외부 변경 충돌 배너 — 다시 불러오기/비교/현재 유지', status: 'static' },
+          { label: '외부 변경 충돌 배너 — 다시 불러오기/비교/현재 유지 → 충돌 해제', status: 'live' },
           { label: '미리보기 / 편집 · 관련 태스크/산출물', status: 'static' },
         ],
       },

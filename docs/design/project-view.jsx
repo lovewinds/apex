@@ -59,7 +59,8 @@ function Breadcrumb({ project, taskPath, mode, proposal, onNavigate }) {
 function ProjectView({ project, nav, currentTaskId, onNavigate, onTabChange, onDrillTask, onDrillChild,
                        tweaks, updateProject, openModal, extraAgentIds, onCompletePhase, onDeletePhase,
                        proposal, setProposal, onConfirmProposal, onRejectProposal, onRePropose, onEditProposalAgent, onEditTaskAgent,
-                       onOpenConsole, onCloseConsole, initialRightTab }) {
+                       onOpenConsole, onCloseConsole, initialRightTab,
+                       onOpenApprovals, onResolveApproval }) {
   const meta = TYPE_META[project.template];
   const { tab, taskPath, mode } = nav;
   const inWorkspace = taskPath.length > 0;
@@ -98,7 +99,7 @@ function ProjectView({ project, nav, currentTaskId, onNavigate, onTabChange, onD
                        initialTab={initialRightTab} />
       );
     }
-    if (tab === 'home') return <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} onDrillTask={onDrillTask} updateProject={updateProject} />;
+    if (tab === 'home') return <ProjectHome project={project} tweaks={tweaks} onTab={onTabChange} onDrillTask={onDrillTask} updateProject={updateProject} onOpenApprovals={onOpenApprovals} onResolveApproval={onResolveApproval} />;
     if (tab === 'knowledge') return <KnowledgeView project={project} updateProject={updateProject} />;
     if (tab === 'artifacts') return <ArtifactsPlaceholder project={project} />;
     if (tab === 'memory') return <MemoryPlaceholder project={project} />;
@@ -157,10 +158,15 @@ function ProjectView({ project, nav, currentTaskId, onNavigate, onTabChange, onD
 
 // ─────────────────────── S03: Project Home ───────────────────────
 
-function ProjectHome({ project, tweaks, onTab, onDrillTask, updateProject }) {
+function ProjectHome({ project, tweaks, onTab, onDrillTask, updateProject, onOpenApprovals, onResolveApproval }) {
   const meta = TYPE_META[project.template];
   const activeTask = project.tasks.find(t => t.id === project.selectedTaskId) || project.tasks.find(t => (t.status === 'running' || t.status === 'waiting_user') && !t.parentId);
   const layout = tweaks.homeLayout;
+  // 자료/산출물 행 클릭 → Knowledge 탭으로 이동(+해당 자료 선택). id가 없으면 탭 전환만.
+  const goToKnowledge = (id) => {
+    if (id) updateProject(p => ({ ...p, knowledge: { ...p.knowledge, selected: id } }));
+    onTab && onTab('knowledge');
+  };
 
   return (
     <div className={`phome${layout === 'preview' ? ' phome--with-preview' : ''}`}>
@@ -253,7 +259,10 @@ function ProjectHome({ project, tweaks, onTab, onDrillTask, updateProject }) {
                   <div className="approval-row__text" style={{ fontSize: 13 }}>{a.body}</div>
                   <div className="approval-row__actions">
                     {a.actions.slice(0, 2).map((act, i) => (
-                      <button key={i} className={`btn btn--sm ${i === 0 ? 'btn--primary' : ''}`}>{act}</button>
+                      <button key={i} className={`btn btn--sm ${i === 0 ? 'btn--primary' : ''}`}
+                              onClick={() => (i === 0 && onResolveApproval ? onResolveApproval(a.id) : onOpenApprovals && onOpenApprovals())}>
+                        {act}
+                      </button>
                     ))}
                   </div>
                 </div>
@@ -270,7 +279,8 @@ function ProjectHome({ project, tweaks, onTab, onDrillTask, updateProject }) {
         <div className="card card--padded">
           <div className="card__title">최근 업데이트된 자료</div>
           {(project.knowledge?.tree || []).slice(0, 5).map(k => (
-            <div key={k.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--color-line-normal-alternative)' }}>
+            <div key={k.id} className="phome__file-row" onClick={() => goToKnowledge(k.id)}
+                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--color-line-normal-alternative)', cursor: 'pointer' }}>
               <Icon name={k.type === 'folder' ? 'Folder' : 'FileText'} size={14} style={{ color: 'var(--color-label-alternative)' }} />
               <div style={{ flex: 1, font: 'var(--typo-label-1-normal)' }}>{k.name}</div>
               <div style={{ font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)' }}>{k.updated}</div>
@@ -281,7 +291,8 @@ function ProjectHome({ project, tweaks, onTab, onDrillTask, updateProject }) {
         <div className="card card--padded">
           <div className="card__title">최근 산출물</div>
           {TYPE_META[project.template] && WS_DATA.TEMPLATES.find(t => t.id === project.template).artifacts.slice(0, 4).map((a, i) => (
-            <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--color-line-normal-alternative)' }}>
+            <div key={i} className="phome__file-row" onClick={() => goToKnowledge(null)}
+                 style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--color-line-normal-alternative)', cursor: 'pointer' }}>
               <Icon name="FileText" size={14} style={{ color: 'var(--color-label-alternative)' }} />
               <div style={{ flex: 1, font: 'var(--typo-label-1-normal)' }}>{a} {i === 0 && <span className="pill pill--running" style={{ marginLeft: 6 }}>draft</span>}</div>
               <div style={{ font: 'var(--typo-caption-1)', color: 'var(--color-label-alternative)' }}>v{3 - i || 1}</div>
@@ -1240,6 +1251,8 @@ function TabRun({ task, project, updateProject, onFinish, onOpenConsole }) {
   const running = task.status === 'running';
   const currentStep = (task.steps || []).find(s => s.status === 'running');
   const currentAgent = currentStep ? getAgent(currentStep.agent) : null;
+  // S07 "남은 질문" 사용자 선택 — 화면 한정 로컬 상태(데이터 모델 무변경).
+  const [answered, setAnswered] = useSt(null);
 
   return (
     <>
@@ -1317,10 +1330,16 @@ function TabRun({ task, project, updateProject, onFinish, onOpenConsole }) {
             <div className="rpanel__section-label">남은 질문</div>
             <div style={{ padding: 12, borderRadius: 8, background: 'var(--status-waiting-soft)', color: 'var(--color-atomic-orange-40)' }}>
               <div style={{ fontWeight: 600 }}>이 챕터에서 "회사"라는 단어를 직접 쓸까요, "조직"으로 바꿀까요?</div>
-              <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-                <button className="btn btn--sm">"회사" 유지</button>
-                <button className="btn btn--sm">"조직"으로</button>
-              </div>
+              {answered ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 8, font: 'var(--typo-label-1-normal)' }}>
+                  <Icon name="Check" size={14} /> 기록됨 — {answered}
+                </div>
+              ) : (
+                <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+                  <button className="btn btn--sm" onClick={() => setAnswered('"회사" 유지')}>"회사" 유지</button>
+                  <button className="btn btn--sm" onClick={() => setAnswered('"조직"으로')}>"조직"으로</button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -1893,6 +1912,23 @@ function KnowledgeView({ project, updateProject }) {
   const selectedItem = findInTree(k.tree, selectedId);
 
   const setSelected = (id) => updateProject(p => ({ ...p, knowledge: { ...p.knowledge, selected: id } }));
+  // S08 외부 변경 충돌 해제 — 선택 자료의 sync 플래그를 해제하고 충돌 배지 카운트를 내린다.
+  const resolveConflict = () => updateProject(p => {
+    const clearTree = (nodes) => nodes.map(n => ({
+      ...n,
+      sync: n.id === selectedId ? undefined : n.sync,
+      children: n.children ? clearTree(n.children) : n.children,
+    }));
+    return {
+      ...p,
+      knowledge: {
+        ...p.knowledge,
+        detail: { ...p.knowledge.detail, [selectedId]: { ...p.knowledge.detail?.[selectedId], sync: 'synced' } },
+        tree: clearTree(p.knowledge.tree),
+      },
+      syncWarning: Math.max(0, (p.syncWarning || 0) - 1),
+    };
+  });
 
   return (
     <div className="kview">
@@ -1916,9 +1952,9 @@ function KnowledgeView({ project, updateProject }) {
               앱에서도 같은 자료 편집 중이어서 자동 덮어쓰기를 하지 않습니다.
             </div>
             <div className="kview__sync-banner-actions">
-              <button className="btn btn--sm">다시 불러오기</button>
-              <button className="btn btn--sm">비교 후 반영</button>
-              <button className="btn btn--sm">현재 편집 유지</button>
+              <button className="btn btn--sm" onClick={resolveConflict}>다시 불러오기</button>
+              <button className="btn btn--sm" onClick={resolveConflict}>비교 후 반영</button>
+              <button className="btn btn--sm" onClick={resolveConflict}>현재 편집 유지</button>
             </div>
           </div>
         )}
