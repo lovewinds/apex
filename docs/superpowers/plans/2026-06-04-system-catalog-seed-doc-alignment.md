@@ -49,7 +49,7 @@ Expected: 2 files changed.
 확정 로스터(검색 명칭, critic 통합 표기, 코딩 템플릿 인터뷰 추가)에 맞춘다.
 
 **Files:**
-- Modify: `docs/02-product-definition/03-representative-projects.md` (§3.1 lines 47–52, §3.2 lines 94–99, §3.3 lines 141–145)
+- Modify: `docs/planning/02-product-definition/03-representative-projects.md` (§3.1 lines 47–52, §3.2 lines 94–99, §3.3 lines 141–145)
 
 - [ ] **Step 1: 도서 출판(§3.1) 기본 Agent 목록 교체**
 
@@ -118,7 +118,7 @@ Expected: 2 files changed.
 Run:
 ```bash
 cd /Users/ariens/source/apex
-grep -nE "^- (조사|글 작성|장면 작성|캐릭터 점검|문체 퇴고|플롯 설계|리뷰|비평) 에이전트" docs/02-product-definition/03-representative-projects.md
+grep -nE "^- (조사|글 작성|장면 작성|캐릭터 점검|문체 퇴고|플롯 설계|리뷰|비평) 에이전트" docs/planning/02-product-definition/03-representative-projects.md
 ```
 Expected: 출력 없음 (옛 명칭이 모두 교체됨). 리스트 항목 시작(`^- `)으로 앵커링해 "비평·리뷰 에이전트" 같은 새 명칭이 오탐되지 않게 한다.
 
@@ -126,15 +126,15 @@ Expected: 출력 없음 (옛 명칭이 모두 교체됨). 리스트 항목 시�
 
 Run:
 ```bash
-grep -c "검색 에이전트" docs/02-product-definition/03-representative-projects.md
-grep -c "비평·리뷰 에이전트" docs/02-product-definition/03-representative-projects.md
+grep -c "검색 에이전트" docs/planning/02-product-definition/03-representative-projects.md
+grep -c "비평·리뷰 에이전트" docs/planning/02-product-definition/03-representative-projects.md
 ```
 Expected: 첫 명령 `3` (세 템플릿 모두), 둘째 명령 `3`.
 
 - [ ] **Step 6: 커밋**
 
 ```bash
-git add docs/02-product-definition/03-representative-projects.md
+git add docs/planning/02-product-definition/03-representative-projects.md
 git commit -m "docs(product): 대표 템플릿 기본 Agent를 확정 카탈로그 9개로 정합화
 
 검색 명칭 통일, 비평·리뷰 통합 표기, 코딩 템플릿에 인터뷰 추가.
@@ -148,7 +148,7 @@ Expected: 1 file changed.
 ### Task 2: core-concepts §7.8 카탈로그 예시를 확정 9개 로스터로 정정
 
 **Files:**
-- Modify: `docs/01-project-overview/07-core-concepts.md` (line 205 카탈로그 예시, line 220 Instance base 참조)
+- Modify: `docs/planning/01-project-overview/07-core-concepts.md` (line 205 카탈로그 예시, line 220 Instance base 참조)
 
 - [ ] **Step 1: 카탈로그 예시 줄(line 205)을 확정 로스터로 교체**
 
@@ -177,16 +177,16 @@ Expected: 1 file changed.
 Run:
 ```bash
 cd /Users/ariens/source/apex
-grep -n "9개 원본으로 시작" docs/01-project-overview/07-core-concepts.md
-grep -n "System.search@v0.1" docs/01-project-overview/07-core-concepts.md
-grep -nE "SearchAgent@v0.2|검색 에이전트 v0.2|리뷰 에이전트 v0.2" docs/01-project-overview/07-core-concepts.md
+grep -n "9개 원본으로 시작" docs/planning/01-project-overview/07-core-concepts.md
+grep -n "System.search@v0.1" docs/planning/01-project-overview/07-core-concepts.md
+grep -nE "SearchAgent@v0.2|검색 에이전트 v0.2|리뷰 에이전트 v0.2" docs/planning/01-project-overview/07-core-concepts.md
 ```
 Expected: 첫째·둘째 명령은 각각 한 줄 출력, 셋째 명령(옛 표기)은 출력 없음.
 
 - [ ] **Step 4: 커밋**
 
 ```bash
-git add docs/01-project-overview/07-core-concepts.md
+git add docs/planning/01-project-overview/07-core-concepts.md
 git commit -m "docs(concepts): §7.8 카탈로그 예시를 확정 시드 9개 로스터로 정정
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
@@ -198,7 +198,7 @@ Expected: 1 file changed.
 ### Task 3: changelog §8.3 열린 질문을 "결정"으로 표기
 
 **Files:**
-- Modify: `docs/04-changelog-concepts.md` (line 290, § 8 항목 3)
+- Modify: `docs/planning/04-changelog-concepts.md` (line 290, § 8 항목 3)
 
 - [ ] **Step 1: §8 항목 3을 결정 표기로 교체**
 
@@ -216,15 +216,15 @@ Expected: 1 file changed.
 Run:
 ```bash
 cd /Users/ariens/source/apex
-grep -n "원본 9개" docs/04-changelog-concepts.md
-grep -n "System Catalog 초기 sourcing" docs/04-changelog-concepts.md
+grep -n "원본 9개" docs/planning/04-changelog-concepts.md
+grep -n "System Catalog 초기 sourcing" docs/planning/04-changelog-concepts.md
 ```
 Expected: 첫째 명령 한 줄 출력, 둘째 명령은 한 줄(취소선 안에 원문이 남아 있음 — 정상).
 
 - [ ] **Step 3: 커밋**
 
 ```bash
-git add docs/04-changelog-concepts.md
+git add docs/planning/04-changelog-concepts.md
 git commit -m "docs(changelog): §8.3 System Catalog 초기 구성 결정 표기
 
 Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"

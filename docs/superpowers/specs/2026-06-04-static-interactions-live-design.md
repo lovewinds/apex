@@ -4,7 +4,7 @@
 - 상태: 확정 (brainstorming 승인 — Approach A)
 - 배경: 2026-06-03 실행흐름 트랙 마감 후 "프로토타입 완성도 끌어올리기" 트랙. 탐색 결과 핵심 R0 화면(Flow·Task 작업공간·Detail 흐름 편집·Agents·Result S18·Run S07·Knowledge S08·제안 콘솔 S16·실행 콘솔 S20)은 이미 `live`로 구현됨이 확인됐다. 남은 미완성은 **인터랙션처럼 보이나 동작이 연결되지 않은(`static`) 보조 요소**들이다.
 - 관련 파일: `docs/design/project-view.jsx`, `docs/design/screens.jsx`(ApprovalDrawer), `docs/design/app.jsx`(상태·핸들러), `docs/design/screen-catalog.js`(상태 배지)
-- 정합 기준: `docs/02-product-definition/06-information-architecture.md` § 프로젝트 내비게이션(Home/Flow/Knowledge + Task 하위 탭) — 본 작업은 이 R0 IA 범위 안에 머문다.
+- 정합 기준: `docs/planning/02-product-definition/06-information-architecture.md` § 프로젝트 내비게이션(Home/Flow/Knowledge + Task 하위 탭) — 본 작업은 이 R0 IA 범위 안에 머문다.
 
 ## 1. 목적과 범위
 

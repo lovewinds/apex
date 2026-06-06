@@ -2,8 +2,8 @@
 
 - 날짜: 2026-06-03
 - 상태: 확정 (brainstorming 승인)
-- 출처 열린 질문: `docs/04-changelog-concepts.md` § 8.3 ("System Catalog 초기 sourcing — MVP에 몇 개 에이전트부터 시작할지, 어떤 역할을 우선시할지")
-- 관련 정의: `docs/01-project-overview/07-core-concepts.md` § 7.8 (Agent 3계층 상속), `docs/02-product-definition/03-representative-projects.md` (3 템플릿), `docs/02-product-definition/07-template-policy.md` (Template Instance · default agent picks)
+- 출처 열린 질문: `docs/planning/04-changelog-concepts.md` § 8.3 ("System Catalog 초기 sourcing — MVP에 몇 개 에이전트부터 시작할지, 어떤 역할을 우선시할지")
+- 관련 정의: `docs/planning/01-project-overview/07-core-concepts.md` § 7.8 (Agent 3계층 상속), `docs/planning/02-product-definition/03-representative-projects.md` (3 템플릿), `docs/planning/02-product-definition/07-template-policy.md` (Template Instance · default agent picks)
 
 ## 1. 목적과 범위
 
@@ -75,9 +75,9 @@ MVP(R0)에서 **System Agent Catalog**에 미리 실어둘 원본 에이전트 �
 
 ## 6. 본문 반영 대상 (이 spec 확정 후 갱신할 문서)
 
-1. `docs/02-product-definition/03-representative-projects.md` — 3 템플릿 기본 Agent 목록을 § 4 매핑으로 정합화(검색 명칭, 코딩 템플릿 인터뷰 추가, critic 통합 표기).
-2. `docs/01-project-overview/07-core-concepts.md` § 7.8 — 카탈로그 예시 목록을 확정 9개 로스터로 정정(현재는 illustrative 예시).
-3. `docs/04-changelog-concepts.md` § 8.3 — 열린 질문을 "결정"으로 표기하고 본 spec 링크.
+1. `docs/planning/02-product-definition/03-representative-projects.md` — 3 템플릿 기본 Agent 목록을 § 4 매핑으로 정합화(검색 명칭, 코딩 템플릿 인터뷰 추가, critic 통합 표기).
+2. `docs/planning/01-project-overview/07-core-concepts.md` § 7.8 — 카탈로그 예시 목록을 확정 9개 로스터로 정정(현재는 illustrative 예시).
+3. `docs/planning/04-changelog-concepts.md` § 8.3 — 열린 질문을 "결정"으로 표기하고 본 spec 링크.
 4. (선택) `docs/design/` — 에이전트 만들기/배정 화면(S06/S17)의 카탈로그 더미 데이터를 9개 로스터로 정렬.
 
 ## 7. 성공 기준
