@@ -77,7 +77,7 @@ myspace(=apex)는 책 출판·소설 집필·개인 코딩처럼 **장기간 이
 - `docs/known-risks.md`: 알려진 장기 제약과 위험. 작업이 해당 위험과 맞닿을 때만 확인합니다.
 - `docs/verification-log.md`: 누적 검증 이력. 과거 검증 결과가 필요하거나 새 검증 이력을 추가할 때만 확인합니다.
 - `docs/doc-management.md`: 문서별 책임과 갱신 규칙. 문서 구조나 갱신 위치가 헷갈릴 때 확인합니다.
-- `docs/planning/`: 비전·제품 정의·화면 스펙·데이터 모델·런타임·API 계약 등 **기획·설계 기준**의 단일 출처. 진입점은 `docs/planning/README.md`입니다. "무엇을 왜 만드는지", 엔티티·실행 흐름·API 계약을 확인할 때 봅니다.
+- `docs/planning/`: 비전·제품 정의·화면 스펙·데이터 모델·런타임·API 계약 등 **기획·설계 기준**의 단일 출처. 진입점은 `docs/planning/README.md`입니다. "무엇을 왜 만드는지", 엔티티·실행 흐름·API 계약을 확인할 때 봅니다. 이 문서들을 고칠 때는 `docs/planning/maintenance.md`의 갱신 규칙을 따릅니다.
 - `docs/design/`: 화면 구성과 UI 흐름 프로토타입(React/JSX + `styles.css`). UI·화면 흐름 작업에서 확인합니다.
 - `docs/superpowers/`: 작업 단위 plan·spec(`plans/`, `specs/`). 특정 작업의 설계·계획 맥락이 필요할 때 봅니다.
 - 빌드/의존성/스택 변경 전에는 `docs/build-and-dependencies.md`를 먼저 확인하고, 값을 바꾸면 그 문서도 갱신합니다.

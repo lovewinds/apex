@@ -2,6 +2,8 @@
 
 myspace(=apex)의 비전·제품 정의·화면 스펙·데이터 모델·런타임·API 계약을 담은 **기획·설계 기준** 문서 묶음이다. 변하지 않는 단일 출처로, 채팅 한 턴이 아닌 프로젝트 단위로 맥락·산출물·메모리를 누적해 작업을 끌고 가는 제품을 정의한다. 진행 현황·마일스톤·작업 같은 **실행 계획**은 상위 `docs/`의 운영 문서(`project-status.md`, `current-work.md`, `milestones/`, `work-items/`)에서 본다. 프로젝트 전반 진입점은 저장소 루트의 [`AGENTS.md`](../../AGENTS.md)다.
 
+이 묶음을 **고칠 때**는 [문서 갱신 규칙](./maintenance.md)(SSOT 정합 순서·anchor↔하위 폴더·`04` 변경 이력·프로토타입 매핑·검증)을 따른다.
+
 각 번호 문서(01·02·03·05·06·07)는 **anchor**(요약 + 섹션 목차 + 링크)이고, 상세는 같은 이름의 하위 폴더(`01-project-overview/`, `02-product-definition/`, `03-wireframe-hifi-prd/` — 화면 스펙은 `03-wireframe-hifi-prd/screens/` —, `05-data-model/`, `06-runtime-execution/`, `07-backend-api/`)에 섹션별 문서로 분리되어 있다. anchor에서 전체 흐름을 훑고 필요한 섹션 문서만 펼쳐 보면 된다.
 
 ## 문서 안내

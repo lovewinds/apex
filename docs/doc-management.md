@@ -24,7 +24,7 @@
 | `docs/verification-log.md` | 누적 검증 이력 |
 | `docs/known-risks.md` | 장기 제약, 위험, 수용/완화 상태 |
 | `docs/build-and-dependencies.md` | 빌드 환경, 실행 방법, 의존성, 버전 호환성 |
-| `docs/planning/` | 비전·제품 정의·화면 스펙·데이터 모델·런타임·API 계약 등 기획·설계 기준의 단일 출처(진입: `docs/planning/README.md`) |
+| `docs/planning/` | 비전·제품 정의·화면 스펙·데이터 모델·런타임·API 계약 등 기획·설계 기준의 단일 출처(진입: `docs/planning/README.md`). 묶음을 고치는 규칙은 `docs/planning/maintenance.md` |
 | `docs/design/` | 화면 구성과 UI 흐름의 단일 기준(React/JSX 프로토타입) |
 | `docs/superpowers/` | 작업 단위 plan·spec(`plans/`, `specs/`) |
 
@@ -38,7 +38,7 @@
 - 상태 요약이나 우선순위가 바뀔 때만 `docs/project-status.md`를 갱신합니다.
 - 장기적으로 남을 제약이 새로 생기면 `docs/known-risks.md`에 추가합니다.
 - 빌드/의존성/스택(런타임, 패키징, 라이브러리 버전 등) 변경은 `docs/build-and-dependencies.md`도 함께 갱신합니다.
-- 기획·설계 기준(개념, 엔티티, 화면 스펙, API 계약)이 바뀌면 `docs/planning/`의 해당 문서를 단일 출처로 먼저 갱신한 뒤 코드/프로토타입을 맞춥니다.
+- 기획·설계 기준(개념, 엔티티, 화면 스펙, API 계약)이 바뀌면 `docs/planning/`의 해당 문서를 단일 출처로 먼저 갱신한 뒤 코드/프로토타입을 맞춥니다. 세부 규칙(SSOT 정합 순서, anchor↔하위 폴더, `04` 변경 이력, 프로토타입 매핑)은 `docs/planning/maintenance.md`를 따릅니다.
 - 장기적으로 남을 기술 결정은 필요 시 `docs/adr/` 아래 ADR로 분리하거나 해당 마일스톤 문서의 `ADR` 절에 기록합니다.
 
 ## Worktree 운영
