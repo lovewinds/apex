@@ -16,21 +16,57 @@ Phase를 만든 직후, 사용자가 그 Phase(또는 Task) 안에서 **"Task �
 
 ### 1.2 흐름
 
+> 도형: `[/평행사변형/]`=데이터(입력·산출), `[사각형]`=처리 단계, `{마름모}`=분기, **서브그래프**=복합 구조(구성 요소). API 호출은 **엣지 라벨**(`⟶API …`)이고 그 입력 데이터는 별도 노드로 분리한다.
+
 ```mermaid
 flowchart TD
-    A["Phase 생성됨<br/>(또는 Task 컨테이너)"] -->|"'Task 제안 받기'"| B["의도(자연어) 입력<br/>+ 부모 컨텍스트 수집"]
-    B --> C{"도메인/기술/제약 중<br/>둘 이상 비었나?"}
+    %% 진입 · 의도 수집
+    A(["Phase 생성됨<br/>(또는 Task 컨테이너)"])
+    A -->|"'Task 제안 받기'"| B["의도 입력 ·<br/>부모 컨텍스트 수집"]
+    B --> C{"도메인 / 기술 / 제약<br/>둘 이상 비었나?"}
+    %% 충분(메인 흐름)을 먼저 선언 → IN이 중앙 spine, 명확화 루프는 우측 삼각형으로 분리
+    C -->|"아니오 (충분)"| IN[/"CreateProposalInput ⓝ<br/>parent: ContainerRef<br/>intent: 자연어"/]
     C -->|"예 (모호)"| D["명확화 질문 1~3개"]
     D --> B
-    C -->|"아니오 (충분)"| E["⟶API createProposal()<br/>입력: CreateProposalInput"]
-    E --> F["Proposal 산출 ⓝ<br/>ProposalTask[] ·<br/>AgentInstance 후보<br/>proposal_pending"]
-    F --> G["S16 제안 검토"]
-    G -->|"수정<br/>refineProposal()<br/>→ AgentEdits 델타"| F
-    G -->|"제외"| H["ProposalTask<br/>excluded"]
-    H --> G
-    G -->|"확정<br/>confirmProposal()"| I["정식 Task (ready)<br/>+ AgentInstance<br/>+ Flow"]
+
+    %% createProposal: 입력 데이터 → API 호출 → 산출
+    IN -->|"⟶API createProposal()"| P
+
+    subgraph P["Proposal ⓝ — state: proposal_pending (초안)"]
+        direction LR
+        PT["ProposalTask[]<br/>후보 Task"]
+        AG["AgentInstance 후보<br/>base + edits"]
+        FL["Flow 후보 (DAG)"]
+        PT --> AG
+        PT --> FL
+    end
+
+    P --> G["S16 제안 검토"]
+
+    %% refineProposal: 입력 데이터 → API 호출 → 효과
+    G -->|"수정 요청"| RIN[/"RefineProposalInput ⓝ<br/>instruction: 자연어"/]
+    RIN -->|"⟶API refineProposal()"| RE["AgentEdits 델타 누적<br/>(원본 유지, 차이만)"]
+    RE --> P
+
+    %% 제외
+    G -->|"제외"| EX["해당 ProposalTask<br/>excluded = true"]
+    EX --> G
+
+    %% confirmProposal: 입력 → API 호출 → 정식 엔티티
+    G -->|"확정"| CIN[/"confirm 입력<br/>proposalId · excluded 반영"/]
+    CIN -->|"⟶API confirmProposal()"| O
+
+    subgraph O["정식 엔티티 — 영속화 (state: ready)"]
+        direction LR
+        T2["Task"]
+        AI2["AgentInstance<br/>base: CatalogRef ·<br/>edits: AgentEdits"]
+        F2["Flow"]
+    end
+
+    O --> J["캔버스 반영 ·<br/>placeholder 제거"]
+
+    %% 거부
     G -->|"전부 거부"| X["Proposal 폐기"]
-    I --> J["캔버스 반영<br/>placeholder 제거"]
 ```
 
 ### 1.3 상태 전이 (제안 → 정식)
