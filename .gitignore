@@ -1,0 +1,8 @@
+# OS files
+.DS_Store
+
+# Local tool artifacts and notes
+.claude
+.claude/
+.codex
+.codex/
