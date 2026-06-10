@@ -6,21 +6,25 @@
 
 ## Active Sessions
 
+현재 활성 병렬 세션 없음.
+
 | Task | Worktree | Branch | Owner | Status | Last Verification |
 |------|----------|--------|-------|--------|-------------------|
-| [로컬 노트 앱 예시 — 기능 단위 Phase 시나리오](work-items/design-note-app-scenario.md) | `../apex.worktrees/design-note-app-scenario` | `task/design-note-app-scenario` | Claude Code 세션 | Ready to Merge | 2026-06-10 headless 렌더 확인 |
+| — | — | — | — | — | — |
 
 ## Integration Queue
 
 | Task | Branch | Required Before Merge | Status |
 |------|--------|-----------------------|--------|
-| 로컬 노트 앱 예시 — 기능 단위 Phase 시나리오 | `task/design-note-app-scenario` | `task/design-conversation-first-layout` 선행 병합 (기준 커밋 `3fb7a3b`가 그 HEAD) | Waiting |
+| 대화 중심 레이아웃 + 노트 앱 시나리오 (`05fcd07` rebase 통합) | `task/design-conversation-first-layout` | — | Waiting (main 통합 대기) |
 
 ## Conflict Watch
 
+활성 충돌 주의 영역 없음. (`task/design-note-app-scenario`의 data.js 충돌은 rebase 통합(`05fcd07`)에서 해소 — 상세는 [work-items/design-note-app-scenario.md](work-items/design-note-app-scenario.md).)
+
 | Area | Owner Task | Notes |
 |------|------------|-------|
-| `docs/design/data.js` | design-note-app-scenario | 메인 체크아웃(`task/design-conversation-first-layout`)에 data.js·minimap.jsx·styles.css 미커밋 변경 존재(2026-06-10 확인). 선행: conversation-first-layout 정리·커밋 → 후행: 본 태스크 병합 시 p-coding 절 충돌 조정. |
+| — | — | — |
 
 ## Worktree Convention
 

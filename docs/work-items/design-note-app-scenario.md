@@ -9,7 +9,7 @@
 - Worktree: `../apex.worktrees/design-note-app-scenario`
 - Branch: `task/design-note-app-scenario` (기준 커밋 `3fb7a3b` = `task/design-conversation-first-layout` HEAD)
 - Owner: Claude Code 세션 (사용자: Jiwan Kim)
-- Status: `Ready to Merge`
+- Status: `Merged` (2026-06-10, `task/design-conversation-first-layout`에 rebase(ff) 통합 — data.js 커밋 `05fcd07`)
 
 ## Goal
 
@@ -46,9 +46,10 @@
 | 2026-06-10 | `12-prototype-content.md` §12.1·12.2·12.7 갱신 — 기능 단위 Phase 명명 원칙 + 중간 구현 Phase 3개 예시 | grep "마일스톤 1" → docs/design·03-wireframe-hifi-prd 0건 |
 | 2026-06-10 | `data.js` p-coding 절 갱신 — 5-Phase, Task 11개(c3 result 객체, c9 steps·병렬 그룹), 대화 5건, 승인·지식 정합화 | `node --check` OK |
 | 2026-06-10 | headless Chrome 렌더 검증 | `apex-myspace.html` p-coding: rail 미니맵 5 Phase(2/2·4/4·2/4·0/0·0/1), 분류 코드 리뷰 running+병렬 태그, Phase 확정·Container Loop 진입 대화 메시지 표시, 페이지 콘솔 에러 0. `apex-screens.html` 렌더 정상, Uncaught 0 |
+| 2026-06-10 | `task/design-conversation-first-layout`에 rebase 방식으로 통합(머지 커밋 없음, data.js 커밋 `05fcd07`) — data.js p-coding 절 충돌을 시나리오 본문 + `402ce97` 구조 변경(minimapStyle 제거, Phase/Task `updated` 상대시간) 결합으로 해소 | `node --check` OK, 충돌 마커 0, grep "마일스톤 1·minimapStyle" 0건, headless 렌더(통합 미니맵)에서 5 Phase·상대시간·병렬 그룹 확인 |
 
 ## Completion Notes
 
 - 변경 요약: p-coding 구현 Phase를 "마일스톤 1" 순번 대신 기능 이름(노트 인덱싱 done / 태그 자동 분류 active / 요약·검색 not_started)으로 재구성. 구현→리뷰→디버깅은 Phase 내부 Task 사이클로. 기획 예시(§12.1·12.2·12.7)와 프로토타입 데이터 동기화.
 - 남은 후속 작업: 코딩 템플릿 정의(`TEMPLATES.coding.flow`, `02-product-definition/03-representative-projects.md` §3.3)는 범위 외로 유지 — 템플릿 흐름('마일스톤 구현/코드 리뷰/디버깅' Phase 분리)을 새 원칙에 맞출지는 별도 결정 필요.
-- 통합 시 주의점: `task/design-conversation-first-layout` 병합 후 통합. 메인 체크아웃의 data.js 미커밋 변경과 충돌 조정 필요할 수 있음.
+- 통합 시 주의점: `task/design-conversation-first-layout`에 rebase 통합 완료 — 이후 main 통합은 그 브랜치 단위로 진행. main 통합 시 `docs/verification-log.md`에 검증 1줄 기록.
