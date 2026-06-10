@@ -107,6 +107,7 @@ const PROJECTS = [
     id: 'p-essay',
     name: '개인 에세이 출판',
     template: 'publishing',
+    minimapStyle: 'timeline',
     favorite: true,
     goal: '일과 창작을 병행하는 경험을 바탕으로 에세이 초고를 완성한다.',
     stage: '1장 초안 작성',
@@ -166,6 +167,8 @@ const PROJECTS = [
           reviser: { source: 'template', inherited: false, edits: { add: [], replace: [], remove: [] } },
         },
         x: 600, y: 80, agents: ['writer', 'critic', 'reviser'],
+        // 병렬 Agent 그룹(미니맵 시각화 데모): 작성 단독 → 비평·퇴고 병렬.
+        agentGroups: [['writer'], ['critic', 'reviser']],
         objective: '전체 구성과 1장 세부 내용을 바탕으로 1장 초안을 만든다.',
         inputs: ['전체 도서 구성', '1장 세부 내용', '독자와 기획 의도'],
         outputs: ['chapter-01 draft', '비평 메모', '퇴고 안'],
@@ -250,12 +253,37 @@ const PROJECTS = [
         inputs: ['전체 도서 구성'], outputs: ['출판 체크리스트'],
         steps: [], approvals: 0,
       },
+      // ── 이후 챕터(ph4): 서로 의존 없는 병렬 Task → 미니맵에서 fork로 표시 ──
+      {
+        id: 't7', title: '2장 초안 작성', status: 'not_started', phaseId: 'ph4',
+        x: 600, y: 440, agents: ['writer'],
+        objective: '2장 초안을 작성한다.',
+        inputs: ['전체 도서 구성'], outputs: ['chapter-02 draft'],
+        steps: [], approvals: 0,
+      },
+      {
+        id: 't8', title: '3장 초안 작성', status: 'not_started', phaseId: 'ph4',
+        x: 860, y: 440, agents: ['writer'],
+        objective: '3장 초안을 작성한다.',
+        inputs: ['전체 도서 구성'], outputs: ['chapter-03 draft'],
+        steps: [], approvals: 0,
+      },
     ],
     edges: [
       ['t1', 't2'], ['t2', 't3'], ['t3', 't4'], ['t4', 't5'],
       ['t2', 't6'],
     ],
     selectedTaskId: 't3',
+    // 기획 대화(Container Loop) — 대화로 Phase/Task가 도출된 흐름. 마지막은 2장 자식 Task 제안.
+    conversation: [
+      { id: 'cm1', role: 'user',      text: '일과 창작을 병행한 경험을 에세이 한 권으로 정리하고 싶어요.', ts: '3일 전' },
+      { id: 'cm2', role: 'architect', text: '좋아요. 기획 정리 → 전체 구성 설계 → 1장 집필 순서로 단계를 잡았어요. 먼저 기획부터 정리할게요.', ts: '3일 전' },
+      { id: 'cm3', role: 'architect', text: '기획 정리와 전체 구성 설계를 마쳤어요. 전체 8장 구성으로 확정했고, 지금은 1장 집필 단계예요.', ts: '2일 전' },
+      { id: 'cm4', role: 'user',      text: '1장 초안 작업을 진행해줘.', ts: '어제' },
+      { id: 'cm5', role: 'architect', text: '1장 초안 작성 Task를 만들었어요. 작성·비평·퇴고 에이전트가 참여하고, 지금 초안 작성이 진행 중이에요. 우측 그래프의 노드를 누르면 그 Task의 진행 대화를 볼 수 있어요.', ts: '어제', taskIds: ['t3'] },
+      { id: 'cm6', role: 'user',      text: '2장도 미리 준비하자. 인터뷰 → 사례 조사 → 초안·비평으로 묶어줘.', ts: '방금' },
+      { id: 'cm7', role: 'architect', kind: 'proposal', text: '2장 집필을 위한 자식 Task 3개를 제안했어요. 아래에서 검토하고 확정하세요.', ts: '방금', proposalRef: 'PROPOSAL_DEMO', phaseId: 'ph3', taskIds: ['tP'] },
+    ],
     approvals: [
       {
         id: 'a1',
@@ -317,6 +345,7 @@ const PROJECTS = [
     id: 'p-novel',
     name: '도시 판타지 중편',
     template: 'novel',
+    minimapStyle: 'cards',
     favorite: false,
     goal: '세계관과 인물 설정을 고정하고 1막 장면 초안을 작성한다.',
     stage: '플롯 점검 대기',
@@ -340,6 +369,11 @@ const PROJECTS = [
     ],
     edges: [['n1','n2'],['n2','n3'],['n3','n4'],['n3','n5'],['n4','n6']],
     selectedTaskId: 'n3',
+    conversation: [
+      { id: 'nm1', role: 'user',      text: '도시 판타지 중편을 쓰려고 해요. 세계관부터 잡아줘.', ts: '5일 전' },
+      { id: 'nm2', role: 'architect', text: '작품 기획과 세계관·인물 설정을 먼저 고정했어요. 지금은 플롯 단계예요.', ts: '3일 전' },
+      { id: 'nm3', role: 'architect', text: '플롯 설계 Task가 사용자 답변을 기다리고 있어요. 1막에서 강민과의 충돌 시점을 언제로 둘지 골라주세요.', ts: '어제', taskIds: ['n3'] },
+    ],
     approvals: [],
     knowledge: {
       tree: [
@@ -374,6 +408,7 @@ const PROJECTS = [
     id: 'p-coding',
     name: '로컬 노트 자동 정리 앱',
     template: 'coding',
+    minimapStyle: 'rail',
     favorite: true,
     goal: 'Markdown 노트를 태그와 요약 기준으로 정리하는 desktop utility를 만든다.',
     stage: '마일스톤 1 구현 점검',
@@ -390,12 +425,16 @@ const PROJECTS = [
       { id: 'c1', title: '요구사항 정리',     status: 'completed', phaseId: 'phc1', x: 80,   y: 80, agents: ['coder', 'critic'] },
       { id: 'c2', title: '기술 설계',         status: 'completed', phaseId: 'phc1', x: 340,  y: 80, agents: ['coder'] },
       { id: 'c3', title: '마일스톤 1 구현',   status: 'completed', phaseId: 'phc2', x: 600,  y: 80, agents: ['coder'] },
-      { id: 'c4', title: '코드 리뷰',         status: 'running',   phaseId: 'phc2', x: 860,  y: 80, agents: ['critic', 'coder'] },
+      { id: 'c4', title: '코드 리뷰',         status: 'running',   phaseId: 'phc2', x: 860,  y: 80, agents: ['critic', 'coder'], agentGroups: [['critic', 'coder']] },
       { id: 'c5', title: '디버깅',           status: 'pending',  phaseId: 'phc2', x: 1120, y: 80, agents: ['debugger'] },
       { id: 'c6', title: '릴리스 정리',       status: 'pending',  phaseId: 'phc3', x: 1120, y: 260, agents: ['coder', 'critic'] },
     ],
     edges: [['c1','c2'],['c2','c3'],['c3','c4'],['c4','c5'],['c5','c6'],['c4','c6']],
     selectedTaskId: 'c4',
+    conversation: [
+      { id: 'cc1', role: 'user',      text: 'Markdown 노트를 태그·요약으로 정리하는 데스크톱 앱을 만들래.', ts: '7일 전' },
+      { id: 'cc2', role: 'architect', text: '요구사항 정리와 기술 설계를 마치고 마일스톤 1(인덱싱·태그)을 구현했어요. 지금은 코드 리뷰가 진행 중이에요.', ts: '3시간 전', taskIds: ['c4'] },
+    ],
     approvals: [
       {
         id: 'ca1',

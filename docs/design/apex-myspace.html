@@ -22,11 +22,13 @@
   <script type="text/babel" src="modals.jsx"></script>
   <script type="text/babel" src="project-view.jsx"></script>
   <script type="text/babel" src="proposal.jsx"></script>
+  <script type="text/babel" src="conversation.jsx"></script>
+  <script type="text/babel" src="minimap.jsx"></script>
   <script type="text/babel" src="app.jsx"></script>
 
   <script type="text/babel" data-presets="env,react">
     const tryMount = () => {
-      if (window.App && window.TweaksPanel && window.Icon && window.AddTaskModal) {
+      if (window.App && window.TweaksPanel && window.Icon && window.AddTaskModal && window.ConversationView && window.PhaseTaskMinimap) {
         const root = ReactDOM.createRoot(document.getElementById('root'));
         root.render(<App />);
       } else {

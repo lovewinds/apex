@@ -279,6 +279,11 @@ function App({ initialState, embedded } = {}) {
   // Runtime-added agents (per-project agent library). Keyed by project id.
   const [extraAgents, setExtraAgents] = useState({});
 
+  // 대화 중심 셸(conversation.jsx) — 중앙 대화의 컨텍스트(선택 Task)와 우측 미니맵 열림 상태.
+  // convTaskId === null → 기획 대화 / <taskId> → 그 Task의 에이전트 대화.
+  const [convTaskId, setConvTaskId] = useState(null);
+  const [minimapOpen, setMinimapOpen] = useState(true);
+
   const selectedProject = projects.find(p => p.id === selectedProjectId);
 
   const totalApprovals = projects.reduce((sum, p) => sum + (p.approvals?.length || 0), 0);
@@ -288,6 +293,7 @@ function App({ initialState, embedded } = {}) {
     setSelectedProjectId(id);
     setView('project');
     setProposal(null);
+    setConvTaskId(null);   // 프로젝트 진입 시 기획 대화로
     setNav(n => ({ tab: n.tab === 'home' ? 'home' : 'flow', taskPath: [], mode: null }));
   };
 
@@ -437,6 +443,38 @@ function App({ initialState, embedded } = {}) {
     messages: [...p.messages, { role: 'system', text: '제안을 다시 구성했어요. 다시 검토해 주세요.' }],
   }));
 
+  // ── 대화 셸 인라인 액션 (conversation.jsx) ──
+  // 기획 대화의 인라인 제안 카드 "확정" — PROPOSAL_DEMO를 정식 Task로 승격하고 placeholder(tP) 제거.
+  const confirmInlineProposal = () => {
+    if (!selectedProject) return;
+    const demo = WS_DATA.PROPOSAL_DEMO;
+    const base = Date.now();
+    const newTasks = demo.tasks.filter(t => !t.excluded).map((t, i) => ({
+      id: 'pt-' + base + '-' + i,
+      title: t.name, status: 'ready', phaseId: demo.phaseId,
+      x: 80 + i * 260, y: 440,
+      agents: t.agents.map(a => a.agentId),
+      agentMeta: Object.fromEntries(t.agents.map(a => [a.agentId, { source: 'proposal', inherited: false, edits: a.edits }])),
+      objective: t.objective || '',
+      inputs: [], outputs: [], steps: [], approvals: 0,
+    }));
+    updateProject(selectedProject.id, p => ({
+      ...p,
+      tasks: [...p.tasks.filter(t => t.id !== demo.containerId), ...newTasks],
+    }));
+  };
+
+  // Task 대화의 결과 카드 "확정" — Task를 completed로, result.state를 confirmed로.
+  const confirmInlineResult = (taskId) => {
+    if (!selectedProject) return;
+    updateProject(selectedProject.id, p => ({
+      ...p,
+      tasks: p.tasks.map(t => t.id === taskId
+        ? { ...t, status: 'completed', result: { ...(t.result || buildResultFor(t)), state: 'confirmed' } }
+        : t),
+    }));
+  };
+
   // ── S17 Agent 편집 drawer 진입 ──
 
   const openProposalAgentEditor = (taskId, inst) => setAgentEditor({
@@ -511,12 +549,15 @@ function App({ initialState, embedded } = {}) {
     }));
   };
 
+  // 대화 중심 셸은 라이브 앱(initialState 없음)에서만. 스크린 카탈로그(initialState)는 기존 ProjectView 유지.
+  const useConvShell = view === 'project' && !!selectedProject && !initialState;
+
   return (
     <div className="app">
       <TopBar approvalCount={totalApprovals}
               syncWarnings={totalSync}
               onApprovalClick={() => setApprovalOpen(true)} />
-      <div className="shell">
+      <div className={`shell${useConvShell ? ' shell--conversation' : ''}${useConvShell && !minimapOpen ? ' is-minimap-collapsed' : ''}`}>
         <Sidebar projects={projects}
                  selectedId={selectedProjectId}
                  view={view}
@@ -537,7 +578,25 @@ function App({ initialState, embedded } = {}) {
             onCreate={handleCreateProject} />
         )}
 
-        {view === 'project' && selectedProject && (
+        {view === 'project' && selectedProject && (useConvShell ? (
+          <>
+            <ConversationView
+              project={selectedProject}
+              activeTaskId={convTaskId}
+              onSelectTask={setConvTaskId}
+              onClearTask={() => setConvTaskId(null)}
+              onConfirmProposal={confirmInlineProposal}
+              onConfirmResult={confirmInlineResult}
+              minimapOpen={minimapOpen}
+              onToggleMinimap={() => setMinimapOpen(o => !o)} />
+            <PhaseTaskMinimap
+              project={selectedProject}
+              activeTaskId={convTaskId}
+              onSelectTask={setConvTaskId}
+              onClearTask={() => setConvTaskId(null)}
+              onToggle={() => setMinimapOpen(o => !o)} />
+          </>
+        ) : (
           <ProjectView
             project={selectedProject}
             extraAgentIds={extraAgents[selectedProject.id] || []}
@@ -564,7 +623,7 @@ function App({ initialState, embedded } = {}) {
             onResolveApproval={(apprId) => updateProject(selectedProject.id, p => ({ ...p, approvals: p.approvals.filter(a => a.id !== apprId), waiting: Math.max(0, p.waiting - 1) }))}
             initialRightTab={initialState?.rightTab}
             updateProject={(updater) => updateProject(selectedProject.id, updater)} />
-        )}
+        ))}
       </div>
 
       <ApprovalDrawer
