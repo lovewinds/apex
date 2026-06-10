@@ -1,10 +1,11 @@
-// 우측 미니맵 — 프로젝트별로 다른 스타일을 적용해 비교한다.
-// 래퍼 PhaseTaskMinimap이 project.minimapStyle(+헤더 토글)에 따라 4종 렌더러를 위임한다:
-//   dag(베이스라인, 위치기반 SVG) · timeline(S1) · cards(S2) · rail(S3)
+// 우측 미니맵 — 단일 통합 뷰(레일 기반).
+// 래퍼 PhaseTaskMinimap이 좌측 레일(Phase 상태색 바) + Phase 목록을 렌더한다.
 //
-// 모든 새 스타일(S1/S2/S3)이 공통 내장하는 정보구조:
-//   ① 브레드크럼 Project ▸ Phase ▸ Task  ② Phase 목록 + 진행도, 현재 Phase만 펼침(포커스)
-//   ③ 병렬 표현 — Task: 실행중 뚜렷/예정 흐림/완료 체크/제안 고스트, 병렬 Agent는 배경색 그룹
+// 정보구조:
+//   ① 브레드크럼 Project ▸ Phase ▸ Task
+//   ② Phase: 상태색 레일 바 + 이름 + 진행도 + 마지막 활동 롤업 시간. 현재 Phase만 펼침(포커스).
+//   ③ Task: 펼치기 전 1행(글리프·제목·Agent dot 우측·상대시간). 포커스 Task만 펼쳐 병렬 Agent 그룹 + Result.
+//   ④ 상대시간(어제·2분 전): Phase=롤업, Task=완료/업데이트. 예정·제안 Task는 생략.
 //
 // 동작 계약: Task 클릭 → onSelectTask(id) / Phase·brc·ghost 클릭 → onClearTask()
 // 전역 충돌 회피: 고유 별칭 mm* 사용(app.jsx useState…, conversation.jsx cv…, project-view.jsx useSt…).
@@ -33,7 +34,7 @@ function mmAgentGroups(task) {
   }).filter(g => g.agents.length);
 }
 
-// 컨텍스트 인지형 view-model — S1/S2/S3 공통 소비.
+// 컨텍스트 인지형 view-model — 통합 렌더러가 소비.
 function buildMinimapVM(project, activeTaskId) {
   const phases = [...(project.phases || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
   const tasks = project.tasks || [];
@@ -107,6 +108,10 @@ function MmDots({ task }) {
     </span>
   );
 }
+// 완료/최근 업데이트 상대시간 — 흐린 색. 없으면(예정·제안 Task) 렌더하지 않음.
+function MmTime({ when }) {
+  return when ? <span className="mm-time">{when}</span> : null;
+}
 // 포커스(확장) 뷰: 상태는 Task와 동일한 글리프, 에이전트 식별색은 '이름'에만.
 function MmAgentMini({ a }) {
   const cls = a.status === 'done' ? 'completed' : a.status === 'running' ? 'running' : 'pending';
@@ -144,239 +149,60 @@ function mmPick(tv, onSelectTask, onClearTask) {
   if (tv.task.status === 'proposal_pending') onClearTask(); else onSelectTask(tv.task.id);
 }
 
-// ─────────────── S1: 포커스 타임라인 ───────────────
-function MinimapTimeline({ vm, onSelectTask, onClearTask, onTogglePhase }) {
-  return (
-    <div className="mm-tl">
-      <MinimapBreadcrumb bc={vm.breadcrumb} onClearTask={onClearTask} />
-      {vm.phases.map(pr => (
-        <div key={pr.phase.id} className={`mm-tl__phase${pr.expanded ? ' is-open' : ''}`}>
-          <div className="mm-tl__phase-row" onClick={() => onTogglePhase(pr.phase.id)}>
-            <Icon name={pr.expanded ? 'ChevronDown' : 'ChevronRight'} size={12} className="mm-chev" />
-            <span className={`mglyph mglyph--phase mglyph--phase-${pr.phaseCls}`} />
-            <span className="mm-tl__phase-name">{pr.phase.name}</span>
-            <MmProgress progress={pr.progress} />
-          </div>
-          {pr.expanded && (
-            <div className="mm-tl__tasks">
-              {pr.tasks.map(tv => <MmTimelineTask key={tv.task.id} tv={tv} onSelectTask={onSelectTask} onClearTask={onClearTask} />)}
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-function MmTimelineTask({ tv, onSelectTask, onClearTask, depth = 0 }) {
-  return (
-    <>
-      <div className={`mm-tl__task is-${tv.emphasis}${tv.isSelected ? ' is-selected' : ''}`}
-           style={{ paddingLeft: 8 + depth * 16 }}
-           onClick={() => mmPick(tv, onSelectTask, onClearTask)}>
-        <MmGlyph cls={tv.cls} running={tv.emphasis === 'running'} />
-        <span className="mm-tl__task-name">{tv.task.title}</span>
-        <MmDots task={tv.task} />
-      </div>
-      {tv.isFocus && (tv.agentGroups.length > 0 || tv.hasResult) && (
-        <div className="mm-tl__detail" style={{ marginLeft: 8 + depth * 16 }}>
-          <MmAgentGroups groups={tv.agentGroups} />
-          <MmResultChip tv={tv} />
-        </div>
-      )}
-      {tv.children.map(c => <MmTimelineTask key={c.task.id} tv={c} onSelectTask={onSelectTask} onClearTask={onClearTask} depth={depth + 1} />)}
-    </>
-  );
-}
-
-// ─────────────── S2: 컨텍스트 카드 스택 ───────────────
-function MinimapCards({ vm, onSelectTask, onClearTask, onTogglePhase }) {
-  return (
-    <div className="mm-cards">
-      <MinimapBreadcrumb bc={vm.breadcrumb} onClearTask={onClearTask} />
-      {vm.phases.map(pr => (
-        <div key={pr.phase.id} className="mm-cards__phase">
-          <div className="mm-cards__phase-head" onClick={() => onTogglePhase(pr.phase.id)}>
-            <Icon name={pr.expanded ? 'ChevronDown' : 'ChevronRight'} size={13} />
-            <span className={`mglyph mglyph--phase mglyph--phase-${pr.phaseCls}`} />
-            <span className="mm-cards__phase-name">{pr.phase.name}</span>
-            <MmProgress progress={pr.progress} />
-          </div>
-          {pr.expanded && (
-            <div className="mm-cards__grid">
-              {pr.tasks.map(tv => <MmTaskCard key={tv.task.id} tv={tv} onSelectTask={onSelectTask} onClearTask={onClearTask} />)}
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+// ─────────────── Task 카드: 펼치기 전 1행, 포커스 시 본문 확장 ───────────────
 function MmTaskCard({ tv, onSelectTask, onClearTask }) {
+  const showBody = tv.isFocus && (tv.agentGroups.length > 0 || tv.hasResult);
   return (
-    <div className={`mm-card is-${tv.emphasis}${tv.isSelected ? ' is-selected' : ''}`}
+    <div className={`mm-card is-${tv.emphasis}${tv.isSelected ? ' is-selected' : ''}${tv.isFocus ? ' is-focus' : ''}`}
          onClick={() => mmPick(tv, onSelectTask, onClearTask)}>
       <div className="mm-card__head">
         <MmGlyph cls={tv.cls} running={tv.emphasis === 'running'} />
         <span className="mm-card__title">{tv.task.title}</span>
+        <MmTime when={tv.task.updated} />
+        <MmDots task={tv.task} />
       </div>
-      {tv.isFocus ? (
-        <>
+      {showBody && (
+        <div className="mm-card__body">
           <MmAgentGroups groups={tv.agentGroups} />
           <MmResultChip tv={tv} />
-        </>
-      ) : <MmDots task={tv.task} />}
+        </div>
+      )}
     </div>
   );
 }
 
-// ─────────────── S3: 레일 + 병렬 레인 ───────────────
+// ─────────────── 통합 렌더러: 레일 + 1행 Task ───────────────
 function MinimapRail({ vm, onSelectTask, onClearTask, onTogglePhase }) {
   return (
     <div className="mm-rail">
       <MinimapBreadcrumb bc={vm.breadcrumb} onClearTask={onClearTask} />
-      {vm.phases.map(pr => {
-        const doing = pr.tasks.filter(t => t.emphasis === 'running' || t.emphasis === 'done');
-        const planned = pr.tasks.filter(t => t.emphasis === 'upcoming' || t.emphasis === 'proposal');
-        return (
-          <div key={pr.phase.id} className={`mm-rail__phase${pr.expanded ? ' is-open' : ''}`}>
-            <span className={`mm-rail__bar is-${pr.phaseCls}`} />
-            <div className="mm-rail__content">
-              <div className="mm-rail__phase-head" onClick={() => onTogglePhase(pr.phase.id)}>
-                <Icon name={pr.expanded ? 'ChevronDown' : 'ChevronRight'} size={12} className="mm-chev" />
-                <span className="mm-rail__phase-name">{pr.phase.name}</span>
-                <MmProgress progress={pr.progress} />
-              </div>
-              {pr.expanded && (
-                <div className="mm-rail__lanes">
-                  <div className="mm-rail__lane">
-                    <div className="mm-rail__lane-head">진행 · 완료</div>
-                    {doing.length ? doing.map(tv => <MmTaskCard key={tv.task.id} tv={tv} onSelectTask={onSelectTask} onClearTask={onClearTask} />)
-                      : <div className="mm-rail__empty">—</div>}
-                  </div>
-                  <div className="mm-rail__lane mm-rail__lane--planned">
-                    <div className="mm-rail__lane-head">예정 · 병렬</div>
-                    {planned.length ? planned.map(tv => <MmTaskCard key={tv.task.id} tv={tv} onSelectTask={onSelectTask} onClearTask={onClearTask} />)
-                      : <div className="mm-rail__empty">—</div>}
-                  </div>
-                </div>
-              )}
+      {vm.phases.map(pr => (
+        <div key={pr.phase.id} className={`mm-rail__phase${pr.expanded ? ' is-open' : ''}`}>
+          <span className={`mm-rail__bar is-${pr.phaseCls}`} />
+          <div className="mm-rail__content">
+            <div className="mm-rail__phase-head" onClick={() => onTogglePhase(pr.phase.id)}>
+              <Icon name={pr.expanded ? 'ChevronDown' : 'ChevronRight'} size={12} className="mm-chev" />
+              <span className="mm-rail__phase-name">{pr.phase.name}</span>
+              {pr.phase.updated && <span className="mm-time">{pr.phase.updated}</span>}
+              <MmProgress progress={pr.progress} />
             </div>
+            {pr.expanded && (
+              <div className="mm-rail__tasks">
+                {pr.tasks.map(tv => <MmTaskCard key={tv.task.id} tv={tv} onSelectTask={onSelectTask} onClearTask={onClearTask} />)}
+              </div>
+            )}
           </div>
-        );
-      })}
+        </div>
+      ))}
     </div>
   );
 }
 
-// ─────────────── dag(베이스라인) — 위치기반 SVG ───────────────
-const MM_ROW_H = 46, MM_PAD_TOP = 18, MM_SPINE_X = 20, MM_LANE_W = 22;
-
-function buildMinimapModel(project) {
-  const phases = [...(project.phases || [])].sort((a, b) => (a.order || 0) - (b.order || 0));
-  const tasks = project.tasks || [];
-  const edges = project.edges || [];
-  const childrenOf = tid => tasks.filter(t => t.parentId === tid);
-  const topByPhase = pid => tasks.filter(t => t.phaseId === pid && !t.parentId && t.status !== 'proposal_pending');
-  const ghostByPhase = pid => tasks.filter(t => t.phaseId === pid && !t.parentId && t.status === 'proposal_pending');
-  const rows = [], nodeById = {};
-  const push = n => {
-    n.row = rows.length;
-    n.y = MM_PAD_TOP + n.row * MM_ROW_H + MM_ROW_H / 2;
-    n.x = MM_SPINE_X + n.lane * MM_LANE_W;
-    rows.push(n); nodeById[n.key] = n;
-  };
-  phases.forEach(ph => {
-    push({ key: 'phase:' + ph.id, type: 'phase', ref: ph, lane: 0, phaseId: ph.id });
-    const emit = (t, lane) => { push({ key: t.id, type: 'task', ref: t, lane, phaseId: ph.id }); childrenOf(t.id).forEach(c => emit(c, Math.min(lane + 1, 3))); };
-    topByPhase(ph.id).forEach(t => emit(t, 1));
-    ghostByPhase(ph.id).forEach(t => emit(t, 1));
-  });
-  const edgeList = [];
-  const phaseNodes = rows.filter(n => n.type === 'phase');
-  for (let i = 0; i < phaseNodes.length - 1; i++) edgeList.push({ kind: 'spine', from: phaseNodes[i], to: phaseNodes[i + 1] });
-  rows.filter(n => n.type === 'task').forEach(n => {
-    const t = n.ref;
-    if (t.parentId && nodeById[t.parentId]) { edgeList.push({ kind: 'child', from: nodeById[t.parentId], to: n }); return; }
-    const preds = edges.filter(([, b]) => b === t.id).map(([a]) => a).map(id => nodeById[id]).filter(p => p && p.type === 'task' && p.ref.phaseId === t.phaseId);
-    if (preds.length) preds.forEach(p => edgeList.push({ kind: preds.length > 1 ? 'merge' : 'branch', from: p, to: n }));
-    else { const ph = nodeById['phase:' + t.phaseId]; if (ph) edgeList.push({ kind: 'branch', from: ph, to: n }); }
-  });
-  return { rows, edges: edgeList, height: MM_PAD_TOP * 2 + rows.length * MM_ROW_H };
-}
-function mmEdgePath(e) {
-  const { x: fx, y: fy } = e.from, { x: tx, y: ty } = e.to;
-  if (e.kind === 'spine') return `M${fx},${fy} L${tx},${ty}`;
-  const my = (fy + ty) / 2;
-  return `M${fx},${fy} C${fx},${my} ${tx},${my} ${tx},${ty}`;
-}
-function mmEdgeStroke(e) {
-  if (e.to.type === 'task' && e.to.ref.status === 'proposal_pending') return { stroke: 'var(--accent-novel)', width: 1.5, dash: '3 3', opacity: 0.6 };
-  if (e.kind === 'spine') return { stroke: 'var(--color-label-assistive)', width: 2, opacity: 0.9 };
-  if (e.kind === 'child') return { stroke: 'rgba(112,115,124,0.28)', width: 1.5, opacity: 1 };
-  if (e.kind === 'merge') return { stroke: 'var(--color-primary-normal)', width: 1.5, opacity: 0.5 };
-  return { stroke: 'rgba(112,115,124,0.4)', width: 1.5, opacity: 1 };
-}
-function MinimapDag({ project, activeTaskId, onSelectTask, onClearTask }) {
-  const model = mmMemo(() => buildMinimapModel(project), [project.phases, project.tasks, project.edges]);
-  const handleClick = n => {
-    if (n.type === 'phase' || n.ref.status === 'proposal_pending') onClearTask();
-    else onSelectTask(n.ref.id);
-  };
-  return (
-    <>
-      <div className="minimap__canvas" style={{ height: model.height }}>
-        <svg className="minimap__edges" width="100%" height={model.height}>
-          {model.edges.map((e, i) => {
-            const s = mmEdgeStroke(e);
-            return <path key={i} d={mmEdgePath(e)} fill="none" stroke={s.stroke} strokeWidth={s.width} strokeDasharray={s.dash || 'none'} opacity={s.opacity} />;
-          })}
-        </svg>
-        {model.rows.map(n => {
-          if (n.type === 'phase') {
-            const pcls = mmPhaseCls(n.ref.status);
-            return (
-              <div key={n.key} className="mnode mnode--phase" style={{ top: n.y - MM_ROW_H / 2, left: n.x - 8 }} onClick={() => handleClick(n)}>
-                <span className={`mglyph mglyph--phase mglyph--phase-${pcls}`} />
-                <span className="mnode__body"><span className="mnode__label mnode__label--phase">{n.ref.name}</span><StatusPill status={n.ref.status} /></span>
-              </div>
-            );
-          }
-          const t = n.ref, cls = mmGlyphCls(t.status), selected = t.id === activeTaskId;
-          return (
-            <div key={n.key} className={`mnode mnode--task${selected ? ' is-selected' : ''}`} style={{ top: n.y - MM_ROW_H / 2, left: n.x - 7 }} onClick={() => handleClick(n)} title={t.objective || t.title}>
-              <MmGlyph cls={cls} running={t.status === 'running'} />
-              <span className="mnode__body"><span className="mnode__label">{t.title}</span><MmDots task={t} /></span>
-            </div>
-          );
-        })}
-      </div>
-      <div className="minimap__legend">
-        <span className="minimap__leg"><span className="mglyph mglyph--phase" /> Phase</span>
-        <span className="minimap__leg"><MmGlyph cls="completed" /> 완료</span>
-        <span className="minimap__leg"><span className="mglyph mglyph--running" /> 실행</span>
-        <span className="minimap__leg"><span className="mglyph mglyph--pending" /> 대기</span>
-        <span className="minimap__leg"><span className="mglyph mglyph--proposal" /> 제안</span>
-      </div>
-    </>
-  );
-}
-
-// ─────────────── 래퍼: 스타일 선택 + 토글 ───────────────
-const MM_STYLES = {
-  dag:      { label: 'DAG',     render: MinimapDag },
-  timeline: { label: '타임라인', render: MinimapTimeline },
-  cards:    { label: '카드',    render: MinimapCards },
-  rail:     { label: '레일',    render: MinimapRail },
-};
-const MM_ORDER = ['dag', 'timeline', 'cards', 'rail'];
-
+// ─────────────── 래퍼: 단일 미니맵 ───────────────
 function PhaseTaskMinimap({ project, activeTaskId, onSelectTask, onClearTask, onToggle }) {
-  const [style, setStyle] = mmState(project.minimapStyle || 'dag');
-  mmEffect(() => { setStyle(project.minimapStyle || 'dag'); }, [project.id]);  // 프로젝트 전환 시 기본값으로 리셋
-
   const scrollRef = mmRef(null);
   const ghostKey = (project.tasks || []).filter(t => t.status === 'proposal_pending').map(t => t.id).join(',');
-  mmEffect(() => { const el = scrollRef.current; if (el && ghostKey) el.scrollTop = el.scrollHeight; }, [ghostKey, style]);
+  mmEffect(() => { const el = scrollRef.current; if (el && ghostKey) el.scrollTop = el.scrollHeight; }, [ghostKey]);
 
   const vm = mmMemo(() => buildMinimapVM(project, activeTaskId), [project.tasks, project.phases, activeTaskId, project.id]);
 
@@ -389,26 +215,17 @@ function PhaseTaskMinimap({ project, activeTaskId, onSelectTask, onClearTask, on
     setPhaseOverride(o => ({ ...o, [pid]: !(cur && cur.expanded) }));
   };
 
-  const Render = (MM_STYLES[style] || MM_STYLES.dag).render;
-
   return (
     <aside className="minimap">
       <div className="minimap__head">
         <span className="minimap__title"><Icon name="GitBranch" size={14} /> 구조</span>
-        <div className="mm-switch">
-          {MM_ORDER.map(s => (
-            <button key={s} className={`mm-switch__btn${style === s ? ' is-on' : ''}`} onClick={() => setStyle(s)}>
-              {MM_STYLES[s].label}
-            </button>
-          ))}
-        </div>
         <button className="minimap__toggle" title="그래프 접기" onClick={onToggle}><Icon name="ChevronRight" size={15} /></button>
       </div>
       <div className="minimap__scroll" ref={scrollRef}>
-        <Render vm={vmR} project={project} activeTaskId={activeTaskId} onSelectTask={onSelectTask} onClearTask={onClearTask} onTogglePhase={onTogglePhase} />
+        <MinimapRail vm={vmR} onSelectTask={onSelectTask} onClearTask={onClearTask} onTogglePhase={onTogglePhase} />
       </div>
     </aside>
   );
 }
 
-Object.assign(window, { PhaseTaskMinimap, buildMinimapVM, buildMinimapModel });
+Object.assign(window, { PhaseTaskMinimap, buildMinimapVM });
