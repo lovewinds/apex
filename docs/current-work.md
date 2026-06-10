@@ -1,32 +1,26 @@
 # Current Work
 
-최종 갱신: 2026-06-06
+최종 갱신: 2026-06-10
 
 이 문서는 병렬 작업 조정판입니다. 각 세션의 상세 목표, 성공 기준, 진행 로그는 `docs/work-items/*.md`에 기록하고, 이 문서에는 동시에 진행 중인 작업의 소유권과 충돌 위험만 유지합니다.
 
 ## Active Sessions
 
-현재 활성 병렬 세션 없음. (프로젝트 관리 정책 도입 직후 — 구현 마일스톤 정의 전.)
-
 | Task | Worktree | Branch | Owner | Status | Last Verification |
 |------|----------|--------|-------|--------|-------------------|
-| — | — | — | — | — | — |
+| [로컬 노트 앱 예시 — 기능 단위 Phase 시나리오](work-items/design-note-app-scenario.md) | `../apex.worktrees/design-note-app-scenario` | `task/design-note-app-scenario` | Claude Code 세션 | Ready to Merge | 2026-06-10 headless 렌더 확인 |
 
 ## Integration Queue
 
-대기 중 통합 항목 없음.
-
 | Task | Branch | Required Before Merge | Status |
 |------|--------|-----------------------|--------|
-| — | — | — | — |
+| 로컬 노트 앱 예시 — 기능 단위 Phase 시나리오 | `task/design-note-app-scenario` | `task/design-conversation-first-layout` 선행 병합 (기준 커밋 `3fb7a3b`가 그 HEAD) | Waiting |
 
 ## Conflict Watch
 
-활성 충돌 주의 영역 없음.
-
 | Area | Owner Task | Notes |
 |------|------------|-------|
-| — | — | — |
+| `docs/design/data.js` | design-note-app-scenario | 메인 체크아웃(`task/design-conversation-first-layout`)에 data.js·minimap.jsx·styles.css 미커밋 변경 존재(2026-06-10 확인). 선행: conversation-first-layout 정리·커밋 → 후행: 본 태스크 병합 시 p-coding 절 충돌 조정. |
 
 ## Worktree Convention
 

@@ -22,7 +22,7 @@ Prototype은 실제 제품 흐름을 설명할 수 있는 구체적인 예시 �
 
 - 프로젝트명: 로컬 노트 자동 정리 앱
 - 목표: Markdown 노트를 태그와 요약 기준으로 정리하는 desktop utility를 만든다.
-- 현재 상태: Phase "마일스톤 구현" — Task "마일스톤 1 구현 점검" 실행 중
+- 현재 상태: Phase "태그 자동 분류" — Task "분류 코드 리뷰" 실행 중
 
 ### 12.2 Example Phases & Tasks
 
@@ -37,12 +37,24 @@ Phase: 기획 정리
   Task: 글의 흐름 정하기                   [proposal_pending]
 ```
 
-개인 코딩 — Phase "마일스톤 구현"의 Task:
+개인 코딩 — 중간 구현 Phase 3개 (PhaseStatus 3종 시연):
 
-- 마일스톤 1 구현
-- 마일스톤 1 구현 점검
-- 마일스톤 1 리뷰
-- 마일스톤 1 디버깅
+구현 Phase 이름은 "마일스톤 N"처럼 순번이 아니라 **그 마일스톤이 담는 기능 이름**을 쓴다. 순번 이름은 Phase가 늘수록 숫자만 바뀌어 가독성이 떨어진다. "마일스톤 단위로 구현·리뷰·디버깅을 반복"하는 템플릿 흐름은 그대로이며, 구현→리뷰→디버깅 사이클은 각 기능 Phase 내부의 Task 패턴으로 반복된다.
+
+```
+Phase: 노트 인덱싱        [done — 사용자 수동 확정으로 닫힘]
+  Task: 인덱서 구현                      [completed]  ← Result에 기술 결정 포함
+  Task: 변경 감지 구현                   [completed]
+  Task: 인덱싱 코드 리뷰                 [completed]
+  Task: 인덱싱 디버깅                    [completed]
+Phase: 태그 자동 분류     [active — 현재 Phase]
+  Task: 태그 체계 설계                   [completed]
+  Task: 태그 분류기 구현                 [completed]
+  Task: 분류 코드 리뷰                   [running]
+  Task: 오분류 디버깅                    [pending]
+Phase: 요약·검색          [not_started]
+  (Task 없음 — Container Loop 미실행. "Task 제안 받기"로 진입한다.)
+```
 
 ### 12.3 Example Agents (System Catalog 일부)
 
@@ -110,5 +122,5 @@ Memory candidates:
 - 사용자 전역 메모리 저장 제안
 - 1장 초안 자료 반영 승인
 - 외부에서 변경된 `chapter-01.md` 충돌 처리
-- 마일스톤 구현 점검 결과를 `milestones/m1.md`에 반영 승인
+- 태그 분류 점검 결과를 `milestones/tagging.md`에 반영 승인
 
