@@ -423,13 +423,69 @@ const PROJECTS = [
       { id: 'phc5', name: '릴리스',        description: '릴리스 노트와 마무리 작업.',                                     status: 'not_started', order: 5 },
     ],
     tasks: [
-      { id: 'c1', title: '요구사항 정리',     status: 'completed', phaseId: 'phc1', x: 80,   y: 80, agents: ['coder', 'critic'], updated: '6일 전' },
-      { id: 'c2', title: '기술 설계',         status: 'completed', phaseId: 'phc1', x: 340,  y: 80, agents: ['coder'], updated: '6일 전' },
+      // ── 요구사항·설계(phc1): 완료 Phase — 사용자 확정으로 닫힘 ──
+      {
+        id: 'c1', title: '요구사항 정리', status: 'completed', phaseId: 'phc1', updated: '6일 전',
+        x: 80, y: 80, agents: ['interview', 'planner'],
+        objective: '노트 정리 앱이 풀어야 할 문제와 사용 시나리오를 정리해 요구사항으로 확정한다.',
+        inputs: ['초기 메모.md'], outputs: ['요구사항', '프로젝트 개요'],
+        steps: [
+          { name: '사용 시나리오 인터뷰',   agent: 'interview', status: 'completed' },
+          { name: '요구사항 정리·우선순위', agent: 'planner',   status: 'completed' },
+        ],
+        approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: '노트가 늘면서 태그·요약 기준으로 정리가 안 된다는 문제를 정리하고, MVP 범위를 노트 인덱싱 → 태그 자동 분류 → 요약·검색 순서로 합의했습니다.',
+          changelog: [
+            { target: 'knowledge/요구사항',     op: 'create', note: '문제 정의·사용 시나리오·MVP 범위 정리' },
+            { target: 'knowledge/프로젝트 개요', op: 'append', note: '목표와 범위 요약 추가' },
+          ],
+          artifacts: [{ name: '요구사항 v1' }],
+          decision: 'MVP 범위 — 로컬 Markdown 노트만, 클라우드 동기화 제외',
+          memoryCandidates: [
+            { scope: 'project', text: '이 앱은 로컬 Markdown 노트만 다루고 클라우드 동기화는 범위 밖이다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '6일 전 14:20', agentNames: ['인터뷰', '설계'], inputs: ['초기 메모 (2026-06-04)'] },
+        },
+      },
+      {
+        id: 'c2', title: '기술 설계', status: 'completed', phaseId: 'phc1', updated: '6일 전',
+        x: 340, y: 80, agents: ['planner', 'critic'],
+        objective: '데스크톱 스택과 핵심 모듈 구조를 정하고 검토한다.',
+        inputs: ['요구사항', '프로젝트 개요'], outputs: ['기술 결정', '모듈 구조도'],
+        steps: [
+          { name: '스택·모듈 구조 설계', agent: 'planner', status: 'completed' },
+          { name: '설계 검토',          agent: 'critic',  status: 'completed' },
+        ],
+        approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: 'Electron 데스크톱 + 전 과정 로컬 처리로 스택을 확정하고, 인덱서·분류기·요약기 3개 모듈의 경계를 정리했습니다.',
+          changelog: [
+            { target: 'knowledge/기술 결정',     op: 'create', note: '스택·모듈 구조 결정 기록' },
+            { target: 'knowledge/프로젝트 개요', op: 'append', note: '모듈 구조 요약 추가' },
+          ],
+          artifacts: [{ name: '기술 결정 v1' }, { name: '모듈 구조도' }],
+          decision: '스택 — Electron 데스크톱 + 전 과정 로컬 처리 (외부 서비스 없음)',
+          memoryCandidates: [
+            { scope: 'project', text: '스택은 Electron 데스크톱이고 인덱서·분류기·요약기 3모듈로 나눈다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '6일 전 18:05', agentNames: ['설계', '비평·리뷰'], inputs: ['요구사항 (2026-06-05)', '프로젝트 개요 (2026-06-05)'] },
+        },
+      },
       // ── 노트 인덱싱(phc2): 완료 Phase — 모든 Task completed → in_review → 사용자 확정 done ──
       {
         id: 'c3', title: '인덱서 구현', status: 'completed', phaseId: 'phc2', updated: '5일 전',
-        x: 600, y: 80, agents: ['coder'],
+        x: 600, y: 80, agents: ['interview', 'coder', 'verify'],
         objective: 'frontmatter·본문을 파싱해 검색 가능한 노트 인덱스를 만든다.',
+        inputs: ['요구사항', '기술 결정'], outputs: ['indexer v1', '인덱싱 벤치마크 리포트'],
+        steps: [
+          { name: '노트 구조·검색 요구 확인', agent: 'interview', status: 'completed' },
+          { name: '스캔·파싱·인덱스 빌드',    agent: 'coder',     status: 'completed' },
+          { name: '인덱싱 벤치마크 측정',     agent: 'verify',    status: 'completed' },
+        ],
+        approvals: 0,
         result: {
           state: 'confirmed',
           summary: '노트 폴더를 스캔해 frontmatter·본문을 파싱하고 검색 가능한 인덱스를 만들었습니다. 1,200개 노트 기준 전체 인덱싱 4.2초, 검색 응답 50ms 목표를 충족합니다.',
@@ -443,28 +499,171 @@ const PROJECTS = [
             { scope: 'project', text: '노트 인덱스는 SQLite FTS5 단일 파일을 쓴다.', needsApproval: false },
             { scope: 'user',    text: '사용자는 외부 서비스 의존 없는 로컬 처리 방식을 선호한다.', needsApproval: true },
           ],
-          execution: { id: '#1', when: '5일 전 20:31', agentNames: ['코딩'], inputs: ['요구사항 (2026-06-03)', '기술 결정 (2026-06-04)'] },
+          execution: { id: '#1', when: '5일 전 20:31', agentNames: ['인터뷰', '코딩', '검증'], inputs: ['요구사항 (2026-06-05)', '기술 결정 (2026-06-05)'] },
         },
       },
-      { id: 'c4', title: '변경 감지 구현',    status: 'completed', phaseId: 'phc2', x: 860,  y: 80, agents: ['coder'], updated: '5일 전' },
-      { id: 'c5', title: '인덱싱 코드 리뷰',  status: 'completed', phaseId: 'phc2', x: 1120, y: 80, agents: ['critic', 'coder'], updated: '5일 전' },
-      { id: 'c6', title: '인덱싱 디버깅',     status: 'completed', phaseId: 'phc2', x: 1380, y: 80, agents: ['debugger'], updated: '5일 전' },
+      {
+        id: 'c4', title: '변경 감지 구현', status: 'completed', phaseId: 'phc2', updated: '5일 전',
+        x: 860, y: 80, agents: ['coder', 'verify'],
+        objective: '노트 폴더의 추가·수정·삭제를 감지해 인덱스를 증분 갱신한다.',
+        inputs: ['indexer v1', '기술 결정'], outputs: ['watcher v1', '증분 인덱싱 테스트'],
+        steps: [
+          { name: '파일 변경 감지 구현', agent: 'coder',  status: 'completed' },
+          { name: '증분 인덱싱 연결',    agent: 'coder',  status: 'completed' },
+          { name: '변경 시나리오 테스트', agent: 'verify', status: 'completed' },
+        ],
+        approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: 'fs.watch 기반 변경 감지에 300ms 디바운스를 더해 증분 갱신을 구현했습니다. 1,000개 노트 중 5개가 바뀌면 0.3초 안에 인덱스에 반영됩니다.',
+          changelog: [
+            { target: 'src/watcher/', op: 'create', note: '파일 변경 감지·디바운스 모듈 추가' },
+            { target: 'src/indexer/', op: 'update', note: '증분 인덱싱 진입점 연결' },
+          ],
+          artifacts: [{ name: 'watcher v1' }],
+          decision: '변경 감지 — fs.watch + 300ms 디바운스 (폴링 대비 CPU 절감)',
+          memoryCandidates: [
+            { scope: 'project', text: '변경 감지는 fs.watch + 디바운스로 증분 갱신한다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '5일 전 22:48', agentNames: ['코딩', '검증'], inputs: ['indexer v1 (2026-06-06)', '기술 결정 (2026-06-05)'] },
+        },
+      },
+      {
+        id: 'c5', title: '인덱싱 코드 리뷰', status: 'completed', phaseId: 'phc2', updated: '5일 전',
+        x: 1120, y: 80, agents: ['critic', 'coder'],
+        objective: '인덱서·변경 감지 코드를 요구사항·성능 기준으로 검토하고 개선 패치를 정리한다.',
+        inputs: ['indexer v1', 'watcher v1', '요구사항'], outputs: ['리뷰 리포트', '개선 패치'],
+        steps: [
+          { name: '코드·요구 적합성 검토', agent: 'critic', status: 'completed' },
+          { name: '개선 패치 초안',        agent: 'coder',  status: 'completed' },
+          { name: '재검토',                agent: 'critic', status: 'completed' },
+        ],
+        approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: '검토 항목 14개 중 12개를 통과했습니다. 대용량 폴더에서 메모리 사용이 높고 frontmatter 누락 처리가 미흡한 2건을 지적해 패치로 반영했습니다.',
+          changelog: [
+            { target: 'src/indexer/', op: 'update', note: '스트리밍 파싱으로 대용량 메모리 절감' },
+            { target: 'knowledge/리뷰', op: 'append', note: '인덱싱 리뷰 항목 14개 정리' },
+          ],
+          artifacts: [{ name: 'review report 2026-06-06' }, { name: '개선 패치' }],
+          memoryCandidates: [
+            { scope: 'project', text: '인덱싱은 스트리밍 파싱으로 대용량에서 메모리를 절감한다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '5일 전 23:30', agentNames: ['비평·리뷰', '코딩'], inputs: ['indexer v1 (2026-06-06)', 'watcher v1 (2026-06-06)'] },
+        },
+      },
+      {
+        id: 'c6', title: '인덱싱 디버깅', status: 'completed', phaseId: 'phc2', updated: '5일 전',
+        x: 1380, y: 80, agents: ['debugger', 'verify'],
+        objective: '리뷰에서 발견된 결함과 재현된 버그의 원인을 진단·수정한다.',
+        inputs: ['리뷰 리포트', 'indexer v1'], outputs: ['수정 패치', '디버깅 기록'],
+        steps: [
+          { name: '실패 재현',        agent: 'debugger', status: 'completed' },
+          { name: '원인 진단',        agent: 'debugger', status: 'completed' },
+          { name: '수정·회귀 테스트', agent: 'verify',   status: 'completed' },
+        ],
+        approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: '일부 노트의 한글 frontmatter가 파싱에 실패하던 원인을 인코딩 처리 누락으로 진단해 수정했고, 회귀 테스트를 통과했습니다.',
+          changelog: [
+            { target: 'src/indexer/', op: 'update', note: 'frontmatter 인코딩 처리(UTF-8 BOM·한글) 수정' },
+            { target: 'knowledge/디버깅', op: 'append', note: 'frontmatter 파싱 실패 디버깅 기록' },
+          ],
+          artifacts: [{ name: '디버깅 기록 2026-06-06' }],
+          memoryCandidates: [
+            { scope: 'project', text: '노트 파싱은 UTF-8 BOM과 한글 frontmatter를 모두 처리해야 한다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '5일 전 23:58', agentNames: ['디버깅', '검증'], inputs: ['리뷰 리포트 (2026-06-06)'] },
+        },
+      },
       // ── 태그 자동 분류(phc3): 진행 중 Phase — 구현→리뷰→디버깅 사이클, 상태 혼재 ──
-      { id: 'c7', title: '태그 체계 설계',    status: 'completed', phaseId: 'phc3', x: 600,  y: 260, agents: ['planner', 'critic'], updated: '2일 전' },
-      { id: 'c8', title: '태그 분류기 구현',  status: 'completed', phaseId: 'phc3', x: 860,  y: 260, agents: ['coder'], updated: '2일 전' },
+      {
+        id: 'c7', title: '태그 체계 설계', status: 'completed', phaseId: 'phc3', updated: '2일 전',
+        x: 600, y: 260, agents: ['planner', 'critic'],
+        objective: '노트에 부여할 태그 체계와 자동 분류 기준을 설계·검토한다.',
+        inputs: ['요구사항', '노트 인덱스'], outputs: ['태그 체계', '분류 기준'],
+        steps: [
+          { name: '태그 체계 설계',   agent: 'planner', status: 'completed' },
+          { name: '체계·기준 검토',   agent: 'critic',  status: 'completed' },
+        ],
+        approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: '영역(work/life/study) × 주제로 묶는 2단계 계층 태그 체계를 확정했습니다. 규칙 기반 분류를 우선하고 모호한 노트만 LLM 분류로 보완하는 기준을 정리했습니다.',
+          changelog: [
+            { target: 'knowledge/마일스톤/태그 분류', op: 'create', note: '태그 체계·분류 기준 정리' },
+            { target: 'knowledge/기술 결정',          op: 'append', note: '태그 체계 결정 기록 추가' },
+          ],
+          artifacts: [{ name: '태그 체계 v1' }],
+          decision: '태그 체계 — 2단계 계층(영역 × 주제), 규칙 우선·LLM 보완',
+          memoryCandidates: [
+            { scope: 'project', text: '태그는 영역×주제 2단계 계층을 쓰고 규칙 우선·LLM 보완으로 분류한다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '2일 전 11:05', agentNames: ['설계', '비평·리뷰'], inputs: ['요구사항 (2026-06-05)', '노트 인덱스 (2026-06-06)'] },
+        },
+      },
+      {
+        id: 'c8', title: '태그 분류기 구현', status: 'completed', phaseId: 'phc3', updated: '2일 전',
+        x: 860, y: 260, agents: ['coder', 'verify'],
+        objective: '태그 체계에 따라 노트에 태그를 자동 부여하는 분류기를 구현한다.',
+        inputs: ['태그 체계', '노트 인덱스'], outputs: ['classifier v1', '분류 정확도 리포트'],
+        steps: [
+          { name: '규칙 기반 분류 구현', agent: 'coder',  status: 'completed' },
+          { name: 'LLM 분류 경로 구현',  agent: 'coder',  status: 'completed' },
+          { name: '분류 정확도 측정',    agent: 'verify', status: 'completed' },
+        ],
+        approvals: 0,
+        result: {
+          state: 'confirmed',
+          summary: '규칙 12개와 LLM 보완 경로로 분류기를 구현했습니다. 200개 표본에서 규칙 11개가 통과했고 초기 오분류율은 8%로, 목표 5%에 못 미쳐 리뷰·디버깅 대상으로 넘깁니다.',
+          changelog: [
+            { target: 'src/classifier/', op: 'create', note: '규칙 기반 + LLM 보완 분류기 추가' },
+            { target: 'knowledge/마일스톤/태그 분류', op: 'append', note: '분류 정확도 측정 결과 추가' },
+          ],
+          artifacts: [{ name: 'classifier v1' }, { name: '분류 정확도 리포트' }],
+          memoryCandidates: [
+            { scope: 'project', text: '분류기는 규칙 12개 + LLM 보완 경로로 동작한다.', needsApproval: false },
+          ],
+          execution: { id: '#1', when: '2일 전 16:40', agentNames: ['코딩', '검증'], inputs: ['태그 체계 (2026-06-09)', '노트 인덱스 (2026-06-06)'] },
+        },
+      },
       {
         id: 'c9', title: '분류 코드 리뷰', status: 'running', phaseId: 'phc3', updated: '3시간 전',
         x: 1120, y: 260, agents: ['critic', 'coder'],
         // 병렬 Agent 그룹(미니맵 시각화 데모): 비평·코딩이 동시에 점검·패치.
         agentGroups: [['critic', 'coder']],
+        // Agent Instance 수정 — 비평 에이전트에 오분류 정리 지침 추가(문서 §7.8). 수정 표시 = add/replace/remove 중 비어있지 않을 때.
+        agentMeta: {
+          critic: { source: 'proposal', inherited: false, edits: {
+            add: ['오분류 사례를 영역(work/life/study)별로 분류해 정리'],
+            replace: [], remove: [],
+          } },
+          coder:  { source: 'template', inherited: false, edits: { add: [], replace: [], remove: [] } },
+        },
         objective: '분류 규칙과 LLM 분류 경로를 점검하고 오분류 사례를 정리한다.',
+        inputs: ['classifier v1', '태그 체계', '분류 정확도 리포트'],
+        outputs: ['리뷰 리포트', '오분류 사례 목록', '수정 패치 초안'],
         steps: [
-          { name: '분류 규칙·경로 점검',     agent: 'critic', status: 'running' },
-          { name: '오분류 수정 패치 초안',   agent: 'coder',  status: 'running' },
-          { name: '점검 결과 정리',          agent: 'critic', status: 'pending' },
+          { name: '분류 규칙·LLM 경로 점검',    agent: 'critic', status: 'running' },
+          { name: '오분류 수정 패치 초안',      agent: 'coder',  status: 'running' },
+          { name: '점검 결과·오분류 사례 정리', agent: 'critic', status: 'pending' },
         ],
+        approvals: 0,
       },
-      { id: 'c10', title: '오분류 디버깅',    status: 'pending',  phaseId: 'phc3', x: 1380, y: 260, agents: ['debugger'] },
+      {
+        id: 'c10', title: '오분류 디버깅', status: 'pending', phaseId: 'phc3',
+        x: 1380, y: 260, agents: ['debugger', 'verify'],
+        objective: '리뷰에서 모인 오분류 사례의 원인을 진단해 분류 규칙·프롬프트를 수정한다.',
+        inputs: ['오분류 사례 목록', 'classifier v1'], outputs: ['수정 패치', '디버깅 기록'],
+        steps: [
+          { name: '오분류 사례 재현',   agent: 'debugger', status: 'pending' },
+          { name: '규칙/프롬프트 수정', agent: 'debugger', status: 'pending' },
+          { name: '회귀 테스트',        agent: 'verify',   status: 'pending' },
+        ],
+        approvals: 0,
+      },
       // 요약·검색(phc4): 시작 전 Phase — Task 없음. Container Loop("Task 제안 받기") 미실행.
       { id: 'c11', title: '릴리스 정리',      status: 'pending',  phaseId: 'phc5', x: 1380, y: 440, agents: ['coder', 'critic'] },
     ],
