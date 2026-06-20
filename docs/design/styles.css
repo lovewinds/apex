@@ -2997,6 +2997,8 @@ button.breadcrumb__seg:hover { background: var(--color-background-section); colo
 .mglyph--phase-pending   { background: var(--color-label-assistive); }
 .mglyph--completed { background: var(--status-completed); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
 .mglyph--running   { background: var(--status-running); }
+.mglyph--composing { background: conic-gradient(var(--status-running) 0 50%, rgba(0,102,255,0.18) 50% 100%); }
+.mglyph--awaiting  { background: transparent; border: 1.5px dotted var(--status-waiting); color: var(--status-waiting); display: inline-flex; align-items: center; justify-content: center; }
 .mglyph--waiting   { background: transparent; border: 2px solid var(--status-waiting); }
 .mglyph--pending   { background: transparent; border: 2px solid var(--color-label-assistive); }
 .mglyph--blocked   { background: transparent; border: 2px solid var(--color-label-assistive); }
@@ -3048,23 +3050,24 @@ button.breadcrumb__seg:hover { background: var(--color-background-section); colo
 
 .mm-result { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; font: var(--typo-caption-1); font-weight: 600; color: var(--color-label-alternative); }
 .mm-result.is-done { color: var(--color-status-positive); }
+.mm-result.is-awaiting { color: var(--status-waiting); }
 
 /* 강조/흐림 (실행중 뚜렷 · 예정 흐림) */
 .is-upcoming { opacity: 0.5; }
 .is-proposal { opacity: 0.72; }
 .is-running  { font-weight: 700; }
 
-/* ── Task 카드 (1행 + 포커스 본문) ── */
+/* ── Task 행 (무외곽 1행 + 포커스 본문) — 상태는 글리프·굵기·딤으로, 선택 1개만 카드형 ── */
 .mm-card {
   flex: 1 1 100%; min-width: 0;
-  border: 1px solid var(--color-line-normal-normal); border-radius: var(--radius-md);
-  background: #fff; padding: 9px 11px; cursor: pointer;
+  padding: 9px 11px; cursor: pointer;
 }
-.mm-card:hover { box-shadow: var(--shadow-emphasize); }
-.mm-card.is-running  { border-color: var(--status-running); }
-.mm-card.is-upcoming { background: var(--color-background-section); }
-.mm-card.is-proposal { border-style: dashed; border-color: var(--accent-novel); }
-.mm-card.is-selected { box-shadow: 0 0 0 2px rgba(0,94,235,0.18); border-color: var(--color-primary-normal); opacity: 1; }
+.mm-card:hover { background: var(--color-background-section); border-radius: var(--radius-md); }
+.mm-card.is-selected {
+  border: 1px solid var(--color-primary-normal); border-radius: var(--radius-md);
+  background: var(--color-background-section); box-shadow: 0 0 0 2px rgba(0,94,235,0.12);
+  opacity: 1;
+}
 .mm-card__head { display: flex; align-items: center; gap: 8px; }
 .mm-card__title { flex: 0 1 auto; min-width: 0; font: var(--typo-label-1-normal); color: var(--color-label-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mm-card.is-running .mm-card__title { font-weight: 700; }
@@ -3080,5 +3083,6 @@ button.breadcrumb__seg:hover { background: var(--color-background-section); colo
 .mm-rail__bar.is-pending   { background: var(--color-label-assistive); }
 .mm-rail__content { flex: 1; min-width: 0; }
 .mm-rail__phase-head { display: flex; align-items: center; gap: 6px; padding: 6px 2px; cursor: pointer; }
+.mm-rail__phase-head:hover { background: var(--color-background-section); border-radius: var(--radius-sm); }
 .mm-rail__phase-name { font: var(--typo-label-1-normal); font-weight: 700; color: var(--color-label-strong); }
 .mm-rail__tasks { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }

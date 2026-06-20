@@ -13,7 +13,14 @@
 const { useState: mmState, useMemo: mmMemo, useRef: mmRef, useEffect: mmEffect } = React;
 
 // ─────────────── 공통 헬퍼 ───────────────
-function mmGlyphCls(status) { return (STATUS_META[status] || {}).cls || 'pending'; }
+// Task 선두 글리프 = Result 상태 기준(확정/구성중/확인대기) + 예정/제안.
+function mmResultGlyphCls(t) {
+  if (t.status === 'completed' || (t.result && t.result.state === 'confirmed')) return 'confirmed';
+  if (t.status === 'waiting_approval') return 'awaiting';
+  if (t.status === 'running')          return 'composing';
+  if (t.status === 'proposal_pending') return 'proposal';
+  return 'pending';
+}
 function mmPhaseCls(status) {
   return status === 'done' ? 'completed' : status === 'active' ? 'running' : status === 'in_review' ? 'waiting' : 'pending';
 }
@@ -50,7 +57,7 @@ function buildMinimapVM(project, activeTaskId) {
     : (['completed', 'done'].includes(t.status) ? 'done'
       : (t.status === 'proposal_pending' ? 'proposal' : 'upcoming'));
   const taskVM = t => ({
-    task: t, cls: mmGlyphCls(t.status), emphasis: emph(t),
+    task: t, cls: mmResultGlyphCls(t), emphasis: emph(t),
     isSelected: t.id === activeTaskId,   // 링 = 대화 열린 Task(선택)
     isFocus: t.id === focusId,           // 에이전트 상세 확장 = 현재 작업(선택 또는 실행 중)
     children: childrenOf(t.id).map(taskVM),
@@ -88,10 +95,12 @@ function MinimapBreadcrumb({ bc, onClearTask }) {
 function MmProgress({ progress }) {
   return <span className="mm-progress">{progress.done}/{progress.total}</span>;
 }
-// Task 상태 글리프 단일 소스: 완료=초록 원+흰 체크, 실행=파란 원+pulse, 그 외=hollow/dashed 원.
+// Task 상태 글리프 단일 소스: 확정=초록 원+흰 체크, 확인대기=주황 점선 원+체크, 구성중=파랑 반채움+pulse, 그 외=hollow/dashed 원.
 function MmGlyph({ cls, running }) {
-  if (cls === 'completed') return <span className="mglyph mglyph--completed"><Icon name="Check" size={9} /></span>;
-  return <span className={`mglyph mglyph--${cls}${running ? ' is-pulse' : ''}`} />;
+  if (cls === 'confirmed' || cls === 'completed') return <span className="mglyph mglyph--completed"><Icon name="Check" size={9} /></span>;
+  if (cls === 'awaiting') return <span className="mglyph mglyph--awaiting"><Icon name="Check" size={8} /></span>;
+  const pulse = running || cls === 'composing';
+  return <span className={`mglyph mglyph--${cls}${pulse ? ' is-pulse' : ''}`} />;
 }
 // 에이전트 동작 상태 → 상태색(Task 글리프 색 정책과 동일).
 function mmStatusColor(s) {
@@ -138,9 +147,10 @@ function MmAgentGroups({ groups }) {
 function MmResultChip({ tv }) {
   if (!tv.hasResult) return null;
   const confirmed = tv.result && tv.result.state === 'confirmed';
+  const awaiting = !confirmed && tv.task.status === 'waiting_approval';
   return (
-    <div className={`mm-result${confirmed ? ' is-done' : ''}`}>
-      <Icon name="Layers" size={11} /> Result · {confirmed ? '확정' : (tv.task.status === 'waiting_approval' ? '확인 대기' : '구성 중')}
+    <div className={`mm-result${confirmed ? ' is-done' : awaiting ? ' is-awaiting' : ''}`}>
+      <Icon name="Layers" size={11} /> Result · {confirmed ? '확정' : (awaiting ? '확인 대기' : '구성 중')}
     </div>
   );
 }
@@ -180,7 +190,7 @@ function MinimapRail({ vm, onSelectTask, onClearTask, onTogglePhase }) {
         <div key={pr.phase.id} className={`mm-rail__phase${pr.expanded ? ' is-open' : ''}`}>
           <span className={`mm-rail__bar is-${pr.phaseCls}`} />
           <div className="mm-rail__content">
-            <div className="mm-rail__phase-head" onClick={() => onTogglePhase(pr.phase.id)}>
+            <div className="mm-rail__phase-head" onClick={() => { onClearTask(); onTogglePhase(pr.phase.id); }}>
               <Icon name={pr.expanded ? 'ChevronDown' : 'ChevronRight'} size={12} className="mm-chev" />
               <span className="mm-rail__phase-name">{pr.phase.name}</span>
               {pr.phase.updated && <span className="mm-time">{pr.phase.updated}</span>}
